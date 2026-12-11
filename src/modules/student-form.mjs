@@ -1,3 +1,4 @@
+import {linkGuardianAccount} from './guardian-accounts.mjs';
 import {saveStudent,saveEnrollment} from './students.mjs';
 import {correctEnrollment} from './student-corrections.mjs';
 import {transaction} from '../core/database.mjs';
@@ -8,6 +9,8 @@ import {DomainError} from '../core/errors.mjs';
 const fail=m=>{throw new DomainError('INVALID_INPUT',m);};
 export function saveStudentForm(db,uid,sid,input){return transaction(db,()=>{
  checkProfilePermission(db,actorFor(db,uid),'students.write');
+ const link=input.guardianAccount;
+ if(link!==undefined){if(!link||typeof link!=='object'||Array.isArray(link)||(link.accountId!==undefined&&typeof link.accountId!=='string'))fail('بيانات حساب ولي الأمر غير صحيحة');checkProfilePermission(db,actorFor(db,uid),'finance.chart');}
  const annual=input.annualEnrollment;
  if(annual!==undefined){
   checkProfilePermission(db,actorFor(db,uid),'enrollments.write');
@@ -21,5 +24,6 @@ export function saveStudentForm(db,uid,sid,input){return transaction(db,()=>{
  }
  const id=saveStudent(db,uid,sid,input);
  if(annual){if(annual.id)correctEnrollment(db,uid,sid,{...annual,reason:input.reason});else saveEnrollment(db,uid,sid,{...annual,studentId:id});}
+ if(link!==undefined){const student=db.prepare('SELECT guardian_id FROM students WHERE id=? AND school_id=?').get(id,sid);if(!student?.guardian_id)fail('اختر ولي الأمر قبل ربط الحساب المالي');linkGuardianAccount(db,uid,sid,{guardianId:student.guardian_id,accountId:link.accountId||undefined});}
  return id;
 });}
