@@ -3,6 +3,16 @@ import {fixture} from './monthly-marks.test.mjs';import {initializeChart} from '
 const read=f=>f.db.prepare('SELECT * FROM students WHERE id=?').get(f.student);
 const payload=f=>({studentId:f.student,token:studentEditToken(read(f)),relationship:'الأب'});
 const snapshot=f=>Object.fromEntries(['students','guardians','guardian_accounts','accounts','audit_events'].map(t=>[t,f.db.prepare('SELECT * FROM '+t+' ORDER BY rowid').all()]));
+test('a second student can select the existing guardian without a previously recorded relationship or duplicate account',()=>{
+ const f=fixture();try{initializeChart(f.db,f.owner,f.sid);workspaceScope.run(f.context,()=>{
+  const first=saveStudentGuardian(f.db,f.uid,f.sid,{...payload(f),name:'ولي أمر الأخوين',createAccount:true});
+  const sibling=saveStudent(f.db,f.uid,f.sid,{name:'الطالب الثاني',branchId:f.bid});const before=f.db.prepare('SELECT * FROM students WHERE id=?').get(sibling);assert.equal(before.relationship,'');
+  const linked=saveStudentGuardian(f.db,f.uid,f.sid,{studentId:sibling,token:studentEditToken(before),guardianId:first.guardian.id,relationship:''});
+  assert.equal(linked.student.guardian_id,first.guardian.id);assert.equal(linked.student.relationship,'ولي أمر');assert.equal(linked.guardian.account_id,first.guardian.account_id);
+  assert.equal(f.db.prepare('SELECT COUNT(*) n FROM guardians').get().n,1);assert.equal(f.db.prepare('SELECT COUNT(*) n FROM guardian_accounts').get().n,1);
+  const updated=saveStudentGuardian(f.db,f.uid,f.sid,{studentId:sibling,token:linked.student.edit_token,guardianId:first.guardian.id,relationship:'الأب'});assert.equal(updated.student.relationship,'الأب');
+ });}finally{f.db.close();}
+});
 test('quick guardian saves and links atomically, preserves other student fields and shares an existing guardian',()=>{
  const f=fixture();try{initializeChart(f.db,f.owner,f.sid);workspaceScope.run(f.context,()=>{
   saveStudent(f.db,f.uid,f.sid,{id:f.student,nameParts:['محمد','أحمد','سالم','عمر','التجريبي'],phone:'0777123456',active:true});const before=read(f);

@@ -27,7 +27,8 @@ export function saveStudentGuardian(db,uid,sid,input){return transaction(db,()=>
   if(db.prepare('SELECT name FROM guardians WHERE school_id=? AND branch_id=?').all(sid,context.branchId).some(g=>nameKey(g.name)===nameKey(name)))fail('يوجد ولي أمر بهذا الاسم؛ اختره من القائمة بدل تكراره، أو راجع حالته إن كان غير نشط');
   const id=saveGuardian(db,uid,sid,{name,branchId:context.branchId,active:true});guardian=db.prepare('SELECT * FROM guardians WHERE id=?').get(id);
  }
- if(student){const relationship=requiredText(input.relationship||student.relationship,'حدد صلة ولي الأمر بالطالب');saveStudent(db,uid,sid,{...student,id:student.id,fatherName:student.father_name,birthDate:student.birth_date,active:!!student.active,guardianId:guardian.id,relationship,reason:'اختيار أو إضافة ولي الأمر من بيانات الطالب'});}
+ if(input.relationship!==undefined&&typeof input.relationship!=='string')fail('صلة ولي الأمر غير صحيحة');
+ if(student){const relationship=requiredText(input.relationship?.trim()||student.relationship?.trim()||'ولي أمر','حدد صلة ولي الأمر بالطالب');saveStudent(db,uid,sid,{...student,id:student.id,fatherName:student.father_name,birthDate:student.birth_date,active:!!student.active,guardianId:guardian.id,relationship,reason:'اختيار أو إضافة ولي الأمر من بيانات الطالب'});}
  if(input.createAccount)linkGuardianAccount(db,uid,sid,{guardianId:guardian.id,accountId:input.accountId||undefined});
  guardian=db.prepare('SELECT g.*,a.code AS account_code,a.name AS account_name,ga.account_id FROM guardians g LEFT JOIN guardian_accounts ga ON ga.guardian_id=g.id LEFT JOIN accounts a ON a.id=ga.account_id WHERE g.id=?').get(guardian.id);
  const saved=student?db.prepare('SELECT * FROM students WHERE id=?').get(student.id):null;
