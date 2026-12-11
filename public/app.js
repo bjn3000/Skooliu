@@ -239,7 +239,7 @@ function makeGuardianPicker({value='',onChoose,onCreate,onCancel=()=>{},branchId
  const show=()=>{
   const branch=typeof branchId==='function'?branchId():branchId,q=guardianNameKey(input.value),all=directory.guardians.filter(g=>g.active&&(g.branch_id||'')===(branch||''));matches=all.filter(g=>!q||guardianNameKey(g.name).includes(q));highlight=matches.length?0:-1;list.replaceChildren();
   const exact=all.filter(g=>guardianNameKey(g.name)===q);save.hidden=!q||exact.length>1||input.value===label();save.textContent=exact.length===1?existingAction:'حفظ';save.title=exact.length===1?'اختيار ولي الأمر الموجود دون تكراره':'حفظ ولي الأمر الجديد';save.setAttribute('aria-label',save.title);clear.hidden=input.value===label();
-  for(const [i,g] of matches.entries()){const option=document.createElement('div');option.id=list.id+'-'+i;option.role='option';option.setAttribute('aria-selected',String(i===highlight));option.textContent=g.name+(g.account_code?' · حساب '+g.account_code:'');option.onpointerdown=e=>e.preventDefault();option.onclick=()=>choose(g);list.append(option);}
+  for(const [i,g] of matches.entries()){const option=document.createElement('div');option.id=list.id+'-'+i;option.role='option';option.setAttribute('aria-selected',String(i===highlight));option.textContent=g.name+' · رقم '+g.number+(g.account_code?' · حساب '+g.account_code:'');option.onpointerdown=e=>e.preventDefault();option.onclick=()=>choose(g);list.append(option);}
   if(!matches.length){const note=document.createElement('p');note.textContent=q?'الاسم غير موجود. اضغط «حفظ» لإضافته.':'اكتب اسم ولي الأمر لإضافته.';list.append(note);}
   status.textContent=exact.length>1?'توجد أسماء متطابقة؛ اختر السجل المطلوب من القائمة.':!save.hidden?(exact.length===1?'ولي الأمر موجود؛ اختره من القائمة أو اضغط «'+existingAction+'».':guardianFinancialAllowed()?'حفظ الاسم الجديد وربطه بالطالب والحساب المالي.':'حفظ الاسم في أولياء الأمور؛ الربط المالي يحتاج صلاحية شجرة الحسابات.') : '';
   list.hidden=false;input.setAttribute('aria-expanded','true');if(highlight>=0)input.setAttribute('aria-activedescendant',list.id+'-'+highlight);position();
@@ -262,6 +262,65 @@ function installStudentGuardianPicker(){
   if(result.student)studentEditing={...studentEditing,...result.student};if(!$('student-relationship').value.trim())$('student-relationship').value=result.student?.relationship||'ولي أمر';if(![...select.options].some(o=>o.value===result.guardian.id))select.add(new Option(result.guardian.name,result.guardian.id));select.value=result.guardian.id;select.dispatchEvent(new Event('change'));renderDirectory();message(result.student?'تم حفظ ولي الأمر وربطه بالطالب':'تم حفظ ولي الأمر؛ احفظ الاستمارة لربطه بالطالب الجديد');return result.guardian;
  }});select.after(studentGuardianPicker.root);
 }
+function guardianFamily(guardian,currentId){
+ const family=document.createElement('section');
+ family.className='guardian-family';
+ const students=directory.students.filter(s=>s.guardian_id===guardian.id);
+ const heading=document.createElement('h3');
+ heading.textContent='الطلاب المرتبطون · '+students.length;
+ if(workspaceContext?.periodName){
+  const year=document.createElement('bdi');year.textContent=workspaceContext.periodName;year.dir='ltr';
+  heading.append(' — ',year);
+ }
+ family.append(heading);
+ if(!students.length){
+  const empty=document.createElement('p');
+  empty.textContent='لا يوجد طلاب مرتبطون بولي الأمر في نطاق العرض الحالي.';
+  family.append(empty);
+  return family;
+ }
+ const enrollments=new Map(directory.enrollments.filter(e=>e.period_id===workspaceContext?.periodId).map(e=>[e.student_id,e]));
+ const sections=new Map(directory.sections.map(s=>[s.id,s]));
+ const scroll=document.createElement('div'),table=document.createElement('table');
+ scroll.className='family-scroll';scroll.tabIndex=0;
+ table.setAttribute('aria-label','الطلاب المرتبطون بولي الأمر '+guardian.name);
+ const head=table.createTHead().insertRow(),body=table.createTBody();
+ const labels=['رقم الملف','اسم الطالب','الصف','الشعبة','الحالة'];
+ if(directory.branchOverview)labels.push('الفرع');
+ for(const label of labels){
+  const th=document.createElement('th');th.scope='col';th.textContent=label;head.append(th);
+ }
+ for(const student of students){
+  const record=enrollments.get(student.id),section=sections.get(record?.section_id);
+  const row=body.insertRow();
+  if(student.id===currentId)row.setAttribute('aria-current','true');
+  const values=[record?.file_number,student.name,section?.grade_name||gradeOptionLabel(section?.grade_code),
+   section?.section_name?studentSectionLabel(section.section_name):'',student.active?'نشط':'غير نشط'];
+  if(directory.branchOverview)values.push(student.branch_name);
+  values.forEach((value,index)=>{
+   const cell=row.insertCell();cell.dataset.label=labels[index];cell.textContent=value||'—';
+   if(index===4){
+    cell.className=student.active&&record?'family-active':'family-inactive';
+    if(!record){
+     const note=document.createElement('small');note.textContent='غير مقيد هذا العام';cell.append(note);
+    }
+   }
+  });
+ }
+ scroll.append(table);family.append(scroll);
+ return family;
+}
+function showGuardianFamily(guardian,currentId){
+ const dialog=document.createElement('dialog'),header=document.createElement('div');
+ dialog.className='guardian-family-dialog';dialog.setAttribute('aria-label','أبناء '+guardian.name);
+ header.className='dialog-header';
+ const title=document.createElement('h2'),close=document.createElement('button');
+ title.textContent=guardian.name+' · رقم ولي الأمر '+guardian.number;
+ close.type='button';close.textContent='إغلاق';close.onclick=()=>dialog.close();
+ header.append(title,close);
+ dialog.append(header,guardianFamily(guardian,currentId));
+ dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();
+}
 function installStudentGuardianAccount(){
  if($('student-guardian-account-panel'))return;
  const panel=document.createElement('div');panel.id='student-guardian-account-panel';panel.className='student-guardian-account-panel';
@@ -273,6 +332,10 @@ function installStudentGuardianAccount(){
 function refreshStudentGuardianAccount(reset=false){
  const panel=$('student-guardian-account-panel');if(!panel)return;
  const value=$('student-guardian').value,guardian=directory.guardians.find(g=>g.id===value),branch=guardian?.branch_id??$('student-branch').value;
+ if(reset||panel.dataset.guardian!==value){
+  panel.querySelector('.guardian-family')?.remove();
+  if(guardian)panel.append(guardianFamily(guardian,studentEditing?.id));
+ }
  const allowed=directory.canLinkAccounts&&(typeof accessAllowed!=='function'||accessAllowed('finance.chart'));
  const eligible=allowed&&!!value&&!guardian?.account_id;
  if(reset||panel.dataset.guardian!==value){$('student-guardian-link').checked=false;const select=$('student-guardian-account');select.replaceChildren(new Option('إنشاء حساب باسم ولي الأمر',''));for(const account of (directory.guardianAccountOptions||[]).filter(a=>(a.branch_id||'')===(branch||'')))select.add(new Option(account.code+' — '+account.name,account.id));}
@@ -282,7 +345,13 @@ function refreshStudentGuardianAccount(reset=false){
 }
 function readStudentGuardianAccount(){if(studentGuardianPicker?.pending())throw new Error('اختر ولي الأمر من القائمة، أو احفظ الاسم الجديد، أو اضغط × لإلغاء الكتابة.');return $('student-guardian-link')?.checked&&!$('student-guardian-link').disabled?{accountId:$('student-guardian-account').value||undefined}:undefined;}
 let guardianFromStudent=false;
-function openGuardian(row=null,fromStudent=false){guardianFromStudent=fromStudent;guardianEditing=row;$('guardian-form').reset();$('guardian-error').textContent='';directoryBranches('guardian-branch',row);$('guardian-name').value=row?.name||'';$('guardian-phone').value=row?.phone||'';$('guardian-address').value=row?.address||'';$('guardian-active').value=String(row?!!row.active:true);$('guardian-dialog').showModal();}
+function openGuardian(row=null,fromStudent=false){
+ guardianFromStudent=fromStudent;guardianEditing=row;$('guardian-form').reset();$('guardian-error').textContent='';
+ directoryBranches('guardian-branch',row);$('guardian-name').value=row?.name||'';$('guardian-phone').value=row?.phone||'';$('guardian-address').value=row?.address||'';$('guardian-active').value=String(row?!!row.active:true);
+ $('guardian-form').querySelector('.guardian-family')?.remove();
+ if(row)$('guardian-error').before(guardianFamily(row));
+ $('guardian-dialog').showModal();
+}
 let studentAnnualCurrent=null,studentAnnualSections=[];
 function setupStudentAnnual(row,current){
  studentAnnualCurrent=current||null;const bid=row?.branch_id||$('student-branch').value||directory.branchId;

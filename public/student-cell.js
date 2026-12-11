@@ -3,7 +3,17 @@ function openStudentGuardianCell(td,row){
  if(studentCellEdit||studentSheetSaving||studentSheetEdit)return;
  const relationship=document.createElement('input');relationship.value=row.relationship||'';relationship.placeholder='صلة القرابة اختياريًا؛ الفارغ يسجّل «ولي أمر»';relationship.setAttribute('aria-label','صلة ولي الأمر بالطالب');relationship.maxLength=200;
  const state={td,row,guardianPicker:true,saving:false,inputs:[]};studentCellEdit=state;
- const save=async data=>{state.saving=true;relationship.disabled=true;try{const result=await saveGuardianChoice({student:row,relationship:relationship.value,...data});const root=$('student-list'),position={top:root.scrollTop,left:root.scrollLeft};picker.destroy();studentCellEdit=null;renderDirectory();sheetRestorePosition(position);cellStatus.textContent='تم حفظ ولي الأمر وربطه بالطالب';cellStatus.className='saved';return result.guardian;}finally{state.saving=false;relationship.disabled=false;}};
+ const save=async data=>{
+  state.saving=true;relationship.disabled=true;
+  try{
+   const result=await saveGuardianChoice({student:row,relationship:relationship.value,...data});
+   const root=$('student-list'),position={top:root.scrollTop,left:root.scrollLeft};
+   picker.destroy();studentCellEdit=null;renderDirectory();sheetRestorePosition(position);
+   cellStatus.textContent='تم حفظ ولي الأمر وربطه بالطالب';cellStatus.className='saved';
+   showGuardianFamily(result.guardian,row.id);
+   return result.guardian;
+  }finally{state.saving=false;relationship.disabled=false;}
+ };
  const picker=makeGuardianPicker({value:row.guardian_id||'',branchId:row.branch_id,existingAction:'ربط',onChoose:g=>save({guardianId:g.id}),onCreate:name=>save({name}),onCancel:()=>cancelStudentCell()});state.picker=picker;state.inputs=[picker.input];state.editor=picker.root;picker.root.classList.add('guardian-cell-popup');
  const heading=document.createElement('div');heading.className='guardian-cell-heading';const title=document.createElement('strong');title.textContent='ولي أمر '+row.name;const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','إلغاء تعديل ولي الأمر');close.onclick=()=>cancelStudentCell();heading.append(title,close);picker.root.prepend(heading,relationship);td.append(picker.root);
  const rect=td.getBoundingClientRect(),width=Math.min(430,innerWidth-24);picker.root.style.width=width+'px';picker.root.style.left=Math.max(12,Math.min(rect.right-width,innerWidth-width-12))+'px';picker.root.style.top=Math.max(12,Math.min(rect.top,innerHeight-240))+'px';

@@ -87,3 +87,35 @@
 }
 #school-apps-menu button{height:62px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;border:1px solid #dce7ed;background:#f8fbfc;color:#193c4b;padding:8px;font-size:13px}
 #school-apps-menu button[hidden]{display:none!important}
+@media screen{
+ .guardian-sheet tbody td:not(:last-child){cursor:pointer}
+ #student-list .workspace-sheet td button.guardian-family-preview{float:left;margin:0 4px 0 0;font-size:12px;padding:0 6px;line-height:22px;min-height:24px;height:24px;background:#e6f4ee;color:#10644e;border:1px solid #bddbd0;border-radius:5px;cursor:pointer}
+ #guardian-list .guardian-family-open{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;border:0;color:#096855;font:inherit;font-weight:700;padding:0 4px;text-decoration:underline;text-underline-offset:4px}
+ dialog.guardian-family-dialog{box-sizing:border-box;width:min(780px,95vw);max-height:90dvh;padding:0;border:1px solid #d5e3e8;border-radius:15px;background:white;color:#163849;box-shadow:0 18px 60px #0f32402b}
+ .guardian-family-dialog::backdrop{background:#12344970}
+ .guardian-family-dialog .dialog-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;background:#f4f9fa}
+ .guardian-family-dialog h2{margin:0;font-size:18px;overflow-wrap:anywhere}
+ .guardian-family-dialog .dialog-header button{padding:6px 14px;min-height:34px;border:1px solid #bccfd5;border-radius:8px;background:white;color:#174658;font:inherit;cursor:pointer}
+ .guardian-family-dialog .dialog-header button:focus-visible{outline:2px solid #197660;outline-offset:2px}
+ .guardian-family-dialog .guardian-family .family-scroll{max-height:58dvh}
+ .guardian-family-dialog .guardian-family{margin:16px}
+ .guardian-family{min-width:0;max-width:100%;text-align:start}
+ .guardian-family h3{font-size:15px;margin:8px 0;color:#174658}
+ .guardian-family .family-scroll{max-height:min(42vh,340px);overflow:auto;border:1px solid #cedfe2;border-radius:8px;background:white}
+ .guardian-family table{width:100%;min-width:0;margin:0;border-collapse:collapse;font-size:14px}
+ .guardian-family :is(td,th){padding:8px;text-align:start;border:0;border-bottom:1px solid #e3ebed;line-height:1.6;white-space:normal;overflow-wrap:anywhere}
+ .guardian-family th{position:sticky;top:0;background:#e9f2f4;color:#194450;white-space:nowrap}
+ .guardian-family tr[aria-current] td{background:#e5f6ef}
+ .guardian-family .family-active{color:#08614e;font-weight:700}
+ .guardian-family .family-inactive{color:#963d1f;font-weight:700}
+ .guardian-family td small{display:block;color:#526470;font-weight:400}
+ .guardian-family{container-type:inline-size}
+ @container (max-width:550px){
+  .guardian-family thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+  .guardian-family :is(table,tbody){display:block}
+  .guardian-family tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:2px solid #cadcdf}
+  .guardian-family td{display:block;padding:5px 10px}
+  .guardian-family td:nth-child(2){grid-column:1/-1;grid-row:1;font-weight:700}
+  .guardian-family td::before{content:attr(data-label);display:block;font-size:12px;color:#526470;font-weight:400}
+ }
+}
