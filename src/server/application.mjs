@@ -8,6 +8,7 @@ import {previewMonthlyCopy,commitMonthlyCopy} from '../modules/monthly-copy.mjs'
 import {registerOfflineDevice,offlineSnapshot,syncOfflineOperation} from '../modules/offline-sync.mjs';
 import {schoolAppManifest,schoolOfflinePage} from '../modules/school-app.mjs';
 import {studyShifts,saveStudyShifts} from '../modules/study-shifts.mjs';
+import {saveStudentGuardian} from '../modules/student-guardian.mjs';
 import {saveStudentCell} from '../modules/student-cell.mjs';
 import {getCertificateRequirements,saveCertificateRequirements} from '../modules/certificate-requirements.mjs';
 import {correctEnrollment} from '../modules/student-corrections.mjs';
@@ -225,6 +226,7 @@ export function createApplication({db,origin,setupToken,onSetup=()=>{},baseDomai
   if(studentImportPath&&req.method==='GET'&&studentImportPath[2]==='template'){authorizeStudentTemplate(db,session.actor.id,studentImportPath[1]);const file=readFileSync(new URL('../../templates/student-import-v4.xlsx',import.meta.url));res.writeHead(200,{...headers,'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':"attachment; filename=students-import-template.xlsx; filename*=UTF-8''"+encodeURIComponent('قالب_استيراد_الطلاب.xlsx')});res.end(file);return;}
   if(studentImportPath&&req.method==='GET'&&studentImportPath[2]==='history'){send(200,studentImportHistory(db,session.actor.id,studentImportPath[1]));return;}
   if(studentImportPath&&req.method==='POST'&&['preview','commit'].includes(studentImportPath[2])){const input=await body(req);send(200,studentImportPath[2]==='preview'?await previewStudentFile(db,session.actor.id,studentImportPath[1],input):commitStudentImport(db,session.actor.id,studentImportPath[1],input));return;}
+  const guardianLinkPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/student-guardian$/);if(guardianLinkPath&&req.method==='POST'){send(200,saveStudentGuardian(db,session.actor.id,guardianLinkPath[1],await body(req)));return;}
   const cellPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/student-cell$/);if(cellPath&&req.method==='POST'){send(200,saveStudentCell(db,session.actor.id,cellPath[1],await body(req)));return;}
   const correctionPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/enrollment-corrections$/);if(correctionPath&&req.method==='POST'){send(200,correctEnrollment(db,session.actor.id,correctionPath[1],await body(req)));return;}
   const recordsPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/student-records(?:\/(requirements|delivery|[a-f0-9-]{36}))?$/);

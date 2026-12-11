@@ -1,4 +1,14 @@
 'use strict';
+function openStudentGuardianCell(td,row){
+ if(studentCellEdit||studentSheetSaving||studentSheetEdit)return;
+ const relationship=document.createElement('input');relationship.value=row.relationship||'';relationship.placeholder='صلته بالطالب، مثل الأب أو الأم';relationship.setAttribute('aria-label','صلة ولي الأمر بالطالب');relationship.maxLength=200;
+ const state={td,row,guardianPicker:true,saving:false,inputs:[]};studentCellEdit=state;
+ const save=async data=>{state.saving=true;relationship.disabled=true;try{const result=await saveGuardianChoice({student:row,relationship:relationship.value,...data});const root=$('student-list'),position={top:root.scrollTop,left:root.scrollLeft};picker.destroy();studentCellEdit=null;renderDirectory();sheetRestorePosition(position);cellStatus.textContent='تم حفظ ولي الأمر وربطه بالطالب';cellStatus.className='saved';return result.guardian;}finally{state.saving=false;relationship.disabled=false;}};
+ const picker=makeGuardianPicker({value:row.guardian_id||'',branchId:row.branch_id,onChoose:g=>save({guardianId:g.id}),onCreate:name=>save({name}),onCancel:()=>cancelStudentCell()});state.picker=picker;state.inputs=[picker.input];state.editor=picker.root;picker.root.classList.add('guardian-cell-popup');
+ const heading=document.createElement('div');heading.className='guardian-cell-heading';const title=document.createElement('strong');title.textContent='ولي أمر '+row.name;const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','إلغاء تعديل ولي الأمر');close.onclick=()=>cancelStudentCell();heading.append(title,close);picker.root.prepend(heading,relationship);td.append(picker.root);
+ const rect=td.getBoundingClientRect(),width=Math.min(430,innerWidth-24);picker.root.style.width=width+'px';picker.root.style.left=Math.max(12,Math.min(rect.right-width,innerWidth-width-12))+'px';picker.root.style.top=Math.max(12,Math.min(rect.top,innerHeight-240))+'px';
+ cellStatus.textContent='اختر ولي أمر أو اكتب اسمًا جديدًا ثم احفظ؛ Escape للإلغاء';picker.input.focus();
+}
 // Width changes are a per-user browser preference, never a student data update.
 function attachStudentColumnResize(th,index,columns,table,colgroup){
  const [key,label]=columns[index],handle=document.createElement('span');
@@ -25,7 +35,7 @@ function studentColumnLayout(){
 }
 function studentHiddenColumns(){return new Set(studentColumnLayout().hidden);}
 function visibleStudentColumns(columns){studentColumnCatalog=columns;const {order,hidden,widths}=studentColumnLayout();return order.filter(k=>!hidden.includes(k)).map(k=>{const c=columns.find(c=>c[0]===k);return [c[0],c[1],widths[k]||c[2]];});}
-function closeStudentColumns(focus=false){const menu=$('student-columns-menu');menu.hidden=true;studentColumnDraft=null;studentColumnDragKey=null;$('sheet-columns').setAttribute('aria-expanded','false');if(focus)$('sheet-columns').focus();}
+function closeStudentColumns(focus=false){const menu=$('student-columns-menu');menu.hidden=true;studentColumnDraft=null;studentColumnDragKey=null;$('sheet-columns').setAttribute('aria-expanded','false');if(focus)$('student-list').focus();}
 function moveStudentColumn(key,to,focusAction){
  if(!studentColumnDraft||studentColumnDraft.scope!==studentColumnLayoutKey())return;
  const order=studentColumnDraft.order,from=order.indexOf(key);if(from<0)return;
@@ -58,9 +68,9 @@ function saveStudentColumns(){
  if(!studentColumnDraft||studentColumnDraft.scope!==studentColumnLayoutKey()){closeStudentColumns();return;}
  if(studentCellEdit||studentSheetEdit||studentSheetSaving){$('student-columns-status').textContent='أكمل تعديل الطالب قبل حفظ تنسيق الجدول.';return;}
  try{localStorage.setItem(studentColumnLayoutKey(),JSON.stringify({order:studentColumnDraft.order,hidden:studentColumnDraft.hidden,widths:studentColumnDraft.widths}));}catch{$('student-columns-status').textContent='تعذر حفظ التنسيق في هذا المتصفح؛ لم يُطبّق التغيير.';return;}
- const root=$('student-list'),position={top:root.scrollTop,left:root.scrollLeft};closeStudentColumns();renderDirectory();sheetRestorePosition(position);$('sheet-columns').focus();message('تم حفظ تنسيق الأعمدة لهذا المستخدم على هذا المتصفح');
+ const root=$('student-list'),position={top:root.scrollTop,left:root.scrollLeft};closeStudentColumns();renderDirectory();sheetRestorePosition(position);$('student-list').focus();message('تم حفظ تنسيق الأعمدة لهذا المستخدم على هذا المتصفح');
 }
-function positionStudentColumns(x,y){const menu=$('student-columns-menu');if(menu.hidden)return;const rect=columnsButton.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(x??rect.right-menu.offsetWidth,innerWidth-menu.offsetWidth-8))+'px';menu.style.top=Math.max(8,Math.min(y??rect.bottom+6,innerHeight-menu.offsetHeight-8))+'px';}
+function positionStudentColumns(x,y){const menu=$('student-columns-menu');if(menu.hidden)return;const rect=$('student-list').getBoundingClientRect();menu.style.left=Math.max(8,Math.min(x??rect.right-menu.offsetWidth,innerWidth-menu.offsetWidth-8))+'px';menu.style.top=Math.max(8,Math.min(y??rect.bottom+6,innerHeight-menu.offsetHeight-8))+'px';}
 function openStudentColumns(x,y){
  if(['guardians','sections'].includes(globalThis.studentSheetMode))return;
  if(studentCellEdit||studentSheetEdit||studentSheetSaving){message('أكمل تعديل الطالب قبل تنسيق الأعمدة',true);return;}
@@ -81,10 +91,10 @@ window.addEventListener('resize',()=>positionStudentColumns());
 const studentCellMap={genderLabel:'gender',state:'active',guardian:'guardian_id',guardian_number:'guardian_id',file:'file_number',form:'form_number',classification:'classification',section:'section_id',grade:'section_id'};
 const editableStudentColumns=new Set(['name','name0','name1','name2','name3','name4','genderLabel','state','guardian','guardian_number','relationship','file','form','classification','section','grade','phone','phone2','birth_date','birth_place','nationality','religion','external_school_number','address']);
 function canEditStudentCell(row,key){return directory.canManage&&!directory.branchOverview&&(globalThis.studentSheetMode!=='sections'||key==='section')&&editableStudentColumns.has(key)&&(!['file','form','classification','section','grade'].includes(key)||!!row.enrollment);}
-function attachStudentCell(td,row,key){if(!canEditStudentCell(row,key))return;td.classList.add('sheet-editable');td.title+=' — انقر مرتين للتعديل';td.ondblclick=()=>startStudentCell(td,row,key);}
+function attachStudentCell(td,row,key){if(!canEditStudentCell(row,key))return;if(key==='guardian'){td.classList.add('sheet-editable');td.title='انقر لاختيار ولي الأمر أو إضافته';td.onclick=()=>openStudentGuardianCell(td,row);td.ondblclick=td.onclick;if(!row.guardian_id){const add=document.createElement('button');add.type='button';add.textContent='＋ ولي أمر';add.setAttribute('aria-label','إضافة ولي أمر للطالب '+row.name);td.replaceChildren(add);}return;}td.classList.add('sheet-editable');td.title+=' — انقر مرتين للتعديل';td.ondblclick=()=>startStudentCell(td,row,key);}
 function handleStudentCellKey(e,td,row,key){if(!canEditStudentCell(row,key))return false;if(['Enter','F2'].includes(e.key)||(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey)){e.preventDefault();startStudentCell(td,row,key,e.key.length===1?e.key:undefined);return true;}return false;}
 function startStudentCell(td,row,key,typed,continuing=false){
- if(studentCellEdit||studentSheetSaving||studentSheetEdit)return;
+ if(studentCellEdit||studentSheetSaving||studentSheetEdit)return;if(['guardian','guardian_number'].includes(key)){openStudentGuardianCell(td,row);return;}
  if(globalThis.studentSheetMode==='sections'&&key==='section'&&!continuing)sectionEditQueue={ids:studentSheetRows.map(r=>r.id),index:studentSheetRows.findIndex(r=>r.id===row.id)};
  let parts=[];try{parts=JSON.parse(row.name_parts||'[]');}catch{}
  const field=studentCellMap[key]||key,editor=document.createElement('div');editor.className='student-cell-editor';td.replaceChildren(editor);td.classList.add('sheet-cell-editing');
@@ -115,9 +125,9 @@ function startStudentCell(td,row,key,typed,continuing=false){
  state.inputs[0].focus();if(typed===undefined&&state.inputs[0].select)state.inputs[0].select();cellStatus.textContent='تعديل الخلية — Enter للحفظ، Escape للإلغاء';cellStatus.className='';
 }
 function sheetRestorePosition(position){const root=$('student-list');root.scrollTop=position.top;root.scrollLeft=position.left;}
-function cancelStudentCell(){const state=studentCellEdit;if(!state||state.saving)return;studentCellEdit=null;const root=$('student-list'),position={top:root.scrollTop,left:root.scrollLeft};renderDirectory();sheetRestorePosition(position);cellStatus.textContent='أُلغي تعديل الخلية';}
+function cancelStudentCell(){const state=studentCellEdit;if(!state||state.saving)return;state.picker?.destroy();studentCellEdit=null;const root=$('student-list'),position={top:root.scrollTop,left:root.scrollLeft};renderDirectory();sheetRestorePosition(position);cellStatus.textContent='أُلغي تعديل الخلية';}
 async function commitStudentCell(){
- const state=studentCellEdit;if(!state||state.saving)return;let value;try{value=state.read();}catch(error){cellStatus.className='error';cellStatus.textContent='لم يُحفظ: '+error.message;state.inputs[0].focus();return;}if(JSON.stringify(value)===state.original&&!state.saved){cancelStudentCell();cellStatus.textContent='';if(state.advance)await nextSectionStudent();return;}
+ const state=studentCellEdit;if(!state||state.saving)return;if(state.guardianPicker)return;let value;try{value=state.read();}catch(error){cellStatus.className='error';cellStatus.textContent='لم يُحفظ: '+error.message;state.inputs[0].focus();return;}if(JSON.stringify(value)===state.original&&!state.saved){cancelStudentCell();cellStatus.textContent='';if(state.advance)await nextSectionStudent();return;}
  if(state.inputs.some(el=>!el.checkValidity())){state.inputs.find(el=>!el.checkValidity()).reportValidity();return;}
  state.saving=true;state.inputs.forEach(el=>el.disabled=true);cellStatus.className='';cellStatus.textContent='جارٍ حفظ الخلية…';
  try{

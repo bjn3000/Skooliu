@@ -95,7 +95,7 @@ export function routePermission(method,path){
  if(resource==='student-directory'&&read)return 'students.read';
  if(resource==='student-contact-report')return ['GET','POST'].includes(method)?'students.print':'!';
  if(resource==='student-cell')return '@student-cell';
- if(['students','guardians'].includes(resource))return read?'students.read':'students.write';
+ if(['students','guardians','student-guardian'].includes(resource))return read?'students.read':'students.write';
  if(['enrollments','academic-sections','enrollment-corrections'].includes(resource))return read?'students.read':'enrollments.write';
  if(resource==='student-import')return 'students.import';
  if(resource==='student-records')return read?'documents.read':last==='requirements'?'!':'documents.write';
