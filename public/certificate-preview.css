@@ -1,0 +1,78 @@
+@page{size:A4 landscape;margin:0}*{box-sizing:border-box}body{margin:0;background:#e9edf0;color:#173e43;font-family:'Segoe UI',Tahoma,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}.sheet{width:297mm;height:210mm;background:white;display:flex;padding:7mm;gap:8mm;margin:20px auto;position:relative}.sheet:after{content:'';position:absolute;left:50%;top:5mm;bottom:5mm;border-left:1px dashed #b9c8c9}.certificate{width:calc((100% - 8mm)/2);height:196mm;border:1px solid #cad7d7;border-top:4px solid #1e656a;padding:3mm;display:flex;flex-direction:column;overflow:hidden}header{display:flex;align-items:center;justify-content:space-between;gap:2mm;height:24mm;flex-shrink:0}.ministry{font-size:8px;line-height:1.9;font-weight:600}.brand{text-align:center}.seal{width:15mm;height:15mm;border:2px double #53858a;border-radius:50%;display:grid;place-items:center;font-size:9px;margin:0 auto 1mm;color:#34696c;background:#f4f8f6}h1{font-size:14px;margin:0}.brand>span{font:7px Arial;color:#607b7e}.photo{width:18mm;height:23mm;border:1px dashed #bdcecf;display:grid;place-items:center;font-size:8px;color:#7a9394;background:#fafcfc}.title{display:flex;align-items:center;justify-content:space-between;background:#eaf3f2;border-inline-start:3px solid #bd984b;padding:2mm 3mm;margin:2mm 0}.title small{font-size:8px;color:#688586}h2{font-size:18px;line-height:1.4;margin:0;font-weight:800}.period{text-align:center}.period b{font-size:13px;display:block}.period span{font-size:9px}.student{display:flex;gap:4mm;justify-content:space-between;padding:2mm 0 3mm}.student small{display:block;font-size:8px;color:#72898a}.student strong{font-size:12px}table{width:100%;border-collapse:collapse;font-size:9px;table-layout:fixed}th,td{border:1px solid #d4dfe0;padding:1.5mm 0.5mm;text-align:center}thead th{font-size:8px;background:#1e656a;color:white;font-weight:600}thead small{display:block;font-size:10px;color:#e7f4f3}th:first-child{width:25%;text-align:right;padding-inline-start:2mm}thead th:nth-child(7){width:19%}thead th:last-child{width:12%}tbody th{font-size:10px;font-weight:600}tbody tr:nth-child(even){background:#f6f9f9}.total{font-weight:800;background:#e9f2f0}thead .total{background:#164e53}.excellent{color:#28695a;font-weight:700}.summary{display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid #ccdada;border-radius:2mm;margin:2mm 0;background:#f2f7f5}.summary>div{text-align:center;padding:2mm;border-left:1px solid #d6e2df}.summary>div:last-child{border:0}.summary small,.summary span{display:block;font-size:9px;color:#577574}.summary strong{display:block;font-size:18px;line-height:1.6}.summary i{font-size:11px;font-style:normal;color:#819794}.notes{display:grid;grid-template-columns:1fr 1fr;gap:3mm;margin-bottom:3mm;flex:1;min-height:23mm}.notes>div{border:1px solid #d8e1e1;padding:2mm}h3{font-size:10px;margin:0 0 3mm;border-bottom:1px solid #e2e9e8;padding-bottom:2mm}.notes p{font-size:11px;margin:2mm 0}.notes .encourage{font-weight:700;color:#9a752e}.sign{font-size:9px!important;color:#718888}.principal{display:flex;align-items:center;justify-content:space-between;font-size:10px;padding:1mm 2mm 3mm;text-align:center}.stamp{display:grid;place-items:center;border:1px dashed #c5d4d4;border-radius:50%;width:14mm;height:14mm;color:#8ba2a2;font-size:9px}footer{border-top:1px solid #cbdad9;display:flex;justify-content:space-between;gap:2mm;padding-top:2mm;font-size:7px}.draft{text-align:center;font-size:7px;color:#9aa8a8;padding-top:1mm}@media print{body{background:white}.sheet{margin:0}}
+/* Keep the approved design, but let each certificate follow its content. */
+.sheet{align-items:flex-start;break-after:page}.sheet:last-child{break-after:auto}.sheet:after{display:none}
+.certificate{height:auto;overflow:visible;flex-shrink:0;break-inside:avoid}
+.notes{flex:none;min-height:0;margin-top:1mm;margin-bottom:2mm}.notes>div{min-height:20mm}.notes h3{margin-bottom:1mm;padding-bottom:1mm}
+header{height:auto;min-height:24mm}.ministry{line-height:1.5;font-size:7.5px;max-width:43mm}.republic{display:block;width:34mm;height:8mm;object-fit:contain;margin-bottom:1mm}
+.logo{width:18mm;height:18mm;object-fit:contain}.brand{flex:1}.brand h1{font-size:12px}.photo{flex:none}
+.title{padding:1.5mm 2mm}h2{font-size:16px}.period b{font-size:11px}.student{padding:1mm 0 2mm}.student strong{font-size:11px}
+.summary strong{font-size:15px;line-height:1.3}.summary>div{padding:1.5mm}.summary span{font-size:8px}
+tbody td,tbody th{padding:1mm .4mm;font-size:9px}thead th{font-size:7.5px;overflow-wrap:anywhere}
+thead th:first-child{width:23%}thead th.words{width:19%}thead th.rating{width:11%}
+.principal{padding-bottom:2mm}.stamp{height:11mm;width:11mm}.draft{color:#8a6139}
+@media print{.sheet{margin:0}}
+
+.certificate.dense tbody td,.certificate.dense tbody th{padding:.55mm .4mm}.certificate.dense .notes>div{min-height:18mm}.certificate.dense .notes p{margin:1mm 0}
+
+/* Each 132 mm certificate is centered on its own 148.5 mm half of A4. */
+.sheet{padding:7mm 8.25mm;gap:16.5mm}
+.certificate{width:132mm}
+.certificate .platform-certificate-footer{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.5mm;font-size:7px;line-height:1.4;color:#577574;width:100%}
+
+/* Monthly certificate: roster-style official heading, centered logo and a single result title. */
+.monthly-certificate header{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto;gap:0 2mm;align-items:start;min-height:29mm}
+.monthly-certificate .ministry{grid-column:1;grid-row:1;text-align:center;max-width:none;font-family:'Khalid Art bold',Arial,sans-serif;font-size:10pt;line-height:1.12}
+.monthly-certificate .republic{width:36.8mm;max-width:100%;height:9.6mm;margin:0 auto}
+.monthly-certificate .brand{display:contents}
+.monthly-certificate .brand h1{grid-column:1;grid-row:2;text-align:center;font-family:'Old Antic Bold','Khalid Art bold',Arial,sans-serif;color:#e00;font-size:14pt;font-weight:400;line-height:1.1;margin:1mm 0 0}
+.monthly-certificate .logo{grid-column:2;grid-row:1 / 3;justify-self:center;align-self:center;width:28mm;height:28mm;max-width:100%;object-fit:contain}
+.monthly-certificate .photo{grid-column:3;grid-row:1 / 3;justify-self:end;align-self:center}
+.monthly-certificate .title{justify-content:center;text-align:center;padding:1.5mm 0;border:0;background:none;margin:2mm 0 1mm}
+.monthly-certificate .title h2{font-size:14px;line-height:1.4;color:#000}
+.monthly-certificate .student{align-items:baseline;gap:2mm;color:#000;padding:1mm 0 2mm;font-size:12px;line-height:1.5}
+.monthly-certificate .student>div:first-child{flex:1;min-width:0}
+.monthly-certificate .student>div:last-child{flex-shrink:0;max-width:45%}
+.monthly-certificate .student span,.monthly-certificate .student strong{font-size:12px;font-weight:700}
+
+.monthly-certificate .title .period{display:inline;font-size:inherit}
+
+/* Match the roster school-name face, including its local font alias. */
+@font-face{font-family:SchoolWordName;src:local("Old Antic Bold");font-weight:400 900}
+.monthly-certificate .brand h1{font-family:SchoolWordName,"Old Antic Bold","Khalid Art bold",Arial,sans-serif}
+.monthly-certificate{border:0;box-shadow:none;outline:0}
+.monthly-certificate .principal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center}
+.monthly-certificate .principal .stamp{grid-column:2;grid-row:1;justify-self:center}
+.monthly-certificate .school-director{grid-column:3;grid-row:1;display:flex;flex-direction:column;align-items:center;gap:1.5mm;color:#173e43}
+
+/* Give certificate sheets an explicit paper size independent of the hosting frame. */
+@page skooliuCertificates{size:297mm 210mm;margin:0}
+@media print{.certificate-sheet{page:skooliuCertificates;width:297mm;height:210mm;margin:0;break-inside:avoid}}
+
+/* Strong print contrast for monthly certificate details; header design remains unchanged. */
+.monthly-certificate{color:#111}
+.monthly-certificate tbody td{color:#111;font-size:10.5px;font-weight:600;line-height:1.35}
+.monthly-certificate tbody th{color:#111;font-size:11px;font-weight:700;line-height:1.35}
+.monthly-certificate table th,.monthly-certificate table td{border-color:#4b555b}
+.monthly-certificate tbody .total{font-weight:800;color:#000;background:#edf2f1}
+.monthly-certificate .summary{border-color:#4b555b;background:#f5f7f6;color:#111}
+.monthly-certificate .summary>div{border-color:#69747a}
+.monthly-certificate .summary small,.monthly-certificate .summary span{font-size:10px;font-weight:600;color:#111;line-height:1.4}
+.monthly-certificate .summary strong{font-size:16px;font-weight:800;color:#000;line-height:1.35}
+.monthly-certificate .summary i{font-size:11px;font-weight:600;color:#222}
+.monthly-certificate .notes>div{border-color:#59636a}
+.monthly-certificate .notes h3{font-size:11px;font-weight:700;color:#111;border-color:#69747a}
+.monthly-certificate .notes p{font-size:11px;color:#111}
+.monthly-certificate .sign{font-size:11px!important;font-weight:600;color:#111}
+.monthly-certificate .school-director{font-size:11px;font-weight:700;color:#111}
+.monthly-certificate .stamp{border-color:#59636a;color:#333;font-size:10px;font-weight:600}
+.monthly-certificate .platform-certificate-footer{border-color:#59636a;color:#222;font-size:8px;font-weight:600}
+.monthly-certificate .photo{border:1px solid #59636a;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2mm;padding:1mm;text-align:center}
+.monthly-certificate .photo .file-number{color:#a0a0a0;font-family:inherit;font-size:14px;font-weight:400;line-height:1.25;max-width:100%;overflow-wrap:anywhere}
+
+/* Dense subject lists retain the larger text by reducing unused spacing. */
+.monthly-certificate.dense tbody td,.monthly-certificate.dense tbody th{padding:.3mm .4mm;line-height:1.25}
+.monthly-certificate.dense .notes>div{padding:1.5mm;min-height:17mm}
+.monthly-certificate.dense .notes p{margin:.6mm 0}
+.monthly-certificate.dense .school-director{gap:1mm}
+.monthly-certificate.dense .principal{padding-bottom:1mm}
+.monthly-certificate.dense .platform-certificate-footer{padding-top:1mm}

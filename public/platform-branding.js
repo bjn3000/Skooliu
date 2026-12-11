@@ -1,0 +1,14 @@
+(()=>{
+ const make=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e;};let current=null,formRevision=null,dirty=false;
+ const defaults={ar:'سكوليو — منصة إدارة المدارس السحابية',en:'Skooliu — Cloud School Management Platform'};
+ const workspaceMain=document.querySelector('#workspace>main'),auth=document.getElementById('auth');const hosts=[auth,workspaceMain];if(!hosts.some(Boolean))hosts.push(document.body);
+ const lines=hosts.filter(Boolean).map(host=>{const line=make('footer');line.className='platform-branding-line';const ar=make('span'),en=make('span');en.dir='ltr';line.append(ar,en);if(host===workspaceMain)line.id='workspace-platform-branding';else if(host===auth)line.id='auth-platform-branding';else{line.id='page-platform-branding';document.body.classList.add('has-platform-page-footer');}host.append(line);return {ar,en};});
+ function display(value){current=value;globalThis.schoolPlatformBranding=value;for(const line of lines){line.ar.textContent=value.ar;line.en.textContent=value.en;}}
+ try{const saved=JSON.parse(localStorage.getItem('skooliu-public-branding'));display(saved&&typeof saved.ar==='string'&&typeof saved.en==='string'?saved:defaults);}catch{display(defaults);}
+ const form=make('form');form.className='platform-branding-form';form.id='platform-branding-form';form.append(make('h3','اسم المنصة في التذييل وصفحات الدخول'));
+ const inputs={};for(const [key,title]of [['ar','النص العربي'],['en','النص الإنجليزي']]){const label=make('label',title),input=make('input');input.id='platform-branding-'+key;input.maxLength=160;input.required=true;if(key==='en')input.dir='ltr';input.oninput=()=>dirty=true;inputs[key]=input;label.append(input);form.append(label);}
+ const save=make('button','حفظ لجميع المدارس');save.type='submit';const status=make('p');status.setAttribute('role','status');form.append(save,status);document.getElementById('platform-contact-form')?.after(form);
+ async function refresh(){try{const r=await fetch('/api/public-config');if(!r.ok)return;const d=await r.json();if(!d.branding)return;display(d.branding);try{localStorage.setItem('skooliu-public-branding',JSON.stringify(d.branding));}catch{}if(!dirty){inputs.ar.value=current.ar;inputs.en.value=current.en;formRevision=current.revision;}}catch{}}
+ form.onsubmit=async event=>{event.preventDefault();save.disabled=true;try{const result=await api('/api/platform/branding',{method:'POST',body:{ar:inputs.ar.value,en:inputs.en.value,revision:formRevision}});dirty=false;formRevision=result.revision;await refresh();status.textContent='تم الحفظ لجميع المدارس. يظهر فور تحديث الصفحة أو فتح شهادة جديدة، وتتحدث الصفحات المفتوحة خلال دقيقة.';}catch(e){status.textContent=e.message;}finally{save.disabled=false;}};
+ refresh();setInterval(()=>{if(!document.hidden)refresh();},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+})();

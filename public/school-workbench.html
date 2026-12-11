@@ -1,0 +1,15 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#184d43"><title>الطلاب والدرجات — العمل دون اتصال</title><link rel="manifest" href="/school-app.webmanifest"><link rel="stylesheet" href="/school-workbench.css"><script type="module" src="/school-workbench.js"></script><link rel="stylesheet" href="/platform-branding.css"><script defer src="/platform-branding.js"></script></head><body>
+<header><div><h1>الطلاب والدرجات</h1><p id="scope">مساحة العمل والمزامنة</p></div><a href="/login">البرنامج المدرسي</a></header>
+<p id="message" role="status" aria-live="polite"></p>
+<section id="setup" hidden><h2>تجهيز هذا الجهاز للعمل دون اتصال</h2><p>تُحفظ بيانات الفرع والعام الدراسي المختارين على هذا الجهاز، لتعديل الطلاب وإدخال درجاتهم عند انقطاع الإنترنت. استخدم جهازًا خاصًا بالمدرسة.</p><p>هذا التفعيل متاح حاليًا لمدير النظام. اعتماد الدرجات يكون بزر «حفظ واعتماد»، أما الكتابة فتحفظ مسودة على الجهاز.</p><button id="prepare" type="button">تجهيز هذا الجهاز</button><p id="setup-context"></p></section>
+<section id="locked" hidden><h2>البيانات المحلية مقفلة</h2><p id="lock-reason"></p><a href="/login">تسجيل الدخول إلى المدرسة</a><button id="unlock" type="button">تحقق من تسجيل الدخول</button></section>
+<main id="workbench" hidden>
+<div class="sync-bar"><strong id="connection">جارٍ التحقق…</strong><span id="counts"></span><button id="sync-now" type="button">مزامنة الآن</button><button id="review" type="button">مراجعة التعديلات</button><button id="lock" type="button">قفل بيانات الجهاز</button><button id="remove" type="button">إزالة بيانات الجهاز</button></div>
+<nav aria-label="نوع البيانات"><button id="students-tab" type="button" aria-pressed="true">الطلاب والشعب</button><button id="grades-tab" type="button" aria-pressed="false">الدرجات</button></nav>
+<div class="filters"><label>البحث<input id="search" type="search" placeholder="اسم الطالب أو رقم الملف"></label><label>الصف والشعبة<select id="section"></select></label><span id="grade-filters" hidden><label>النوع<select id="kind"><option value="monthly">شهري</option><option value="term">اختبار الفصل</option></select></label><label>الفترة<select id="period"></select></label><label>المادة<select id="subject"></select></label></span><button id="save-grades" type="button" hidden>حفظ واعتماد</button></div>
+<p id="grid-note"></p><div id="grid" class="sheet"></div>
+<p class="hint">تُحفظ التعديلات على الجهاز أولًا. لا تظهر «متزامن» إلا بعد تأكيد الموقع واستقبال أحدث بياناته. المزامنة التلقائية تعمل أثناء فتح هذه النافذة، وتستأنف عند فتحها مجددًا.</p>
+</main>
+<dialog id="review-dialog"><h2>التعديلات المحفوظة على الجهاز</h2><div id="review-items"></div><button id="close-review" type="button">إغلاق</button></dialog>
+<dialog id="name-dialog"><h2>تعديل اسم الطالب</h2><p id="old-name"></p><form id="name-form"><div id="name-fields"></div><button type="submit">حفظ على الجهاز</button><button id="cancel-name" type="button">إلغاء</button></form></dialog>
+</body></html>

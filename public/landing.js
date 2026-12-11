@@ -1,0 +1,1 @@
+fetch('/api/public-config').then(r=>r.json()).then(c=>{if(c.whatsapp)document.querySelectorAll('.whatsapp-link').forEach(a=>{a.href='https://wa.me/'+c.whatsapp+'?text='+encodeURIComponent('مرحبًا، أرغب في الاستفسار عن اشتراك مدرستي في سكوليو');a.target='_blank';a.rel='noopener';});}).catch(()=>{});

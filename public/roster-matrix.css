@@ -1,0 +1,6 @@
+@page{size:A4 portrait}.sheet{width:210mm;height:297mm;padding:8mm 8mm}header{height:25mm;flex-shrink:0}.brand img{height:14mm}.title{padding:1mm 2mm;margin:1mm 0 2mm}h2{font-size:16px}tbody tr{height:9mm}.name{font-size:11px;line-height:1.1}tbody td{padding:0 3px}thead th{height:23mm;font-size:9px}.subject-heading{padding:1mm 0}.subject-heading span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-size:9px}.signatures{padding:1mm 0;gap:3mm}.signatures div{gap:1mm}.instruction{margin:1mm 0}
+header{height:30mm}.title{margin:1mm 0 2mm;padding:1mm 2mm}.title h2{font-size:15px}
+
+header{height:33mm}.brand img{height:28mm}.title{padding:0;margin:1mm 0 2mm}.title h2{font-size:15pt}
+
+header{height:29mm}.title{margin:0 0 2mm}

@@ -1,0 +1,18 @@
+.grade-catalog-panel{padding:20px;background:white;border:1px solid #d4e3e6;border-radius:12px;color:#173c44}
+.grade-catalog-panel h2{margin-top:0}.grade-catalog-panel p{line-height:1.8}
+.grade-catalog-actions{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.grade-catalog-actions button{padding:9px 16px;border:1px solid #b8ced2;border-radius:8px;font:inherit;background:#f4f8f9;color:#173c44;cursor:pointer}
+#grade-catalog-save{background:#176477;color:white}#grade-catalog-save:disabled{opacity:.5;cursor:default}
+.grade-catalog-table-wrap{overflow:auto;width:fit-content;max-width:100%;max-height:65vh;border:1px solid #b9cacd}
+#grade-catalog-table{border-collapse:collapse;table-layout:auto;width:max-content;min-width:0;font-size:13px;line-height:1.4}
+#grade-catalog-table th,#grade-catalog-table td{box-sizing:border-box;height:28px;padding:2px 7px;border:1px solid #bdced2;text-align:center;white-space:nowrap}
+#grade-catalog-table th{height:30px;background:#e7f0eb;position:sticky;top:0;z-index:1;font-weight:700}
+#grade-catalog-table th:nth-child(1){min-width:52px}#grade-catalog-table th:nth-child(2){min-width:72px}
+#grade-catalog-table th:nth-child(4),#grade-catalog-table th:nth-child(5){min-width:64px}
+#grade-catalog-table td:nth-child(3){padding:0;text-align:right;background:white}
+#grade-catalog-table td:not(:nth-child(3)){background:#f5f8f8;color:#405d65}
+.grade-catalog-panel #grade-catalog-table input{display:block;box-sizing:border-box;width:240px;min-width:180px;max-width:360px;height:27px;min-height:27px;max-height:27px;margin:0;padding:2px 7px;border:0;border-radius:0;box-shadow:none;font:inherit;line-height:1.4;background:transparent;color:#173c44}
+@supports(field-sizing:content){.grade-catalog-panel #grade-catalog-table input{field-sizing:content;width:auto}}
+.grade-catalog-panel #grade-catalog-table input:focus{outline:2px solid #178399;outline-offset:-2px;background:#f0fbfc;box-shadow:none}
+#grade-catalog-table tr:focus-within td:not(:nth-child(3)){background:#e5f2f3}
+@media(max-width:600px){.grade-catalog-panel{padding:12px}}

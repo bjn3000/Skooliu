@@ -1,0 +1,135 @@
+'use strict';
+// Group existing workflows; their authorization and save/post handlers stay intact.
+let workspaceGroup='school',workspaceTab='marks',workspaceGroupBusy=false,systemGroupRequest=0;
+const groupAdmin=()=>actor?.role==='school_admin';
+const groupRecords=()=>['school_admin','branch_manager','deputy','student_affairs','administrative'].includes(actor?.role);
+const workspaceGroups=[
+ {key:'school',title:'البرنامج المدرسي',tabs:[
+  {key:'teacher-grades',label:'درجاتي وطلباتي',page:'system-overview',system:'teacher-grades',allowed:()=>actor?.role==='teacher'&&shellEffective('academics')},
+  {key:'marks',label:'الدرجات',page:'academic',action:'academic',allowed:()=>shellGrade()&&shellEffective('academics')},
+  {key:'query',label:'استعلام وتعديل الطلاب',page:'students',mode:'query',allowed:shellStudy},
+  {key:'sections',label:'توزيع الشعب',page:'students',mode:'sections',allowed:shellStudy},
+  {key:'guardians',label:'أولياء الأمور',page:'students',mode:'guardians',allowed:shellStudy},
+  {key:'documents',label:'الوثائق والتسليم',page:'student-records',action:'student-records',allowed:groupRecords},
+  {key:'grade-requests',label:'طلبات تعديل الدرجات',page:'grade-requests',action:'grade-requests',allowed:()=>shellGrade()&&shellEffective('academics')},
+  {key:'transport',label:'اشتراكات النقل',page:'transport',action:'transport',allowed:()=>shellStudy()&&shellEffective('transport')}
+ ]},
+ {key:'basic',title:'المدخلات الأساسية',tabs:[
+  {key:'subjects',label:'المواد الدراسية',page:'basic',action:'basic:subjects',allowed:groupAdmin},
+  {key:'grades',label:'الصفوف الدراسية',page:'system-overview',system:'grade-catalog',allowed:groupAdmin},
+  {key:'sections',label:'الشعب والأقسام',page:'basic',action:'basic:sections',allowed:groupAdmin},
+  {key:'study-shifts',label:'فترات الدوام',page:'system-overview',system:'study-shifts',allowed:()=>['school_admin','branch_manager'].includes(actor?.role)},
+  {key:'fees',label:'لوائح الرسوم',page:'basic',action:'basic:fees',allowed:()=>groupAdmin()&&shellEffective('finance')},
+  {key:'buses',label:'خطوط الباصات',page:'basic',action:'basic:buses',allowed:()=>groupAdmin()&&shellEffective('transport')},
+  {key:'ratings',label:'التقديرات',page:'basic',action:'basic:ratings',allowed:()=>groupAdmin()&&shellEffective('academics')}
+ ]},
+ {key:'exams',title:'الاختبارات والكنترول',tabs:[
+  {key:'seats',label:'أرقام الجلوس والقاعات',page:'academic',action:'exams',allowed:()=>shellGrade()&&shellEffective('exams')},
+  {key:'secrets',label:'الأرقام السرية والكشوف',page:'exam-secrets',action:'exam-secrets',allowed:()=>['school_admin','branch_manager'].includes(actor?.role)&&shellEffective('exams')}
+ ]},
+ {key:'finance',title:'الأستاذ العام',tabs:[
+  {key:'cash-monitor',label:'متابعة الصندوق',page:'system-overview',system:'cash-monitor',allowed:()=>shellFinance()&&shellEffective('finance')},
+
+  ...[['receipt','سندات القبض'],['payment','سندات الصرف'],['daily','القيود اليومية']].map(([key,label])=>({key,label,page:'vouchers',voucher:key,allowed:()=>shellFinance()&&shellEffective('finance')})),
+  {key:'opening',label:'القيود الافتتاحية',page:'finance',action:'opening',allowed:()=>shellFinance()&&shellEffective('finance')},
+  {key:'treasury',label:'الخزائن والبنوك',page:'finance',action:'treasury',allowed:()=>shellFinance()&&shellEffective('finance')},
+  {key:'chart',label:'دليل الحسابات',page:'finance',action:'finance',allowed:()=>shellFinance()&&shellEffective('finance')},
+ ]},
+ {key:'system',title:'إدارة النظام',tabs:[
+  {key:'annual-closings',label:'الإغلاقات السنوية',page:'system-overview',system:'annual-closings',allowed:groupAdmin},
+  {key:'role-access',label:'الأدوار والصلاحيات',page:'system-overview',system:'role-access',allowed:()=>delegatedCapability('roles.delegate')},
+  {key:'teacher-assignments',label:'صفوف المعلمين وموادهم',page:'system-overview',system:'teacher-assignments',allowed:()=>['school_admin','branch_manager'].includes(actor?.role)},
+  ...[['identity','بيانات المدرسة'],['branches','الفروع'],['periods','السنوات والفترات'],['users','المستخدمون والصلاحيات']].map(([key,label])=>({key,label,page:'system-overview',system:key,allowed:key==='users'?()=>delegatedCapability('roles.delegate'):groupAdmin})),
+  {key:'applications',label:'إدارة التطبيقات',page:'applications',action:'applications',allowed:groupAdmin},
+  {key:'appearance',label:'رابط المدرسة ومظهر الدخول',page:'system-overview',system:'appearance',allowed:groupAdmin},
+  {key:'currency',label:'العملات وأسعار الصرف',page:'system-overview',system:'currency',allowed:()=>shellFinance()&&shellEffective('finance')}
+ ]},
+ {key:'reports',title:'التقارير والطباعة',tabs:[
+  {key:'center',label:'تقارير أكاديمية',reportHub:'academic',page:'report-center',action:'report-center:academic',allowed:()=>true},
+  {key:'financial',label:'تقارير مالية',reportHub:'financial',page:'report-center',action:'report-center:financial',allowed:()=>true},
+  {key:'academic-reports',label:'طباعة التقارير الأكاديمية وكشوف الرصد',description:'كشوف الصفوف والشعب حسب المادة والفترة.',reportCategory:'academic',page:'academic',action:'academic-reports',allowed:()=>shellGrade()&&shellEffective('academics')},
+  {key:'certificates',label:'طباعة الشهادات',description:'الشهادات الشهرية والفصلية والنهائية.',reportCategory:'academic',page:'academic',action:'certificates',allowed:()=>shellGrade()&&shellEffective('academics')},
+  {key:'archive',label:'شهادات الأرشيف',description:'عرض وطباعة الشهادات المحفوظة.',reportCategory:'academic',page:'certificate-archive',action:'certificate-archive',allowed:()=>shellGrade()&&shellEffective('academics')},
+  {key:'student-summary',label:'كشف متابعة درجات طالب',description:'ابحث عن الطالب لعرض درجاته وطباعة الكشف.',reportCategory:'academic',page:'academic',action:'academic',allowed:()=>shellGrade()&&shellEffective('academics')},
+  {key:'student-contacts',label:'كشف عناوين الطلاب وأرقام التواصل',description:'أسماء الطلاب وصفوفهم وعناوينهم وهواتفهم.',reportCategory:'academic',page:'system-overview',system:'student-contacts',allowed:shellStudy},
+  {key:'student-list',label:'كشوف الطلاب وأولياء الأمور',description:'البحث والتصفية وتصدير بيانات الكشف.',reportCategory:'academic',page:'students',mode:'query',allowed:shellStudy},
+  {key:'documents',label:'نواقص الوثائق والتسليم',description:'متابعة ملفات الطلاب وتسليم الكتب والزي.',reportCategory:'academic',page:'student-records',action:'student-records',allowed:groupRecords},
+  {key:'rooms',label:'كشف توزيع لجان الكنترول',description:'الطلاب وأرقام الجلوس والمواد حسب القاعات.',reportCategory:'academic',page:'academic',action:'report-rooms',allowed:()=>shellGrade()&&shellEffective('exams')},
+  {key:'seats',label:'بطاقات أرقام الجلوس',description:'معاينة وطباعة بطاقات الطلاب.',reportCategory:'academic',page:'academic',action:'exams',allowed:()=>shellGrade()&&shellEffective('exams')},
+  {key:'secrets',label:'كشوف الأرقام السرية',description:'كشف المطابقة بالأسماء وكشف التصحيح دون أسماء.',reportCategory:'academic',page:'exam-secrets',action:'exam-secrets',allowed:()=>['school_admin','branch_manager'].includes(actor?.role)&&shellEffective('exams')},
+  {key:'transport',label:'كشوف اشتراكات النقل',description:'الطلاب وخطوط النقل والرسوم المسجلة.',reportCategory:'academic',page:'transport',action:'transport',allowed:()=>shellStudy()&&shellEffective('transport')},
+  {key:'account-statement',label:'كشف حساب',description:'حركة حساب العميل أو الحساب المختار وأرصدته.',reportCategory:'financial',page:'reports',action:'report-account-statement',allowed:()=>shellFinance()&&shellEffective('finance')},
+  {key:'trial-balance',label:'ميزان المراجعة',description:'أرصدة أول المدة والحركة وأرصدة آخر المدة.',reportCategory:'financial',page:'reports',action:'report-trial-balance',allowed:()=>shellFinance()&&shellEffective('finance')}
+ ]}
+];
+function allowedWorkspaceTabs(group){return group.tabs.filter(tab=>tab.allowed());}
+function workspaceReportEntries(category){return workspaceGroups.find(g=>g.key==='reports').tabs.filter(t=>t.reportCategory===category);}
+function inferWorkspaceGroup(){
+ if(workspaceGroupBusy||schoolPage==='home')return;
+ const current=workspaceGroups.find(g=>g.key===workspaceGroup)?.tabs.find(t=>t.key===workspaceTab);
+ if(current?.page===schoolPage&&current.allowed())return;
+ const candidates=workspaceGroups.flatMap(g=>allowedWorkspaceTabs(g).map(t=>({g,t}))).filter(x=>x.t.page===schoolPage);
+ if(candidates.length){workspaceGroup=candidates[0].g.key;workspaceTab=candidates[0].t.key;}
+}
+function refreshWorkspaceGroups(){
+ const platform=!actor||actor.role==='platform_owner';$('workspace-section-tabs').hidden=platform||schoolPage==='home';$('workspace-groups-nav').hidden=platform;$('system-overview').hidden=platform||schoolPage!=='system-overview';
+ if(platform){$('report-context-bar').hidden=true;return;}$('workspace-footer').after($('workspace-section-tabs'));$('workspace-section-tabs').after($('report-context-bar'));inferWorkspaceGroup();
+ for(const group of workspaceGroups){const button=$('workspace-group-'+group.key);button.hidden=!allowedWorkspaceTabs(group).length;const on=workspaceGroup===group.key&&schoolPage!=='home';button.classList.toggle('selected',on);button.toggleAttribute('aria-current',on);}
+ const group=workspaceGroups.find(g=>g.key===workspaceGroup),tabs=allowedWorkspaceTabs(group),root=$('workspace-section-tabs');if(schoolPage!=='home')$('workspace-title').textContent=group.title;root.setAttribute('aria-label',group.title);root.replaceChildren();
+ const activeTab=group.tabs.find(t=>t.key===workspaceTab);
+ for(const tab of tabs.filter(t=>!t.reportCategory)){const button=document.createElement('button');button.type='button';button.dataset.workspaceTab=tab.key;button.textContent=tab.label;button.setAttribute('role','tab');button.setAttribute('aria-selected',String(workspaceTab===tab.key||!!tab.reportHub&&tab.reportHub===activeTab?.reportCategory));button.onclick=()=>openWorkspaceTab(group.key,tab.key).catch(e=>message(e.message,true));root.append(button);}
+ const reportDetail=workspaceGroup==='reports'&&!!activeTab?.reportCategory&&schoolPage!=='home';
+ $('report-context-bar').hidden=!reportDetail;
+ if(reportDetail){$('report-context-title').textContent=activeTab.label;$('report-context-back').textContent=activeTab.reportCategory==='financial'?'رجوع للتقارير المالية':'رجوع للتقارير الأكاديمية';}
+ $('academic-portal').dataset.reportView=reportDetail&&workspaceTab==='student-summary'?'student-summary':'';
+ root.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)||e.target.getAttribute('role')!=='tab')return;e.preventDefault();const bs=[...root.querySelectorAll('button')],i=bs.indexOf(e.target);bs[e.key==='Home'?0:e.key==='End'?bs.length-1:(i+(e.key==='ArrowLeft'?1:-1)+bs.length)%bs.length].focus();};
+ if(schoolPage==='system-overview'){$('workspace-title').textContent=group.title;for(const id of ['schools','platform-summary','platform-toolbar','empty','no-results'])$(id).hidden=true;}
+ $('school-finance').dataset.groupFinanceTab=schoolPage==='finance'&&workspaceGroup==='finance'?workspaceTab:'chart';
+ $('treasury-list').closest('details').classList.add('group-treasury-panel');$('opening-list').closest('details').classList.add('group-opening-panel');
+ $('school-students').dataset.sheetMode=globalThis.studentSheetMode||'roster';
+}
+async function openWorkspaceTab(groupKey,key){
+ closeSchoolApps();
+ if(workspaceGroupBusy)return;const group=workspaceGroups.find(g=>g.key===groupKey),tab=group?.tabs.find(t=>t.key===key);if(!tab||!tab.allowed()){message('هذا القسم غير متاح لحسابك',true);return;}
+ if(globalThis.studentSheetCanLeave&&!studentSheetCanLeave())return;
+ if(typeof financeCanLeave==='function'&&!financeCanLeave())return;
+ const previous={group:workspaceGroup,tab:workspaceTab};workspaceGroupBusy=true;
+ try{
+  if(tab.mode){await navigateSchool('students');if(schoolPage!=='students')return;globalThis.studentSheetMode=tab.mode;if($('directory-branch-view'))$('directory-branch-view').value='current';await loadDirectory();}
+  else if(tab.system){await navigateSchool('system-overview');if(schoolPage!=='system-overview')return;await renderSystemOverview(tab.system);}
+  else if(tab.voucher){await navigateSchool('vouchers');if(schoolPage==='vouchers'){selectVoucherTab(tab.voucher);openFinanceDefault(tab.voucher);}}
+  else if(tab.modal){await navigateSchool('finance');if(schoolPage==='finance')await shellAction('currency');}
+  else await shellAction(tab.action);
+  if(schoolPage===tab.page){workspaceGroup=group.key;workspaceTab=tab.key;}else{workspaceGroup=previous.group;workspaceTab=previous.tab;}
+ }finally{workspaceGroupBusy=false;refreshWorkspaceGroups();if(schoolPage==='students')renderDirectory();}
+}
+function installWorkspaceGroups(){
+ const old=document.createElement('div');old.id='workspace-legacy-nav';const nav=$('school-nav'),home=$('school-home-nav');for(const node of [...nav.children])if(node!==home)old.append(node);nav.append(old);
+ const grouped=document.createElement('div');grouped.id='workspace-groups-nav';for(const group of workspaceGroups){const b=document.createElement('button');b.type='button';b.id='workspace-group-'+group.key;b.className='nav-item';b.textContent=group.title;b.onclick=()=>{const tabs=allowedWorkspaceTabs(group).filter(t=>!t.reportCategory);if(tabs.length){const current=group.tabs.find(t=>t.key===workspaceTab),preferred=group.key==='reports'&&workspaceGroup==='reports'?tabs.find(t=>t.reportHub===current?.reportCategory)?.key:null;openWorkspaceTab(group.key,preferred||(workspaceGroup===group.key&&tabs.some(t=>t.key===workspaceTab)?workspaceTab:tabs[0].key)).catch(e=>message(e.message,true));}};grouped.append(b);}nav.append(grouped);
+ const tabs=document.createElement('nav');tabs.id='workspace-section-tabs';tabs.setAttribute('role','tablist');tabs.hidden=true;$('workspace-footer').after(tabs);
+ const reportBar=document.createElement('div');reportBar.id='report-context-bar';reportBar.hidden=true;const reportBack=document.createElement('button');reportBack.id='report-context-back';reportBack.type='button';reportBack.onclick=()=>openWorkspaceTab('reports',workspaceGroups.find(g=>g.key==='reports').tabs.find(t=>t.key===workspaceTab)?.reportCategory==='financial'?'financial':'center').catch(e=>message(e.message,true));const reportTitle=document.createElement('strong');reportTitle.id='report-context-title';reportBar.append(reportTitle,reportBack);tabs.after(reportBar);
+ for(const id of ['academic-reports-close','exam-control-close']){const button=$(id),previous=button.onclick;button.onclick=event=>workspaceGroup==='reports'?reportBack.onclick():previous?.call(button,event);}
+ const panel=document.createElement('section');panel.id='system-overview';panel.hidden=true;document.querySelector('#workspace > main').append(panel);
+ const legacyMenu=document.createElement('div');legacyMenu.id='workspace-menu-legacy';legacyMenu.hidden=true;document.body.append(legacyMenu);const menu=$('school-apps-menu');legacyMenu.append(...menu.children);menu.append($('workspace-group-system'),$('workspace-group-basic'));
+}
+const groupedOriginalView=applyWorkspaceView;applyWorkspaceView=function(){groupedOriginalView();if($('workspace-section-tabs'))refreshWorkspaceGroups();};
+const groupedOriginalNavigation=applyShellNavigation;applyShellNavigation=function(){groupedOriginalNavigation();if($('workspace-section-tabs'))refreshWorkspaceGroups();};
+const groupedOriginalBasic=selectBasicTab;selectBasicTab=async function(which){await groupedOriginalBasic(which);if(schoolPage==='basic'&&!workspaceGroupBusy){workspaceGroup='basic';workspaceTab=which;refreshWorkspaceGroups();}};
+const groupedOriginalVoucher=selectVoucherTab;selectVoucherTab=function(which){groupedOriginalVoucher(which);if(schoolPage==='vouchers'&&!workspaceGroupBusy){workspaceGroup='finance';workspaceTab=which;refreshWorkspaceGroups();}};
+const groupedOriginalPrepareReports=prepareReports;prepareReports=async function(){await groupedOriginalPrepareReports();const select=$('report-account');select.required=workspaceGroup==='reports'&&workspaceTab==='account-statement';if(select.options[0])select.options[0].textContent=select.required?'اختر الحساب لعرض كشفه':'ميزان المراجعة — جميع الحسابات';};
+async function renderSystemOverview(tab){
+ if(tab==='annual-closings')return renderAnnualClosings();
+ if(tab==='study-shifts')return renderStudyShifts();
+ const request=++systemGroupRequest,root=$('system-overview'),school=schools.find(s=>s.id===actor.schoolId);root.innerHTML='<p role="status">جارٍ تحميل بيانات الإدارة…</p>';
+ let columns=[],rows=[],actionLabel='',action=null;
+ if(tab==='identity'){columns=['البيان','القيمة'];rows=[['اسم المدرسة',school.name],['الاسم الإنجليزي',school.nameEn],...Object.entries({governorate:'المحافظة',district:'المديرية',principalName:'مدير المدرسة',educationOffice:'مكتب التربية',phone:'الهاتف',email:'البريد',address:'العنوان'}).map(([k,label])=>[label,school.profile?.[k]||'—'])];actionLabel='تعديل بيانات المدرسة';action=()=>openSchool(school);}
+ if(tab==='branches'){const data=await api('/api/workspace');columns=['رقم الفرع','اسم الفرع','الحالة'];rows=(data.branches||[]).map(b=>[b.number??'—',b.name,b.active===0?'غير مفعل':'متاح']);actionLabel='طلب فرع جديد';action=()=>{openSchool(school);$('request-branch-button').click();};}
+ if(tab==='periods'){const data=await api('/api/schools/'+actor.schoolId+'/periods');columns=['نوع الفترة','الاسم','من','إلى','الحالة'];rows=data.periods.map(p=>[periodKinds[p.kind]||p.kind,p.name,displayDate(p.start_date),displayDate(p.end_date),{draft:'مسودة',active:'مفعلة',closed:'مغلقة'}[p.state]]);actionLabel='إدارة الفترات';action=()=>openPeriods(school);}
+ if(tab==='users'){const data=await api('/api/schools/'+actor.schoolId+'/access-control');columns=['رقم المستخدم','الاسم','الدور','النطاق','إدارة المستخدمين'];rows=data.users.map(u=>[u.user_number||'—',u.name,u.access_role_name||roleNames[u.role]||u.role,u.scopeLabel,u.managementLabel]);actionLabel=actor.role==='school_admin'?'إضافة مستخدم أو تعديل الصلاحيات':'إدارة صلاحيات الموظفين';action=()=>{if(actor.role==='school_admin'){openSchool(school);$('tab-staff').click();}else{accessTab='users';return openWorkspaceTab('system','role-access');}};}
+ if(tab==='appearance'){columns=['البيان','القيمة'];rows=[['اسم رابط المدرسة',school.tenantSlug||'—'],['شعار المدرسة',school.logo?'موجود':'لم يحدد']];actionLabel='تعديل الرابط والشعار وخلفية الدخول';action=()=>openTenantSettings(school.id);}
+ if(tab==='currency'){const data=await api(currencyPath());columns=['البيان','القيمة'];rows=[['العملة الأساسية',data.currency||'لم تحدد'],['الحالة',data.locked?'مثبتة بعمليات معتمدة':'قابلة للتعديل حسب الصلاحية']];actionLabel='إعداد العملات وأسعار الصرف';action=()=>shellAction('currency');}
+ if(request!==systemGroupRequest||schoolPage!=='system-overview')return;
+ const title=workspaceGroups.find(g=>g.key==='system').tabs.find(t=>t.key===tab).label;root.innerHTML='<div class="sheet-heading"><h2>'+shellEscape(title)+'</h2><button type="button" id="system-group-manage">'+shellEscape(actionLabel)+'</button></div><div class="sheet-scroll system-sheet"></div>';
+ const table=reportTable(columns,rows);table.classList.add('workspace-sheet');root.querySelector('.sheet-scroll').append(table);$('system-group-manage').onclick=action;if(!rows.length)root.insertAdjacentHTML('beforeend','<p>لا توجد بيانات مسجلة في هذا القسم.</p>');
+}
+installWorkspaceGroups();

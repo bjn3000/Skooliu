@@ -1,0 +1,17 @@
+#school-app-dialog{font:inherit;color:#183630;border:1px solid #d5e1dd;border-radius:14px;padding:22px;width:min(440px,calc(100vw - 36px));box-sizing:border-box;box-shadow:0 16px 60px #132c3033}
+#school-app-dialog::backdrop{background:#12282466}
+#school-app-dialog h2{font-size:20px;margin:0 0 8px}
+#school-app-dialog p{line-height:1.7;margin:10px 0}
+#school-app-dialog small{display:block;overflow-wrap:anywhere;color:#52615e}
+#school-app-dialog .school-app-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.school-app-primary,#school-app-dialog button{font:inherit;border:1px solid #c7d5d0;border-radius:7px;padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+.school-app-primary,#school-app-dialog .school-app-primary{background:#184d43;color:white;border-color:#184d43}
+#school-app-dialog button:disabled{opacity:.55;cursor:default}
+.school-app-label{font-size:13px;color:#566660}
+#school-app-login-button{margin-top:12px;font-size:13px;background:transparent;color:#184d43;border:1px solid #b8cdc5;border-radius:6px;padding:7px 12px;cursor:pointer}
+#school-app-offline-banner{position:fixed;bottom:12px;left:12px;right:12px;z-index:10050;margin:auto;max-width:720px;padding:10px 14px;background:#fff3d7;color:#59430e;border:1px solid #d7bd75;border-radius:8px;font-size:13px;text-align:center;box-shadow:0 4px 15px #0002}
+.school-offline{margin:0;background:#f3f6fa;color:#183630;font-family:Tahoma,Arial,sans-serif;min-height:100vh;display:grid;place-items:center}
+.school-offline main{background:white;border:1px solid #dce6e0;border-radius:18px;margin:24px;padding:30px;max-width:500px;text-align:center}
+.school-offline h1{font-size:24px}.school-offline h2{font-size:20px}.school-offline p{line-height:1.8}
+#school-offline-status{font-size:13px;color:#63746a}
+@media print{#school-app-offline-banner,#school-app-dialog,#school-app-login-button{display:none!important}}

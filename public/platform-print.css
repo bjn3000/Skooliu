@@ -1,0 +1,15 @@
+.platform-print-footer{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;text-align:center;color:#52656a;font:5.5pt/1.25 Tahoma,Arial,sans-serif;direction:rtl;font-weight:normal}
+.platform-print-footer span{display:block;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.platform-branded-sheet{position:relative}
+.platform-branded-sheet>.platform-print-footer{position:absolute;bottom:1.5mm;left:8mm;right:8mm;min-height:4mm;max-height:6mm}
+.platform-certificate-sheet .certificate{min-height:196mm}
+.platform-certificate-sheet .platform-certificate-footer{margin-top:auto;flex-shrink:0}
+.control-sheet.platform-branded-sheet{padding-bottom:7mm}
+.control-sheet.platform-branded-sheet td{height:6.4mm}
+.platform-print-flow{display:flex;flex-direction:column}
+.platform-flow-footer{margin:8mm 0 0;order:999}
+#platform-window-print-footer{display:none}
+@media print{
+ .platform-print-flow{display:block;padding-left:8mm}
+ .platform-flow-footer,body>#platform-window-print-footer{display:flex!important;position:fixed;top:50%;left:3.5mm;right:auto;bottom:auto;width:140mm;height:6mm;margin:0;padding:0;transform:translate(-50%,-50%) rotate(-90deg);transform-origin:center;z-index:1}
+}

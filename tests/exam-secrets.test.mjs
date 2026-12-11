@@ -1,0 +1,21 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {fixture} from './monthly-marks.test.mjs';
+import {workspaceScope} from '../src/core/workspace-scope.mjs';
+import {examSecretPreview,saveExamSecrets,examSecretReport} from '../src/modules/exam-secrets.mjs';
+import {createUser} from '../src/modules/organization.mjs';
+import {saveStudent,saveEnrollment,saveAcademicSection} from '../src/modules/students.mjs';
+import {schoolResetPreview,resetSchoolData} from '../src/modules/school-reset.mjs';
+test('secret preview is read-only, save is scoped and revision checked, and anonymous report has no identifiers',()=>{const f=fixture();try{workspaceScope.run(f.context,()=>{
+ const query={gradeFrom:'2',gradeTo:'2',term:1,startNumber:1001},before=examSecretPreview(f.db,f.uid,f.sid,query);assert.equal(before.rows[0].secretNumber,1001);assert.equal(f.db.prepare('SELECT count(*) n FROM exam_secret_numbers').get().n,0);
+ assert.throws(()=>examSecretReport(f.db,f.uid,f.sid,{...query,mode:'anonymous'}));
+ saveExamSecrets(f.db,f.uid,f.sid,{...query,token:before.token,reason:'توزيع الاختبار الأول'});
+ assert.throws(()=>saveExamSecrets(f.db,f.uid,f.sid,{...query,token:before.token,reason:'طلب قديم'}));
+ const anonymous=examSecretReport(f.db,f.uid,f.sid,{...query,mode:'anonymous'});assert.deepEqual(Object.keys(anonymous.rows[0]).sort(),['grade','secretNumber']);assert.ok(!JSON.stringify(anonymous).includes('Test Student'));assert.ok(!JSON.stringify(anonymous).includes(f.student));
+ assert.equal(examSecretReport(f.db,f.uid,f.sid,{...query,mode:'mapping'}).rows[0].name,'Test Student');
+ assert.equal(examSecretPreview(f.db,f.uid,f.sid,{...query,startNumber:undefined,term:2}).rows[0].secretNumber,null);
+ assert.equal(f.db.prepare('SELECT count(*) n FROM exam_seats').get().n,0);
+ assert.throws(()=>examSecretPreview(f.db,f.uid,f.sid,{...query,term:3}));
+ });const staff=createUser(f.db,f.owner,{schoolId:f.sid,branchId:f.bid,name:'Staff',role:'student_affairs'});workspaceScope.run({...f.context,userId:staff},()=>assert.throws(()=>examSecretPreview(f.db,staff,f.sid,{gradeFrom:'2',gradeTo:'2',term:1})));
+ const p=schoolResetPreview(f.db,f.owner,f.sid);resetSchoolData(f.db,f.owner,f.sid,{groups:['exams'],token:p.token,confirmName:p.school.name,reason:'اختبار تصفير الكنترول'},{backup:()=> 'test'});assert.equal(f.db.prepare('SELECT count(*) n FROM exam_secret_numbers').get().n,0);
+ }finally{f.db.close();}});
+test('secret numbering detects collisions outside the selected grade and leaves prior data intact',()=>{const f=fixture();try{const section=saveAcademicSection(f.db,f.owner,f.sid,{branchId:f.bid,periodId:f.p.id,gradeName:'الرابع',gradeCode:'4',sectionName:'أ'}),student=saveStudent(f.db,f.owner,f.sid,{name:'Second',branchId:f.bid});saveEnrollment(f.db,f.owner,f.sid,{studentId:student,periodId:f.p.id,fileNumber:'2',formNumber:'2',sectionId:section});workspaceScope.run(f.context,()=>{const q={gradeFrom:'2',gradeTo:'2',term:1,startNumber:1001},p=examSecretPreview(f.db,f.uid,f.sid,q);saveExamSecrets(f.db,f.uid,f.sid,{...q,token:p.token,reason:'توزيع الصف الثاني'});const q2={...q,gradeFrom:'4',gradeTo:'4'},p2=examSecretPreview(f.db,f.uid,f.sid,q2);assert.throws(()=>saveExamSecrets(f.db,f.uid,f.sid,{...q2,token:p2.token,reason:'اختبار تعارض الأرقام'}),/تتداخل/);assert.equal(f.db.prepare('SELECT count(*) n FROM exam_secret_numbers').get().n,1);});}finally{f.db.close();}});
