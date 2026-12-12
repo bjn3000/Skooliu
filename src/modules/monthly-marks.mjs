@@ -56,7 +56,7 @@ export function examRoomReport(db,uid,sid,input){
  }).filter(r=>r.rows.length);
  const school=db.prepare('SELECT name FROM schools WHERE id=?').get(sid);return {school:school.name,year:p.name,term,rooms,total:rooms.reduce((n,r)=>n+r.rows.length,0)};
 }
-import {arabicNumber} from '../core/arabic-number.mjs';
+import {arabicOrdinal} from '../core/arabic-number.mjs';
 import {academicHijriYear} from './academic-calendar.mjs';
 import {buildYearEndCertificates} from './year-end-certificates.mjs';
 export function certificateTeachers(db,uid,sid){
@@ -167,7 +167,7 @@ function roomSectionName(section){
 export function examRooms(db,uid,sid){const {c}=scope(db,uid,sid);const codes=[...Array.from({length:11},(_,i)=>String(i)),'11S','11L','12S','12L'];const sections=db.prepare(`SELECT a.id,a.grade_code,a.grade_name,a.section_name,a.study_shift AS shift,COALESCE(c.department,'') AS department FROM academic_sections a LEFT JOIN section_catalog c ON c.school_id=a.school_id AND c.name_ar=a.section_name WHERE a.school_id=? AND a.branch_id=? AND a.period_id=? AND a.active=1`).all(sid,c.branchId,c.periodId).sort((a,b)=>codes.indexOf(a.grade_code)-codes.indexOf(b.grade_code)||a.section_name.localeCompare(b.section_name,'ar'));const rows=db.prepare(`SELECT r.id,r.number,r.name,r.revision,r.department,r.manual_department AS manualDepartment,r.section_id AS sectionId,COALESCE(a.study_shift,r.location_shift) AS shift FROM exam_rooms r LEFT JOIN academic_sections a ON a.id=r.section_id WHERE r.school_id=? AND r.branch_id=? AND r.period_id=? ORDER BY r.department,r.number`).all(sid,c.branchId,c.periodId);const counts=new Map(db.prepare(`SELECT x.room_id,COUNT(*) AS count FROM exam_seats x JOIN student_enrollments e ON e.id=x.enrollment_id JOIN students s ON s.id=e.student_id WHERE x.school_id=? AND x.branch_id=? AND x.period_id=? AND s.school_id=x.school_id AND s.branch_id=x.branch_id AND e.period_id=x.period_id AND s.active=1 GROUP BY x.room_id`).all(sid,c.branchId,c.periodId).map(r=>[r.room_id,r.count]));
  const locations=new Map(sections.map(section=>[section.id,roomSectionName(section)]));
  return {
-  rows:rows.map(row=>({...row,name:locations.get(row.sectionId)||row.name,manualDepartment:!!row.manualDepartment,numberWords:arabicNumber(row.number),studentCount:counts.get(row.id)||0})),
+  rows:rows.map(row=>({...row,name:locations.get(row.sectionId)||row.name,manualDepartment:!!row.manualDepartment,numberWords:arabicOrdinal(row.number),studentCount:counts.get(row.id)||0})),
   sections:sections.map(section=>({...section,locationName:locations.get(section.id)})),
   eveningEnabled:studyShiftSettings(db,sid).eveningEnabled
  };

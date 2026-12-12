@@ -490,7 +490,6 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
 
 #exam-room-form label[hidden]{display:none!important}
 #exam-room-form #exam-room-department{width:164px}
-#exam-room-form #exam-room-name{width:205px}
-#exam-room-form #exam-room-custom{width:210px}
+#exam-room-form #exam-room-name{width:min(245px,80vw)}
 #exam-room-form #exam-room-shift{width:95px}
 #exam-room-table td:nth-child(5){white-space:normal;overflow-wrap:anywhere}
