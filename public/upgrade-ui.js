@@ -14,18 +14,13 @@ function markMonthlyDrafts(){
  for(const tr of $('monthly-table').querySelectorAll('tbody tr')){
   const key=tr.dataset.enrollment+'|'+(tr.dataset.subject||monthlySelection?.subjectName||'');
   const request=monthlyDraftRows.get(key);tr.classList.toggle('monthly-draft-row',!!request);
-  if(tr._monthlyRow){
-   tr._monthlyRequest=request;
-   updateMonthlyRowStatus(tr,[...tr.querySelectorAll('input')].map(input=>input.value));
-   continue;
-  }
-  tr.querySelector('.monthly-draft-tag')?.remove();
-  if(request){const badge=document.createElement('small');badge.className='monthly-draft-tag';badge.textContent='مسودة — غير معتمدة';badge.title='الطلب رقم '+request.number;tr.querySelector('.monthly-name')?.append(badge);}
+  tr._monthlyRequest=request;
+  updateMonthlyRowStatus(tr,[...tr.querySelectorAll('input')].map(input=>input.value));
  }
 }
 $('monthly-table').addEventListener('dblclick',event=>{if(!monthlyDraftReady){event.preventDefault();event.stopImmediatePropagation();}},true);
 const monthlyRenderOfficial=renderMonthly;renderMonthly=function(){monthlyRenderOfficial();markMonthlyDrafts();};
-const monthlyClearOfficial=monthlyClear;monthlyClear=function(){monthlyClearOfficial();const direct=delegatedCapability('grades.direct');const hint=$('monthly-request-open').nextElementSibling;if(hint)hint.textContent=direct?'التنقل يحفظ مسودة؛ زر حفظ يعتمد درجاتك مباشرة بصلاحية الاعتماد المباشر.':'تُحفظ التعديلات مسودة؛ يراجعها المسؤول لاعتماد الدرجات.';const foot=$('monthly-dialog').querySelector('.monthly-footnote');if(foot)foot.textContent=direct?'الفارغ: غير مدخل · الصفر: درجة فعلية · حفظ: اعتماد مباشر للمفوّض.':'الفارغ: غير مدخل · الصفر: درجة فعلية · الحفظ مسودة غير معتمدة.';$('monthly-save').title=direct?'حفظ واعتماد درجاتي مباشرة':'حفظ مسودة للمراجعة';monthlyRequest=null;monthlyDraftRows.clear();monthlyDraftRequests.clear();monthlyDraftReady=true;};
+const monthlyClearOfficial=monthlyClear;monthlyClear=function(){monthlyClearOfficial();const direct=delegatedCapability('grades.direct');const hint=$('monthly-request-open').nextElementSibling;if(hint)hint.textContent=direct?'التنقل يحفظ مسودة، وزر «حفظ» يعتمد الدرجات.':'تُحفظ الدرجات كمسودة بانتظار اعتماد المسؤول.';const foot=$('monthly-dialog').querySelector('.monthly-footnote');if(foot)foot.textContent=direct?'الفارغ: غير مدخل · الصفر: درجة فعلية · حفظ: اعتماد مباشر للمفوّض.':'الفارغ: غير مدخل · الصفر: درجة فعلية · الحفظ مسودة غير معتمدة.';$('monthly-save').title=direct?'حفظ واعتماد درجاتي مباشرة':'حفظ مسودة للمراجعة';monthlyRequest=null;monthlyDraftRows.clear();monthlyDraftRequests.clear();monthlyDraftReady=true;};
 async function restoreMonthlyDrafts(){
  monthlyRequest=null;monthlyDraftRows.clear();monthlyDraftRequests.clear();monthlyDraftReady=false;monthlyLock(true);
  try{

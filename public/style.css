@@ -484,19 +484,30 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
 #monthly-table .monthly-subject-grid th.monthly-subject-cell{width:var(--monthly-subject-width,100px)}
 #monthly-table .monthly-subject-grid td.monthly-subject-cell{min-width:0;text-align:center;padding:3px 6px;overflow-wrap:break-word}
 @media screen{
+ #monthly-dialog #monthly-form .grade-draft-note{align-items:center;flex-wrap:wrap;gap:5px 10px;padding:5px 8px;margin:6px 0}
+ #monthly-dialog #monthly-form .grade-draft-note label{display:flex;flex-direction:row;align-items:center;gap:8px;white-space:nowrap;width:auto;min-width:0;margin:0}
+ #monthly-dialog #monthly-request-reason{width:clamp(155px,22vw,235px);min-width:0;margin:0;height:32px;padding:3px 8px}
+ #monthly-dialog #monthly-request-open{min-height:32px;padding:4px 10px;white-space:nowrap}
+ #monthly-dialog #monthly-form .grade-draft-note>span{line-height:1.5}
+ @media(max-width:500px){
+  #monthly-dialog #monthly-form .grade-draft-note{column-gap:6px}
+  #monthly-dialog #monthly-form .grade-draft-note label{gap:4px}
+  #monthly-dialog #monthly-form #monthly-request-reason{width:116px;padding-inline:5px}
+  #monthly-dialog #monthly-form #monthly-request-open{padding-inline:6px;font-size:12px}
+ }
  #monthly-table .monthly-grid.monthly-subject-grid.monthly-range-grid{width:calc(895px + var(--monthly-subject-width,100px));min-width:calc(895px + var(--monthly-subject-width,100px))}
  #monthly-table .monthly-subject-grid th.monthly-name{width:280px}
- #monthly-table .monthly-subject-grid th.monthly-coursework-heading{width:94px}
- #monthly-table .monthly-grid.monthly-subject-grid td{height:28px;padding-block:0}
- #monthly-table .monthly-grid.monthly-subject-grid input{height:26px}
+ #monthly-table .monthly-grid th.monthly-coursework-heading{width:94px}
+ #monthly-table table.monthly-grid tbody td{height:28px;padding-block:0}
+ #monthly-table .monthly-grid input{height:26px}
  #monthly-table .monthly-subject-grid td.monthly-section-cell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #monthly-table .monthly-subject-grid .monthly-section-cell span{display:inline-block;vertical-align:middle;max-width:calc(100% - 23px);overflow:hidden;text-overflow:ellipsis}
  #monthly-table .monthly-name-line{display:flex;align-items:center;justify-content:space-between;gap:6px;white-space:nowrap}
  #monthly-table .monthly-name-line span{overflow:hidden;text-overflow:ellipsis}
  #monthly-table .monthly-row-status{flex:none;border-radius:5px;padding:1px 6px;font-size:11px;line-height:1.5;font-weight:600;background:#e9edf2;color:#45596b}
  #monthly-table .monthly-row-status.is-approved{background:#e3f4ec;color:#17634e}
- #monthly-table .monthly-subject-grid .monthly-coursework{white-space:nowrap}
- #monthly-table .monthly-subject-grid .monthly-coursework small{display:inline-block;white-space:nowrap;margin-inline-start:5px;font-size:11px;font-weight:500}
+ #monthly-table .monthly-grid .monthly-coursework{white-space:nowrap}
+ #monthly-table .monthly-grid .monthly-coursework small{display:inline-block;white-space:nowrap;margin-inline-start:5px;font-size:11px;font-weight:500}
 }
 
 #academic-card .academic-inactive-notice{background:#fff5dd;color:#745016;border:1px solid #dcc798;border-radius:9px;padding:10px 12px;font-size:14px;font-weight:600;line-height:1.7;margin:14px 0 0}
