@@ -14,6 +14,11 @@ function markMonthlyDrafts(){
  for(const tr of $('monthly-table').querySelectorAll('tbody tr')){
   const key=tr.dataset.enrollment+'|'+(tr.dataset.subject||monthlySelection?.subjectName||'');
   const request=monthlyDraftRows.get(key);tr.classList.toggle('monthly-draft-row',!!request);
+  if(tr._monthlyRow){
+   tr._monthlyRequest=request;
+   updateMonthlyRowStatus(tr,[...tr.querySelectorAll('input')].map(input=>input.value));
+   continue;
+  }
   tr.querySelector('.monthly-draft-tag')?.remove();
   if(request){const badge=document.createElement('small');badge.className='monthly-draft-tag';badge.textContent='مسودة — غير معتمدة';badge.title='الطلب رقم '+request.number;tr.querySelector('.monthly-name')?.append(badge);}
  }
