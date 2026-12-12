@@ -123,3 +123,94 @@ function renderGuardianSheet(){
 }
 function exportStudentSheet(){const cols=studentSheetColumns.filter(c=>!['actions','target'].includes(c[0])),quote=value=>'"'+String(value??'').replace(/^[=+@\-\t\r]/,"'$&").replaceAll('"','""')+'"';const csv='\uFEFF'+[cols.map(c=>c[1]),...studentSheetRows.map(r=>cols.map(c=>r[c[0]]??''))].map(row=>row.map(quote).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='كشف-'+(globalThis.studentSheetMode==='guardians'?'أولياء-الأمور':'الطلاب')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 installStudentSheet();
+
+// Keep the form within the current directory and reuse the sheet's numeric file ordering.
+function installStudentNavigator(){
+ const form=$('student-form'),dialog=$('student-dialog'),nav=document.createElement('div');
+ nav.className='student-navigator';nav.hidden=true;
+ nav.innerHTML='<div class="form-student-search"><input type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="form-student-options" aria-label="بحث باسم الطالب أو رقم الملف" placeholder="اسم الطالب أو رقم الملف" autocomplete="off"><div id="form-student-options" role="listbox" hidden></div></div><select aria-label="ترتيب التنقل"><option value="academic">حسب الصف</option><option value="file">حسب الملف</option></select><button type="button" title="الطالب السابق" aria-label="الطالب السابق">→</button><button type="button" title="الطالب التالي" aria-label="الطالب التالي">←</button>';
+ form.querySelector('.student-context').append(nav);
+ const search=nav.querySelector('input'),list=$('form-student-options'),sort=nav.querySelector('select'),[previous,next]=nav.querySelectorAll('button');
+ let rows=[],directoryRows=[],matches=[],index=-1,highlight=-1,baseline='',opening=false;
+ const snapshot=()=>JSON.stringify([...form.elements].filter(el=>!nav.contains(el)&&el.matches('input,select,textarea')).map(el=>el.type==='checkbox'?el.checked:el.value));
+ function hide(){
+  list.hidden=true;list.replaceChildren();matches=[];highlight=-1;
+  search.setAttribute('aria-expanded','false');search.removeAttribute('aria-activedescendant');
+ }
+ function reorder(){
+  const compare=(a,b)=>compareSheetStudents(a,b,sort.value);
+  directoryRows.sort(compare);
+  if(rows!==directoryRows)rows.sort(compare);
+  index=rows.findIndex(s=>s.id===studentEditing.id);
+  previous.disabled=index<=0;next.disabled=index<0||index===rows.length-1;
+  search.value=rows[index]?.name||studentEditing.name;
+  search.title=search.value;
+  hide();
+ }
+ function move(target){
+  if(!target||$('student-save').disabled||studentGuardianPicker?.input.disabled)return;
+  if(target.id!==studentEditing.id){
+   if(snapshot()!==baseline&&!confirm('هناك تعديلات غير محفوظة. هل تريد تركها والانتقال إلى '+target.name+'؟')){
+    reorder();return;
+   }
+   if(!rows.some(r=>r.id===target.id))rows=directoryRows;
+   opening=true;
+   try{openStudent(directory.students.find(s=>s.id===target.id)||target);}finally{opening=false;}
+  }else reorder();
+ }
+ function mark(i){
+  if(!matches.length)return;
+  highlight=Math.max(0,Math.min(i,matches.length-1));
+  for(const [n,option] of [...list.children].entries())option.setAttribute('aria-selected',String(n===highlight));
+  const item=list.children[highlight];
+  search.setAttribute('aria-activedescendant',item.id);
+  item.scrollIntoView({block:'nearest'});
+ }
+ function show(value){
+  hide();
+  const q=sheetNormalize(value).trim().replace(/\s+/g,' ');
+  matches=q?directoryRows.filter(s=>sheetNormalize(s.name).replace(/\s+/g,' ').includes(q)||sheetNormalize(s.file).includes(q)):rows;
+  const fragment=document.createDocumentFragment();
+  for(const [i,row] of matches.entries()){
+   const option=document.createElement('div');option.id='form-student-'+i;option.role='option';
+   option.textContent=[row.file||'—',row.name,row.grade+' '+row.section,!row.active?'غير نشط':''].filter(Boolean).join(' · ');
+   option.onmousedown=e=>e.preventDefault();option.onclick=()=>move(row);fragment.append(option);
+  }
+  if(!matches.length){const empty=document.createElement('div');empty.textContent='لا يوجد طالب مطابق';fragment.append(empty);}
+  list.append(fragment);list.hidden=false;search.setAttribute('aria-expanded','true');
+  const exact=q?matches.findIndex(r=>sheetNormalize(r.file)===q):index;
+  mark(Math.max(0,exact));
+ }
+ search.onfocus=()=>{search.select();show('');};
+ search.onclick=()=>{if(list.hidden){search.select();show('');}};
+ search.oninput=()=>show(search.value);
+ search.onkeydown=e=>{
+  if(e.isComposing||!['ArrowUp','ArrowDown','Enter','Escape'].includes(e.key))return;
+  e.preventDefault();e.stopPropagation();
+  if(e.key==='Escape'){reorder();search.select();}
+  else if(e.key==='Enter')move(matches[highlight]);
+  else if(list.hidden)show('');
+  else mark(highlight+(e.key==='ArrowDown'?1:-1));
+ };
+ search.onblur=()=>{if(!list.hidden)reorder();};
+ sort.onchange=reorder;previous.onclick=()=>move(rows[index-1]);next.onclick=()=>move(rows[index+1]);
+ const original=openStudent;
+ openStudent=function(row=null){
+  const order=opening?sort.value:querySortPreset==='file'?'file':'academic';
+  hide();nav.hidden=true;
+  original(row);
+  if(!row||directory.branchOverview||!directory.canManage)return;
+  if(!opening){
+   const inSheet=schoolPage==='students'&&['query','roster'].includes(studentSheetMode)&&studentSheetRows.some(r=>r.id===row.id);
+   directoryRows=sheetData().filter(s=>s.branch_id===row.branch_id);
+   rows=inSheet?studentSheetRows.filter(s=>s.branch_id===row.branch_id):directoryRows;
+  }
+  nav.hidden=false;sort.value=order;reorder();baseline=snapshot();
+  if(opening){
+   form.querySelector('.dialog-body')?.scrollTo(0,0);
+   dialog.scrollTop=0;
+  }
+ };
+ dialog.addEventListener('close',()=>{hide();rows=[];directoryRows=[];baseline='';search.value='';});
+}
+installStudentNavigator();

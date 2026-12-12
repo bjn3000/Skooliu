@@ -89,6 +89,26 @@
 #school-apps-menu button[hidden]{display:none!important}
 @media screen{
  .guardian-sheet tbody td:not(:last-child){cursor:pointer}
+ #student-dialog .student-context{flex-wrap:wrap;gap:7px}
+ #student-dialog .student-context>span{margin-inline-start:4px}
+ #student-dialog .student-navigator{display:flex;align-items:center;gap:5px;margin-inline-start:auto;flex:1 1 420px;max-width:530px;min-width:0}
+ #student-dialog .student-navigator [hidden],#student-dialog .student-navigator[hidden]{display:none!important}
+ #student-dialog .form-student-search{position:relative;flex:1;min-width:0}
+ #student-dialog .student-navigator :is(input,select,button){box-sizing:border-box;margin:0;height:33px;min-height:33px;padding:3px 7px;border:1px solid #bdd3d9;border-radius:6px;background:white;color:#194759;font-size:14px}
+ #student-dialog .student-navigator input{width:100%;text-overflow:ellipsis}
+ #student-dialog .student-navigator select{width:116px}
+ #student-dialog .student-navigator button{font:700 20px Arial;width:34px;padding:0;cursor:pointer;color:#086451}
+ #student-dialog .student-navigator button:disabled{opacity:.4;cursor:default}
+ #student-dialog .student-navigator button:hover:not(:disabled){background:#dcf2ec}
+ #form-student-options{position:absolute;top:calc(100% + 4px);right:0;z-index:40;max-height:min(33vh,245px);overflow:auto;overscroll-behavior:contain;width:min(430px,82vw);border:1px solid #bad2d9;border-radius:8px;background:white;box-shadow:0 8px 23px #16384924}
+ #form-student-options>div{padding:7px 10px;font-size:14px;cursor:pointer;line-height:1.6;white-space:normal}
+ #form-student-options [aria-selected=true],#form-student-options [role=option]:hover{background:#d9f2ec;color:#124e44}
+ @media(max-width:620px){
+  #student-dialog .student-navigator{flex-wrap:wrap;max-width:none}
+  #student-dialog .form-student-search{flex-basis:100%}
+  #student-dialog .student-navigator select{flex:1}
+  #form-student-options{width:100%}
+ }
  #student-list .workspace-sheet td button.guardian-family-preview{float:left;margin:0 4px 0 0;font-size:12px;padding:0 6px;line-height:22px;min-height:24px;height:24px;background:#e6f4ee;color:#10644e;border:1px solid #bddbd0;border-radius:5px;cursor:pointer}
  #school-students #guardian-list .guardian-family-open{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;border:0;color:#095849;font:inherit;font-size:17px;font-weight:700;line-height:1.6;padding:0 4px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
  #guardian-list td.guardian-account-code{text-align:center;font-variant-numeric:tabular-nums;font-weight:600;white-space:normal;overflow-wrap:anywhere;height:auto}
