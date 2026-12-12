@@ -4,7 +4,7 @@ export function openDatabase(path=':memory:') {
  const db=new DatabaseSync(path);
  db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
  const {user_version:version}=db.prepare('PRAGMA user_version').get();
- if(version>59){db.close();throw new Error('Unsupported database version');}
+ if(version>60){db.close();throw new Error('Unsupported database version');}
  if(version===0){db.exec('BEGIN IMMEDIATE');try{db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));db.exec('PRAGMA user_version=1; COMMIT');}catch(e){db.exec('ROLLBACK');db.close();throw e;}}
  if(version<2){db.exec('BEGIN IMMEDIATE');try{db.exec("ALTER TABLE users ADD COLUMN can_manage_branch_users INTEGER NOT NULL DEFAULT 0 CHECK(can_manage_branch_users IN (0,1)); PRAGMA user_version=2; COMMIT");}catch(e){db.exec('ROLLBACK');db.close();throw e;}}
  if(version<3){db.exec('BEGIN IMMEDIATE');try{db.exec(`ALTER TABLE schools ADD COLUMN name_en TEXT NOT NULL DEFAULT ''; ALTER TABLE schools ADD COLUMN profile_json TEXT NOT NULL DEFAULT '{}';
@@ -162,6 +162,15 @@ PRAGMA user_version=51;COMMIT`);}catch(e){db.exec('ROLLBACK');db.close();throw e
  CREATE TRIGGER IF NOT EXISTS daily_line_number_on_insert AFTER INSERT ON daily_lines BEGIN INSERT INTO daily_line_numbers(line_id,entry_id,number) SELECT NEW.id,NEW.entry_id,COALESCE(MAX(number),0)+1 FROM daily_line_numbers WHERE entry_id=NEW.entry_id; END;
  CREATE TRIGGER IF NOT EXISTS daily_line_number_no_update BEFORE UPDATE ON daily_line_numbers BEGIN SELECT RAISE(ABORT,'daily line number is immutable'); END;
  PRAGMA user_version=59;COMMIT`);}catch(e){db.exec('ROLLBACK');db.close();throw e;}}
+ if(version<60){
+  db.exec('BEGIN IMMEDIATE');
+  try{
+   const cols=new Set(db.prepare('PRAGMA table_info(exam_rooms)').all().map(c=>c.name));
+   if(!cols.has('manual_department'))db.exec("ALTER TABLE exam_rooms ADD COLUMN manual_department INTEGER NOT NULL DEFAULT 0 CHECK(manual_department IN(0,1))");
+   if(!cols.has('location_shift'))db.exec("ALTER TABLE exam_rooms ADD COLUMN location_shift TEXT NOT NULL DEFAULT 'morning' CHECK(location_shift IN('morning','evening'))");
+   db.exec('PRAGMA user_version=60;COMMIT');
+  }catch(error){db.exec('ROLLBACK');db.close();throw error;}
+ }
  return db;
 }
 let sequence=0;

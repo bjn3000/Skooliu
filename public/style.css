@@ -487,3 +487,10 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
 #academic-card .academic-inactive-notice{background:#fff5dd;color:#745016;border:1px solid #dcc798;border-radius:9px;padding:10px 12px;font-size:14px;font-weight:600;line-height:1.7;margin:14px 0 0}
 #academic-suggestions .academic-inactive-option{color:#775224}
 #academic-portal .academic-subject-heading[hidden],#academic-subjects[hidden]{display:none!important}
+
+#exam-room-form label[hidden]{display:none!important}
+#exam-room-form #exam-room-department{width:164px}
+#exam-room-form #exam-room-name{width:205px}
+#exam-room-form #exam-room-custom{width:210px}
+#exam-room-form #exam-room-shift{width:95px}
+#exam-room-table td:nth-child(5){white-space:normal;overflow-wrap:anywhere}
