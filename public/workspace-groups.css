@@ -90,7 +90,8 @@
 @media screen{
  .guardian-sheet tbody td:not(:last-child){cursor:pointer}
  #student-list .workspace-sheet td button.guardian-family-preview{float:left;margin:0 4px 0 0;font-size:12px;padding:0 6px;line-height:22px;min-height:24px;height:24px;background:#e6f4ee;color:#10644e;border:1px solid #bddbd0;border-radius:5px;cursor:pointer}
- #guardian-list .guardian-family-open{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;border:0;color:#096855;font:inherit;font-weight:700;padding:0 4px;text-decoration:underline;text-underline-offset:4px}
+ #school-students #guardian-list .guardian-family-open{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;border:0;color:#095849;font:inherit;font-size:17px;font-weight:700;line-height:1.6;padding:0 4px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+ #guardian-list td.guardian-account-code{text-align:center;font-variant-numeric:tabular-nums;font-weight:600;white-space:normal;overflow-wrap:anywhere;height:auto}
  dialog.guardian-family-dialog{box-sizing:border-box;width:min(780px,95vw);max-height:90dvh;padding:0;border:1px solid #d5e3e8;border-radius:15px;background:white;color:#163849;box-shadow:0 18px 60px #0f32402b}
  .guardian-family-dialog::backdrop{background:#12344970}
  .guardian-family-dialog .dialog-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;background:#f4f9fa}

@@ -91,16 +91,30 @@ async function saveSheetSection(event){event.preventDefault();if(!studentSheetEd
  try{const e=current.row.enrollment;await api(directoryPath('enrollment-corrections'),{method:'POST',body:{id:e.id,token:current.token,sectionId:current.sectionId,fileNumber:e.file_number,formNumber:e.form_number,classification:e.classification||'',reason:current.reason}});studentSheetEdit=null;await loadDirectory();message('تم تعديل القيد وتسجيل السبب والقيم السابقة والجديدة.');}catch(error){$('student-sheet-error').textContent=error.message;}finally{studentSheetSaving=false;$('student-sheet-edit').querySelectorAll('input,button').forEach(e=>e.disabled=false);renderDirectory();}}
 function renderGuardianSheet(){
  originalSheetDirectory();$('student-list').hidden=true;$('guardian-list').hidden=false;
- const cards=[...$('guardian-list').children],rows=[];const table=document.createElement('table');table.className='workspace-sheet';table.style.width='1790px';const colgroup=document.createElement('colgroup');for(const width of [100,240,140,200,270,260,100,480]){const col=document.createElement('col');col.style.width=width+'px';colgroup.append(col);}table.append(colgroup);const head=table.createTHead().insertRow();for(const text of ['رقم ولي الأمر','الاسم','الهاتف','العنوان','الطلاب المرتبطون','الحساب المحاسبي','الحالة','الإجراءات']){const th=document.createElement('th');th.textContent=text;head.append(th);}const body=table.createTBody(),query=normalizeAccountSearch($('directory-search').value);const guardians=directory.guardians.filter(g=>{const children=directory.students.filter(s=>s.guardian_id===g.id);return !query||normalizeAccountSearch(g.number+' '+g.name+' '+children.map(c=>c.name).join(' ')).includes(query);});
+ const cards=[...$('guardian-list').children],rows=[];
+ const table=document.createElement('table');table.className='workspace-sheet';
+ const widths=[100,310,140,200,270,145,100,480];
+ table.style.width=widths.reduce((sum,width)=>sum+width,0)+'px';
+ const colgroup=document.createElement('colgroup');
+ for(const width of widths){const col=document.createElement('col');col.style.width=width+'px';colgroup.append(col);}
+ table.append(colgroup);
+ const head=table.createTHead().insertRow();
+ for(const text of ['رقم ولي الأمر','الاسم','الهاتف','العنوان','الطلاب المرتبطون','الحساب','الحالة','الإجراءات']){const th=document.createElement('th');th.textContent=text;head.append(th);}
+ const body=table.createTBody(),query=normalizeAccountSearch($('directory-search').value);
+ const guardians=directory.guardians.filter(g=>{const children=directory.students.filter(s=>s.guardian_id===g.id);return !query||normalizeAccountSearch(g.number+' '+g.name+' '+children.map(c=>c.name).join(' ')).includes(query);});
  $('student-sheet-notice').textContent='اضغط على اسم ولي الأمر لعرض جميع الطلاب المرتبطين به.';
  guardians.forEach((g,i)=>{
-  const children=directory.students.filter(s=>s.guardian_id===g.id),values=[g.number,g.name,g.phone,g.address,children.map(s=>s.name).join('، '),g.account_code?g.account_code+' — '+g.account_name:'غير مرتبط',g.active?'نشط':'غير نشط'];
+  const children=directory.students.filter(s=>s.guardian_id===g.id),values=[g.number,g.name,g.phone,g.address,children.map(s=>s.name).join('، '),g.account_code||'غير مرتبط',g.active?'نشط':'غير نشط'];
   rows.push(values);
   const tr=body.insertRow();for(const v of values)tr.insertCell().textContent=v||'—';
   const button=document.createElement('button');button.type='button';button.className='guardian-family-open';
-  button.textContent=g.name;button.title='عرض الطلاب المرتبطين · '+children.length;
+  button.textContent=g.name;button.title=g.name+' · عرض الطلاب المرتبطين · '+children.length;
   button.setAttribute('aria-haspopup','dialog');tr.cells[1].replaceChildren(button);
   tr.cells[4].title=values[4];tr.cells[4].textContent=children.length+' · '+(values[4]||'لا يوجد');
+  if(g.account_code){
+   const cell=tr.cells[5];
+   cell.className='guardian-account-code';cell.dir='ltr';cell.title=g.account_code;
+  }
   const td=tr.insertCell();
   tr.onclick=event=>{if(!td.contains(event.target))showGuardianFamily(g);};
   for(const control of [...(cards[i]?.children||[])])if(['BUTTON','SELECT'].includes(control.tagName))td.append(control);
