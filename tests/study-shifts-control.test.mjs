@@ -17,6 +17,27 @@ test('room ordinals distinguish single, teen and compound numbers',()=>{
   ['الأول','الثاني','الخامس','العاشر','الحادي عشر','الثاني عشر','التاسع عشر','العشرون','الحادي والعشرون','الثاني والثلاثون','المائة والخامس عشر']);
 });
 
+test('room floor distinguishes ground from unset and survives edits and assignment',()=>{
+ const f=controlFixture();
+ try{workspaceScope.run(f.context,()=>{
+  const args=[f.db,f.uid,f.sid],save=input=>saveExamRoom(...args,input).rows[0];
+  const base={number:1,sectionId:f.section};
+  let room=save(base);
+  assert.equal(room.floor,null);
+  const edit=fields=>save({...base,id:room.id,revision:room.revision,...fields});
+  assert.throws(()=>edit({floor:5}),/دور/);
+  room=edit({floor:0});assert.equal(room.floor,0);
+  room=edit({});assert.equal(room.floor,0);
+  const q={gradeFrom:'2',gradeTo:'2'};
+  saveExamSeats(...args,{...q,startNumber:101,token:examSeatPreview(...args,q).token});
+  assignExamRoom(...args,{enrollmentId:f.eid,revision:1,roomId:room.id});
+  room=edit({floor:4});
+  const [reported]=examRoomReport(...args,{term:1}).rooms;
+  assert.equal(reported.floor,4);assert.equal(reported.studentCount,1);
+  assert.equal(edit({floor:null}).floor,null);
+ });}finally{f.db.close();}
+});
+
 test('exam locations support overrides, unlisted venues, assignments, reports and seat cards',()=>{
  const f=controlFixture();
  try{workspaceScope.run(f.context,()=>{

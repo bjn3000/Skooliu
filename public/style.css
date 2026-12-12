@@ -489,7 +489,18 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
 #academic-portal .academic-subject-heading[hidden],#academic-subjects[hidden]{display:none!important}
 
 #exam-room-form label[hidden]{display:none!important}
-#exam-room-form #exam-room-department{width:164px}
-#exam-room-form #exam-room-name{width:min(245px,80vw)}
-#exam-room-form #exam-room-shift{width:95px}
-#exam-room-table td:nth-child(5){white-space:normal;overflow-wrap:anywhere}
+#exam-room-form #exam-room-number{width:80px}
+#exam-room-form #exam-room-number::placeholder{color:#8a97a1;opacity:1;font-weight:400}
+#exam-room-form #exam-room-department{width:126px}
+#exam-room-form #exam-room-name{width:min(164px,80vw)}
+#exam-room-form #exam-room-floor{width:59px}
+#exam-room-form #exam-room-shift{width:82px}
+#exam-room-table{max-width:623px;overflow-x:auto}
+#exam-room-table .accounts-table{width:100%;min-width:595px;table-layout:fixed}
+#exam-room-table th:first-child{width:68px}
+#exam-room-table th:nth-child(2){width:108px}
+#exam-room-table th:nth-child(3),#exam-room-table th:nth-child(4){width:60px}
+#exam-room-table th:nth-child(6){width:47px}
+#exam-room-table th:nth-child(7){width:83px;white-space:nowrap}
+#exam-room-table th:last-child{width:60px}
+#exam-room-table td:is(:nth-child(2),:nth-child(5)){white-space:normal;overflow-wrap:anywhere}

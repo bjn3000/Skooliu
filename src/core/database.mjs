@@ -4,7 +4,7 @@ export function openDatabase(path=':memory:') {
  const db=new DatabaseSync(path);
  db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
  const {user_version:version}=db.prepare('PRAGMA user_version').get();
- if(version>60){db.close();throw new Error('Unsupported database version');}
+ if(version>61){db.close();throw new Error('Unsupported database version');}
  if(version===0){db.exec('BEGIN IMMEDIATE');try{db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));db.exec('PRAGMA user_version=1; COMMIT');}catch(e){db.exec('ROLLBACK');db.close();throw e;}}
  if(version<2){db.exec('BEGIN IMMEDIATE');try{db.exec("ALTER TABLE users ADD COLUMN can_manage_branch_users INTEGER NOT NULL DEFAULT 0 CHECK(can_manage_branch_users IN (0,1)); PRAGMA user_version=2; COMMIT");}catch(e){db.exec('ROLLBACK');db.close();throw e;}}
  if(version<3){db.exec('BEGIN IMMEDIATE');try{db.exec(`ALTER TABLE schools ADD COLUMN name_en TEXT NOT NULL DEFAULT ''; ALTER TABLE schools ADD COLUMN profile_json TEXT NOT NULL DEFAULT '{}';
@@ -169,6 +169,15 @@ PRAGMA user_version=51;COMMIT`);}catch(e){db.exec('ROLLBACK');db.close();throw e
    if(!cols.has('manual_department'))db.exec("ALTER TABLE exam_rooms ADD COLUMN manual_department INTEGER NOT NULL DEFAULT 0 CHECK(manual_department IN(0,1))");
    if(!cols.has('location_shift'))db.exec("ALTER TABLE exam_rooms ADD COLUMN location_shift TEXT NOT NULL DEFAULT 'morning' CHECK(location_shift IN('morning','evening'))");
    db.exec('PRAGMA user_version=60;COMMIT');
+  }catch(error){db.exec('ROLLBACK');db.close();throw error;}
+ }
+ if(version<61){
+  db.exec('BEGIN IMMEDIATE');
+  try{
+   if(!db.prepare('PRAGMA table_info(exam_rooms)').all().some(col=>col.name==='floor')){
+    db.exec('ALTER TABLE exam_rooms ADD COLUMN floor INTEGER CHECK(floor IN (0,1,2,3,4))');
+   }
+   db.exec('PRAGMA user_version=61;COMMIT');
   }catch(error){db.exec('ROLLBACK');db.close();throw error;}
  }
  return db;
