@@ -388,7 +388,11 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
 
 #section-catalog-table{width:420px}#section-catalog-table select{width:100%;height:23px;min-height:23px;padding:1px 3px;border-radius:0;font-size:12px}#exam-room-department{width:120px}
 
-.seat-card-actions{margin-top:8px}#seat-department{width:88px}#seat-card-frame{width:100%;height:1150px;border:1px solid #c2ccd4;margin-top:12px;background:white}.seat-grid th:nth-child(8){width:235px}.seat-grid th:last-child{width:48px}.seat-grid input[type=checkbox]{width:16px;height:16px;min-height:16px;margin:0}
+.seat-card-actions{margin-top:8px}#seat-department{width:88px}#seat-card-frame{display:block;width:100%;height:70vh;min-height:280px;border:1px solid #c2ccd4;margin-top:6px;background:white}
+#seat-panel :is(#seat-card-frame,#seat-card-back,#seat-table)[hidden]{display:none!important}
+#seat-panel .seat-card-actions{scroll-margin-top:74px}
+#seat-panel #seat-card-back{background:#e6f4ee;color:#135e4a;border:1px solid #a7cbbd;border-radius:5px}
+#seat-panel #seat-message{scroll-margin-block:80px;font-size:13px;font-weight:600}.seat-grid th:nth-child(8){width:235px}.seat-grid th:last-child{width:48px}.seat-grid input[type=checkbox]{width:16px;height:16px;min-height:16px;margin:0}
 
 .auth-intro{position:relative;isolation:isolate}.tenant-auth-background{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.22;z-index:-1}#tenant-dialog{width:min(650px,94vw)}#tenant-form{display:grid;gap:8px}#tenant-link{overflow-wrap:anywhere}#grade-requests-dialog{width:min(1100px,96vw);max-height:90vh;overflow:auto}#grade-request-rows td:last-child{display:flex;gap:5px}#grade-request-rows label{font-size:11px}#grade-request-rows input{width:62px;height:28px;min-height:28px;border-radius:0}.grade-draft-note{display:flex;align-items:end;gap:10px;margin:8px 0;padding:8px;border:1px solid #b8ccc4;font-size:12px}.grade-draft-note input{width:240px;height:30px;min-height:30px}.grade-request-actions{display:flex;gap:7px;margin:10px 0}
 

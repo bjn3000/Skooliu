@@ -1220,15 +1220,65 @@ $('exam-room-form').onsubmit=async event=>{event.preventDefault();if(seatBusy)re
  }catch(e){$('exam-room-message').textContent=e.message;}finally{seatLock(false);}};
 
 
-function invalidateSeatCards(){seatCardReady=false;$('seat-card-frame').hidden=true;$('seat-card-print').disabled=true;}
-$('seat-card-term').onchange=invalidateSeatCards;
+const seatCardFrame=$('seat-card-frame');
+const seatCardBack=document.createElement('button');
+seatCardBack.type='button';seatCardBack.id='seat-card-back';seatCardBack.hidden=true;
+seatCardBack.textContent='العودة إلى الكشف';
+$('seat-card-print').after(seatCardBack);
+$('seat-table').before(seatCardFrame);
+function invalidateSeatCards(){
+ seatCardReady=false;seatCardFrame.hidden=true;seatCardBack.hidden=true;
+ $('seat-table').hidden=false;$('seat-card-print').disabled=true;
+}
+seatCardBack.onclick=()=>{
+ invalidateSeatCards();
+ $('seat-message').textContent='يمكنك تعديل التحديد ثم معاينة البطاقات مجددًا.';
+ $('seat-card-show').focus();
+};
+$('seat-card-term').onchange=()=>{
+ invalidateSeatCards();$('seat-message').textContent='';
+};
 async function showSeatCards(printNow=false){
  if(seatBusy||seatChangesPending()||!accessAllowed('exams.print'))return;
- const enrollmentIds=selectedSeatRows().map(row=>row.enrollmentId);
- if(!enrollmentIds.length)return;
- invalidateSeatCards();seatLock(true);
+ const rows=selectedSeatRows();
+ if(!rows.length)return;
+ const message=$('seat-message');
+ const enrollmentIds=rows.map(row=>row.enrollmentId);
+ message.textContent='جارٍ تجهيز '+rows.length+' بطاقة…';
+ message.scrollIntoView({block:'nearest'});
+ seatLock(true);
  try{
-  const data=await api(directoryPath('exam-seat-cards'),{method:'POST',body:{gradeFrom:$('seat-from').value,gradeTo:$('seat-to').value,department:$('seat-department').value,shift:$('seat-shift')?.value||'',term:Number($('seat-card-term').value),enrollmentIds}});if(typeof globalThis.buildExamSeatCards!=='function')throw new Error('حدّث الصفحة لتحميل قالب بطاقات الجلوس');const frame=$('seat-card-frame');const loaded=new Promise(resolve=>{frame.onload=resolve;});frame.srcdoc=platformPrintDocument(buildExamSeatCards(data));frame.hidden=false;await loaded;await frame.contentDocument.fonts.ready;await Promise.all([...frame.contentDocument.images].map(img=>img.decode().catch(()=>{})));seatCardReady=true;$('seat-message').textContent='عدد البطاقات: '+data.cards.length+' · عشر بطاقات في كل صفحة A4 مع فراغات القص';if(printNow){frame.contentWindow.focus();frame.contentWindow.print();}}catch(e){$('seat-message').textContent=e.message;}finally{seatLock(false);}}
+  if(rows.length>300)throw Error('حددت '+rows.length+' طالبًا. الحد الأقصى 300 بطاقة للدفعة، قلّل التحديد ثم أعد المعاينة.');
+  const incomplete=rows.filter(row=>!row.seatNumber||!row.roomId);
+  if(incomplete.length){
+   const details=incomplete.slice(0,3).map(r=>r.name+' ('+(!r.seatNumber&&!r.roomId?'رقم الجلوس والقاعة':!r.seatNumber?'رقم الجلوس':'القاعة')+')');
+   throw Error('بيانات ناقصة لدى '+incomplete.length+' من المحددين. '+details.join('، ')+(incomplete.length>3?'…':'')+' أكمل البيانات أو ألغِ تحديدهم.');
+  }
+  const data=await api(directoryPath('exam-seat-cards'),{method:'POST',body:{
+   gradeFrom:$('seat-from').value,gradeTo:$('seat-to').value,department:$('seat-department').value,
+   shift:$('seat-shift')?.value||'',term:Number($('seat-card-term').value),enrollmentIds
+  }});
+  if(typeof globalThis.buildExamSeatCards!=='function')throw Error('حدّث الصفحة لتحميل قالب بطاقات الجلوس');
+  if(data.cards?.length!==rows.length)throw Error('عدد البطاقات لا يطابق التحديد. أعد عرض الكشف.');
+  const frame=seatCardFrame,html=platformPrintDocument(buildExamSeatCards(data));
+  await new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>{frame.onload=null;reject(Error('تأخر تحميل البطاقات. أعد المعاينة.'));},30000);
+   frame.onload=()=>{clearTimeout(timer);frame.onload=null;resolve();};
+   frame.srcdoc=html;
+  });
+  const doc=frame.contentDocument;
+  if(doc?.querySelectorAll('.seat-card').length!==rows.length)throw Error('تعذّر عرض البطاقات. أعد تحميل الصفحة.');
+  $('seat-table').hidden=true;frame.hidden=false;seatCardBack.hidden=false;
+  await doc.fonts.ready;
+  await Promise.all([...doc.images].map(img=>img.decode().catch(()=>{})));
+  seatCardReady=true;
+  message.textContent='عدد البطاقات: '+data.cards.length+' · عشر بطاقات في كل صفحة A4 مع فراغات القص';
+  if(!printNow)$('seat-card-show').closest('.seat-card-actions').scrollIntoView({block:'start'});
+  if(printNow){frame.contentWindow.focus();frame.contentWindow.print();}
+ }catch(e){
+  invalidateSeatCards();message.textContent=e.message;message.scrollIntoView({block:'nearest'});
+ }finally{seatLock(false);}
+}
 $('seat-card-show').onclick=()=>showSeatCards(false);$('seat-card-print').onclick=()=>showSeatCards(true);
 
 function applyTenantBranding(){
