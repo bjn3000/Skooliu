@@ -111,7 +111,7 @@ export function routePermission(method,path){
  if(resource==='certificate-archive')return read?'archive.read':'!';
  if(resource==='certificate-requirements'&&read)return 'archive.read';
  if(resource==='exam-secrets')return 'exams.secrets';
- if(['exam-rooms','exam-seats','exam-seat-room'].includes(resource))return read?'exams.read':'exams.write';
+ if(['exam-rooms','exam-seats','exam-seat-clear','exam-seat-room'].includes(resource))return read?'exams.read':'exams.write';
  if(resource==='exam-seat-preview')return 'exams.read';
  if(['exam-seat-cards','exam-room-report'].includes(resource))return 'exams.print';
  if(resource==='study-shifts')return read?'exams.read':'!';

@@ -205,5 +205,33 @@ export function saveExamRoom(db,uid,sid,input){
   return examRooms(db,uid,sid);
  });
 }
-export function assignExamRoom(db,uid,sid,input){return transaction(db,()=>{const {a,c}=scope(db,uid,sid);const row=db.prepare('SELECT * FROM exam_seats WHERE enrollment_id=? AND school_id=? AND branch_id=? AND period_id=?').get(input.enrollmentId,sid,c.branchId,c.periodId);if(!row)fail('وزع واحفظ رقم الجلوس أولًا');if(row.revision!==input.revision)fail('تغير تسجيل الطالب؛ أعد عرض القائمة');if(input.roomId!==null){const room=examRooms(db,uid,sid).rows.find(r=>r.id===input.roomId);if(!room)fail('القاعة غير متاحة ضمن الفرع والسنة');const student=academicPortal(db,uid,sid).students.find(s=>s.enrollment_id===row.enrollment_id);if(!student)fail('الطالب غير نشط أو خارج الفرع والسنة');if(student.studyShift!==room.shift)fail('فترة دوام الطالب تختلف عن فترة القاعة');if(student.department&&student.department!==room.department)fail('قسم الطالب يختلف عن قسم القاعة');}db.prepare('UPDATE exam_seats SET room_id=?,revision=revision+1 WHERE enrollment_id=?').run(input.roomId,row.enrollment_id);db.prepare('INSERT INTO audit_events VALUES(?,?,?,?,?,?,?,?)').run(randomUUID(),sid,c.branchId,a.id,'exam.seat.room.assigned',row.enrollment_id,JSON.stringify({before:row.room_id,after:input.roomId}),new Date().toISOString());return {revision:row.revision+1};});}
+export function clearExamAssignments(db,uid,sid,input){
+ return transaction(db,()=>{
+  const {a,c}=scope(db,uid,sid);
+  checkProfilePermission(db,a,'exams.write');
+  const {target,rows}=input;
+  if(!['seat','room'].includes(target)||!Array.isArray(rows)||!rows.length)fail('حدد نوع المسح والطلاب أولًا');
+  const preview=examSeatPreview(db,uid,sid,{gradeFrom:input.gradeFrom,gradeTo:input.gradeTo,department:input.department,shift:input.shift});
+  const visible=new Map(preview.rows.map(row=>[row.enrollmentId,row]));
+  const seen=new Set(),before=[];
+  for(const item of rows){
+   const row=visible.get(item?.enrollmentId);
+   if(!row||seen.has(row.enrollmentId))fail('طالب مكرر أو خارج نطاق الكشف');
+   seen.add(row.enrollmentId);
+   if(item.revision!==row.revision)fail('تغيّر توزيع أحد الطلاب. أعد عرض الكشف وحدد الطلاب مجددًا.');
+   const value=target==='seat'?row.seatNumber:row.roomId;
+   if(value==null)fail('لا توجد قيمة للمسح لدى أحد الطلاب المحددين. أعد عرض الكشف.');
+   before.push([row.enrollmentId,value]);
+  }
+  const column=target==='seat'?'seat_number':'room_id';
+  const update=db.prepare('UPDATE exam_seats SET '+column+'=NULL, revision=revision+1 WHERE enrollment_id=? AND school_id=? AND branch_id=? AND period_id=? AND revision=?');
+  for(const row of rows){
+   if(update.run(row.enrollmentId,sid,c.branchId,c.periodId,row.revision).changes!==1)fail('تغير توزيع الطالب. أعد عرض الكشف.');
+  }
+  db.prepare('INSERT INTO audit_events VALUES(?,?,?,?,?,?,?,?)').run(randomUUID(),sid,c.branchId,a.id,'exam.'+target+'.cleared',c.periodId,JSON.stringify({before,after:null}),new Date().toISOString());
+  return examSeatPreview(db,uid,sid,{gradeFrom:input.gradeFrom,gradeTo:input.gradeTo,department:input.department,shift:input.shift});
+ });
+}
+
+export function assignExamRoom(db,uid,sid,input){return transaction(db,()=>{const {a,c}=scope(db,uid,sid);const row=db.prepare('SELECT * FROM exam_seats WHERE enrollment_id=? AND school_id=? AND branch_id=? AND period_id=?').get(input.enrollmentId,sid,c.branchId,c.periodId);if(!row||row.seat_number==null)fail('وزع واحفظ رقم الجلوس أولًا');if(row.revision!==input.revision)fail('تغير تسجيل الطالب؛ أعد عرض القائمة');if(input.roomId!==null){const room=examRooms(db,uid,sid).rows.find(r=>r.id===input.roomId);if(!room)fail('القاعة غير متاحة ضمن الفرع والسنة');const student=academicPortal(db,uid,sid).students.find(s=>s.enrollment_id===row.enrollment_id);if(!student)fail('الطالب غير نشط أو خارج الفرع والسنة');if(student.studyShift!==room.shift)fail('فترة دوام الطالب تختلف عن فترة القاعة');if(student.department&&student.department!==room.department)fail('قسم الطالب يختلف عن قسم القاعة');}db.prepare('UPDATE exam_seats SET room_id=?,revision=revision+1 WHERE enrollment_id=?').run(input.roomId,row.enrollment_id);db.prepare('INSERT INTO audit_events VALUES(?,?,?,?,?,?,?,?)').run(randomUUID(),sid,c.branchId,a.id,'exam.seat.room.assigned',row.enrollment_id,JSON.stringify({before:row.room_id,after:input.roomId}),new Date().toISOString());return {revision:row.revision+1};});}
 

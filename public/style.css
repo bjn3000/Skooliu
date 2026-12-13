@@ -352,6 +352,15 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
 #exam-control-panel .seat-controls :is(input,select,button){height:32px;min-height:32px;max-height:32px;box-sizing:border-box;margin:0;align-self:auto;line-height:20px;padding:4px 7px}
 #seat-message{min-height:20px;font-size:12px;margin:6px 0}
 
+#exam-control-panel #seat-clear-tools{align-items:center;margin:8px 0;gap:8px;font-size:12px}
+#exam-control-panel #seat-clear-tools[hidden]{display:none}
+#exam-control-panel #seat-clear-tools label{flex-direction:row;align-items:center;gap:5px;cursor:pointer}
+#seat-table .seat-grid th:nth-child(9),#seat-table .seat-grid th:nth-child(10){width:50px}
+#exam-control-panel #seat-clear-all{width:16px;height:16px;min-height:16px}
+#seat-clear-all,#seat-table [data-clear-seat]{accent-color:#a83331}
+#exam-control-panel #seat-clear-tools button{color:#a72d2b;background:#fff6f4;border:1px solid #edbcb7;border-radius:6px;padding:3px 12px}
+#exam-control-panel #seat-clear-tools button:disabled{opacity:.55;cursor:not-allowed}
+#exam-control-panel #seat-clear-tools button:enabled:hover{background:#ffe6e1}
 #seat-save-status{font-size:13px;font-weight:600;color:#17634e;white-space:nowrap}
 #seat-save-status.error{color:#a72222}
 #seat-table tr[data-save-state=saving] .seat-room-number{background:#fff6d6;border-color:#c4901a}

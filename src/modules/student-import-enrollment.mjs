@@ -58,7 +58,7 @@ export function planAnnualImport(db,sid,ctx,cells,student){
  if(number!==null&&db.prepare('SELECT enrollment_id FROM exam_seats WHERE school_id=? AND branch_id=? AND period_id=? AND seat_number=? AND enrollment_id<>?').get(sid,ctx.branchId,ctx.periodId,number,current?.id||''))fail('رقم الجلوس مستخدم لطالب آخر في الفرع والسنة');
  const changes=[];
  if(!current)changes.push({field:'annualEnrollment',label:'القيد السنوي',before:null,after:year+' — '+grade+' / '+sectionName+' — ملف '+file+' — استمارة '+form,conflict:false});
- if(number!==null&&number!==seat?.seat_number)changes.push({field:'seatNumber',label:'رقم الجلوس',before:seat?.seat_number??null,after:number,conflict:!!seat});
+ if(number!==null&&number!==seat?.seat_number)changes.push({field:'seatNumber',label:'رقم الجلوس',before:seat?.seat_number??null,after:number,conflict:seat?.seat_number!=null});
  if(classification!==null&&classification!==current?.classification)changes.push({field:'classification',label:'تصنيف التسجيل',before:classificationLabels[current?.classification]??null,after:classificationLabels[classification],conflict:!!current?.classification});
  return {periodId:ctx.periodId,enrollmentId:current?.id||null,sectionId:section?.id||current?.section_id,fileNumber:file,formNumber:form,seatNumber:number,classification,changes};
 }

@@ -4,7 +4,7 @@ export function openDatabase(path=':memory:') {
  const db=new DatabaseSync(path);
  db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
  const {user_version:version}=db.prepare('PRAGMA user_version').get();
- if(version>61){db.close();throw new Error('Unsupported database version');}
+ if(version>62){db.close();throw new Error('Unsupported database version');}
  if(version===0){db.exec('BEGIN IMMEDIATE');try{db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));db.exec('PRAGMA user_version=1; COMMIT');}catch(e){db.exec('ROLLBACK');db.close();throw e;}}
  if(version<2){db.exec('BEGIN IMMEDIATE');try{db.exec("ALTER TABLE users ADD COLUMN can_manage_branch_users INTEGER NOT NULL DEFAULT 0 CHECK(can_manage_branch_users IN (0,1)); PRAGMA user_version=2; COMMIT");}catch(e){db.exec('ROLLBACK');db.close();throw e;}}
  if(version<3){db.exec('BEGIN IMMEDIATE');try{db.exec(`ALTER TABLE schools ADD COLUMN name_en TEXT NOT NULL DEFAULT ''; ALTER TABLE schools ADD COLUMN profile_json TEXT NOT NULL DEFAULT '{}';
@@ -178,6 +178,19 @@ PRAGMA user_version=51;COMMIT`);}catch(e){db.exec('ROLLBACK');db.close();throw e
     db.exec('ALTER TABLE exam_rooms ADD COLUMN floor INTEGER CHECK(floor IN (0,1,2,3,4))');
    }
    db.exec('PRAGMA user_version=61;COMMIT');
+  }catch(error){db.exec('ROLLBACK');db.close();throw error;}
+ }
+ if(version<62){
+  db.exec('BEGIN IMMEDIATE');
+  try{
+   // Clearing a seat must not discard the assigned room or reset the revision.
+   if(db.prepare('PRAGMA table_info(exam_seats)').all().some(col=>col.name==='seat_number'&&col.notnull)){
+    db.exec(`CREATE TABLE exam_seats_v62(enrollment_id TEXT PRIMARY KEY REFERENCES student_enrollments(id),school_id TEXT NOT NULL REFERENCES schools(id),branch_id TEXT NOT NULL REFERENCES branches(id),period_id TEXT NOT NULL REFERENCES school_periods(id),seat_number INTEGER CHECK(seat_number>0),room_id TEXT REFERENCES exam_rooms(id),revision INTEGER NOT NULL DEFAULT 1,UNIQUE(school_id,branch_id,period_id,seat_number));
+     INSERT INTO exam_seats_v62 SELECT enrollment_id,school_id,branch_id,period_id,seat_number,room_id,revision FROM exam_seats;
+     DROP TABLE exam_seats;
+     ALTER TABLE exam_seats_v62 RENAME TO exam_seats;`);
+   }
+   db.exec('PRAGMA user_version=62;COMMIT');
   }catch(error){db.exec('ROLLBACK');db.close();throw error;}
  }
  return db;
