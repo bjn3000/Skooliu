@@ -1,5 +1,6 @@
 .control-tools{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:10px 0}.control-tools label{font-size:13px;gap:4px}.control-tools select,.control-tools button{height:34px;min-height:34px;padding:3px 9px}.control-check{flex-direction:row;align-items:center}.control-check input{width:17px;height:17px;min-height:17px}#room-report-frame{width:100%;height:72vh;border:1px solid #bdcbc7;background:white}#room-report-panel{margin-top:12px}
-@page{size:A4 landscape;margin:7mm}
+@page committee-report{size:297mm 210mm;margin:7mm}
+@media print{.control-print,.control-print .control-sheet{page:committee-report}}
 .control-print{margin:0;background:#e9ecef;color:#000;font-family:'Times New Roman',Tahoma,serif}.control-print *{box-sizing:border-box}.control-sheet{width:283mm;min-height:196mm;margin:8mm auto;padding:0;background:white;break-after:page}.control-sheet:last-child{break-after:auto}
 .control-sheet header{
  height:29mm;display:grid;grid-template-columns:1fr 1.22fr 1fr;align-items:center;
