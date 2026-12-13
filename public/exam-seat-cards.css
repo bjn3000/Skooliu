@@ -39,3 +39,18 @@ html,body{margin:0;padding:0;background:#eee;color:#111;font-family:'Cairo',Taho
 .department{font-size:10.5px;line-height:1.25}
 .department b{display:block;font-size:11.5px;white-space:nowrap}
 @media print{html,body{background:white}.seat-card-sheet{margin:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+
+/* 2 columns × 8 rows on A4, with 4 mm cutting gutters. */
+.label-sheet{grid-template-rows:repeat(8,31.5mm)}
+.seat-label{height:31.5mm;grid-template-columns:minmax(0,1fr) 27mm;gap:2mm;padding:2mm;border:.25mm solid #788b98;color:#152d44}
+.label-info,.label-numbers{display:grid;align-content:center;grid-template-columns:minmax(0,1fr)}
+.label-info{gap:1.1mm}
+.label-info>div,.label-numbers>div,.label-numbers strong{display:flex;justify-content:center;align-items:center;min-width:0}
+.label-school{font-size:10pt;color:#184e5b}
+.label-name{font-weight:800;font-size:12pt;color:#101923;line-height:1.5;border-block:.25mm solid #bdcbd0;padding-block:.5mm}
+.label-class{font-size:9.5pt}
+.label-term{font-size:8pt;color:#475869}
+.label-numbers{border-inline-start:.35mm solid #80989d;padding-inline-start:2mm;font-size:9pt;gap:1mm}
+.label-numbers strong{font:800 23pt/1.12 Arial,sans-serif;color:#092e4e}
+.label-numbers>div{color:#111;font-size:9pt}
+.label-numbers bdi{font-family:Arial,sans-serif}

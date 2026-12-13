@@ -37,12 +37,30 @@
    </aside>
   </article>`;
  }
- globalThis.buildExamSeatCards=function(data){
-  const cards=data.cards||[],sheets=[];
-  for(let offset=0;offset<cards.length;offset+=10){
-   sheets.push('<section class="seat-card-sheet">'+cards.slice(offset,offset+10).map(card=>renderCard(data,card)).join('')+'</section>');
+ function renderLabel(data,card){
+  const code=card.department==='boys'?'1':card.department==='girls'?'2':'';
+  return `<article class="seat-card seat-label">
+   <div class="label-info">
+    <div class="label-school"><span data-fit>${esc(data.school.name)}</span></div>
+    <div class="label-name"><span data-fit>${esc(card.name)}</span></div>
+    <div class="label-class"><span data-fit>${esc(card.gradeName)} · ${esc(card.section)} · ${card.department==='girls'?'بنات':'بنين'}</span></div>
+    <div class="label-term"><span data-fit>الفصل ${data.term===2?'الثاني':'الأول'} · <bdi dir="ltr">${esc(data.year)}</bdi></span></div>
+   </div>
+   <div class="label-numbers">
+    <span>رقم الجلوس</span>
+    <strong><bdi data-fit dir="ltr">${esc(card.seatNumber)}</bdi></strong>
+    <div><span data-fit>القاعة <bdi dir="ltr">[${esc(card.roomNumber)}] - ${code}</bdi></span></div>
+   </div>
+  </article>`;
+ }
+ globalThis.buildExamSeatCards=function(data,format='card'){
+  const cards=data.cards||[],sheets=[],label=format==='label';
+  const perPage=label?16:10,render=label?renderLabel:renderCard;
+  for(let offset=0;offset<cards.length;offset+=perPage){
+   sheets.push('<section class="seat-card-sheet'+(label?' label-sheet':'')+'">'+cards.slice(offset,offset+perPage).map(card=>render(data,card)).join('')+'</section>');
   }
-  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>بطاقات أرقام الجلوس</title><link rel="stylesheet" href="/design/fonts.css"><link rel="stylesheet" href="'+esc(data.stylesheet||'/exam-seat-cards.css')+'"></head><body>'+sheets.join('')+'</body></html>';
+  const title=label?'لاصق أرقام الجلوس':'بطاقات أرقام الجلوس';
+  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>'+title+'</title><link rel="stylesheet" href="/design/fonts.css"><link rel="stylesheet" href="'+esc(data.stylesheet||'/exam-seat-cards.css')+'"></head><body>'+sheets.join('')+'</body></html>';
  };
  // Measure after fonts load. Only condense strings wider than their own field.
  globalThis.fitExamSeatCards=function(doc){
