@@ -1271,6 +1271,7 @@ async function showSeatCards(printNow=false){
   $('seat-table').hidden=true;frame.hidden=false;seatCardBack.hidden=false;
   await doc.fonts.ready;
   await Promise.all([...doc.images].map(img=>img.decode().catch(()=>{})));
+  globalThis.fitExamSeatCards?.(doc);
   seatCardReady=true;
   message.textContent='عدد البطاقات: '+data.cards.length+' · عشر بطاقات في كل صفحة A4 مع فراغات القص';
   if(!printNow)$('seat-card-show').closest('.seat-card-actions').scrollIntoView({block:'start'});

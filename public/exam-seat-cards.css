@@ -1,4 +1,41 @@
-@page{size:A4 portrait;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#eee;font-family:Arial,Tahoma,sans-serif;color:#152c47}.seat-card-sheet{width:210mm;height:297mm;margin:0 auto;padding:8mm;display:grid;grid-template-columns:repeat(2,95mm);grid-template-rows:repeat(5,53mm);gap:4mm;direction:rtl;background:white;break-after:page}.seat-card-sheet:last-child{break-after:auto}.seat-card{position:relative;width:95mm;height:53mm;border:.2mm solid #c1c7cd;padding:1.7mm;display:grid;grid-template-columns:1fr 20mm;gap:1.7mm;background:#fff;break-inside:avoid}.seat-card:before,.seat-card:after{content:"";position:absolute;width:2.4mm;height:2.4mm;pointer-events:none;color:#aaa}.seat-card:before{right:-1.4mm;top:-1.4mm;border-top:.15mm solid;border-right:.15mm solid}.seat-card:after{left:-1.4mm;bottom:-1.4mm;border-left:.15mm solid;border-bottom:.15mm solid}.card-main{display:flex;flex-direction:column;min-width:0;gap:.65mm}.card-header{height:10.5mm;display:grid;grid-template-columns:11mm 1fr;gap:.5mm;align-items:center;text-align:center;flex:none;border:.35mm solid #29476b;border-top-left-radius:9mm}.card-official{height:4.7mm;max-width:48mm;object-fit:contain;display:block;margin:0 auto}.school-name{font-size:11px;font-weight:800;line-height:1.12;margin-top:.5mm;white-space:nowrap}.card-emblem{width:10.6mm;height:7.3mm;background-repeat:no-repeat;background-size:49.5mm 34.3mm;background-position:right -.25mm top -.5mm}.card-term{color:#c11924;font-size:9px;font-weight:bold;text-align:center;line-height:1.2;height:3.2mm;flex:none;white-space:nowrap}.card-title{text-align:center;font-size:14px;font-weight:800;line-height:1.05;border-top:.35mm solid #29476b;padding-top:.4mm;margin:0;height:4.5mm;flex:none}.card-meta{display:grid;grid-template-columns:1fr 1.5fr .7fr;gap:.7mm;font-size:8px;line-height:1.25;height:7.3mm;flex:none}.card-meta>div{text-align:center;white-space:nowrap;display:flex;flex-direction:column}.card-meta span{border-bottom:.2mm solid #999;padding-bottom:.35mm}.card-meta b{font-size:11px;padding-top:.6mm;color:#111}.student-name{height:7.6mm;display:flex;flex-direction:column;gap:.5mm;font-size:8.5px;white-space:nowrap}.student-name>span{border-bottom:.2mm solid #999;padding-bottom:.3mm}.student-name strong{font-size:12px;text-align:center;color:#111}.card-footer{margin-top:auto;border:.3mm solid #29476b;padding:.35mm .5mm;font-size:9px;line-height:1.25;color:#111}.card-footer p{margin:0;white-space:normal}.card-side{display:flex;flex-direction:column;align-items:center;text-align:center;gap:1mm}.school-logo{width:18mm;height:13mm;object-fit:contain}.card-side label{font-size:12px;color:#13648e;font-weight:800;line-height:1.15;border-bottom:.3mm solid #13648e;display:block;white-space:nowrap}.card-side strong{color:#cf1827;font-size:17px;line-height:1.2;display:block;padding-top:.7mm;font-family:Arial,sans-serif}.card-side .location-number{font-size:16px}.seat-detail{height:10mm}.room-detail{height:11mm}.department{font-size:8px;line-height:1.3;color:#111;margin-top:auto}.department b{display:block;font-size:9px}@media print{html,body{background:#fff}.seat-card-sheet{margin:0}}
-.card-emblem{position:relative;overflow:hidden;background:none}.card-emblem img{position:absolute;max-width:none;width:49.5mm;height:34.3mm;right:-.25mm;top:-.5mm}.student-name strong{white-space:normal;line-height:1.15}
-
-.card-side .room-custom{font-size:10px;line-height:1.15;overflow-wrap:anywhere;max-width:20mm;padding-top:.4mm}.card-side .room-detail:has(.room-custom){height:auto}
+@page{size:A4 portrait;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#eee;color:#111;font-family:'Cairo',Tahoma,Arial,sans-serif}
+.seat-card-sheet{width:210mm;height:297mm;margin:0 auto;padding:8mm;display:grid;grid-template-columns:repeat(2,95mm);grid-template-rows:repeat(5,53mm);gap:4mm;direction:rtl;background:white;break-after:page}
+.seat-card-sheet:last-child{break-after:auto}
+.seat-card{position:relative;width:95mm;height:53mm;border:.2mm solid #c1c7cd;padding:1.4mm;display:grid;grid-template-columns:minmax(0,1fr) 21mm;gap:1.6mm;background:white;break-inside:avoid;text-align:center;font-weight:700;line-height:1.2}
+.seat-card:before,.seat-card:after{content:"";position:absolute;width:2.4mm;height:2.4mm;pointer-events:none;color:#aaa}
+.seat-card:before{right:-1.4mm;top:-1.4mm;border-top:.15mm solid;border-right:.15mm solid}
+.seat-card:after{left:-1.4mm;bottom:-1.4mm;border-left:.15mm solid;border-bottom:.15mm solid}
+.card-main,.card-side{display:grid;min-width:0;grid-template-columns:minmax(0,1fr)}
+.card-main{grid-template-rows:11.2mm 5mm 6.3mm 9mm 10.5mm 7.8mm}
+.card-main>*{min-width:0}
+.seat-card [data-fit]{display:inline-block;white-space:nowrap;transform-origin:center;flex:none}
+.seat-card :is(.school-name,.card-term,.card-meta b,.student-name strong,.card-side strong,.room-custom,.card-footer p){display:flex;align-items:center;justify-content:center;min-width:0}
+.card-header{display:grid;grid-template-columns:15.7mm minmax(0,1fr);align-items:center;border:.5mm solid #325485;border-top-left-radius:11mm;padding-left:2mm}
+.card-emblem{position:relative;overflow:hidden;width:14.72mm;height:8.68mm;justify-self:center;clip-path:polygon(0 0,100% 0,100% 100%,9% 100%,9% 60%,0 52%)}
+.card-emblem img{position:absolute;max-width:none;width:70mm;height:48.46mm;right:-1.54mm;top:-1.82mm}
+.card-authority{margin-inline:1mm;min-width:0;line-height:1.18}
+.republic{font-size:12.5px}
+.school-name{font-weight:800;font-size:15.5px}
+.card-term{color:#bc131c;font:800 12px/1.25 'Cairo',Tahoma,sans-serif}
+.card-term bdi{font-family:Arial,sans-serif}
+.card-title{display:grid;align-items:center;margin:0;border-top:.5mm solid #243e66;color:#203962;font-size:17px;font-weight:800}
+.card-meta{display:grid;grid-template-columns:1fr 1.7fr .75fr}
+.card-meta>div,.student-name{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:3.9mm 1fr;min-width:0}
+.card-meta>div>span,.student-name>span{border-bottom:.25mm solid #808080;font:700 11.5px/1.2 'IBM Plex Sans Arabic',Arial,sans-serif}
+.card-meta b{font-size:14px;font-weight:800}
+.student-name>span{text-align:right}
+.student-name strong{font-size:16px;font-weight:800;line-height:1.15;margin-inline:1mm}
+.card-footer{border:.4mm solid #243e66;padding:0 .45mm;font:700 9.8px/1.18 'IBM Plex Sans Arabic',Arial,sans-serif;display:grid;align-items:center;grid-template-columns:minmax(0,1fr)}
+.card-footer p{margin:0}
+.card-side{grid-template-rows:16.2mm 11.5mm 14.5mm 7.6mm;align-items:center}
+.logo-slot{height:100%;min-width:0}
+.school-logo{width:100%;height:100%;object-fit:contain}
+.card-side label{font-weight:800;font-size:14px;color:#08689c;border-bottom:.35mm solid;display:inline-block;padding-bottom:.5mm;line-height:1.25}
+.card-side strong{color:#c91322;font:700 19px/1.22 Arial,sans-serif;padding-top:.3mm}
+.card-side .room-detail strong{font-size:18px}
+.room-custom{font-size:11px}
+.department{font-size:10.5px;line-height:1.25}
+.department b{display:block;font-size:11.5px;white-space:nowrap}
+@media print{html,body{background:white}.seat-card-sheet{margin:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
