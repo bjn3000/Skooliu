@@ -56,7 +56,7 @@ const workspaceGroups=[
   {key:'documents',label:'نواقص الوثائق والتسليم',description:'متابعة ملفات الطلاب وتسليم الكتب والزي.',reportCategory:'academic',page:'student-records',action:'student-records',allowed:groupRecords},
   {key:'door-lists',label:'كشف القاعات',description:'قائمة مستقلة لكل باب بأسماء الطلاب وأرقام الجلوس.',reportCategory:'academic',page:'academic',action:'report-doors',allowed:()=>shellGrade()&&shellEffective('exams')},
   {key:'rooms',label:'كشف توزيع لجان الكنترول',description:'الطلاب وأرقام الجلوس والمواد حسب القاعات.',reportCategory:'academic',page:'academic',action:'report-rooms',allowed:()=>shellGrade()&&shellEffective('exams')},
-  {key:'seats',label:'بطاقات أرقام الجلوس',description:'معاينة وطباعة بطاقات الطلاب.',reportCategory:'academic',page:'academic',action:'exams',allowed:()=>shellGrade()&&shellEffective('exams')},
+  {key:'seats',label:'بطاقات أرقام الجلوس',description:'معاينة وطباعة بطاقات الطلاب.',reportCategory:'academic',page:'academic',action:'report-cards',allowed:()=>shellGrade()&&shellEffective('exams')},
   {key:'seat-labels',label:'لاصق أرقام الجلوس',description:'لواصق للمقاعد من أرقام الجلوس المحفوظة.',reportCategory:'academic',page:'academic',action:'report-labels',allowed:()=>shellGrade()&&shellEffective('exams')},
   {key:'secrets',label:'كشوف الأرقام السرية',description:'كشف المطابقة بالأسماء وكشف التصحيح دون أسماء.',reportCategory:'academic',page:'exam-secrets',action:'exam-secrets',allowed:()=>['school_admin','branch_manager'].includes(actor?.role)&&shellEffective('exams')},
   {key:'transport',label:'كشوف اشتراكات النقل',description:'الطلاب وخطوط النقل والرسوم المسجلة.',reportCategory:'academic',page:'transport',action:'transport',allowed:()=>shellStudy()&&shellEffective('transport')},

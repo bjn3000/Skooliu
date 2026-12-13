@@ -81,15 +81,12 @@ async function shellAction(action,button){
  if(action.startsWith('basic:')){await navigateSchool('basic');if(schoolPage!=='basic')return;await selectBasicTab(action.split(':')[1]);return;}
  if(action==='report-center')return openWorkspaceTab('reports',workspaceGroups.find(g=>g.key==='reports').tabs.find(t=>t.reportHub&&t.allowed())?.key);
  if(action.startsWith('report-center:')){await navigateSchool('report-center');if(schoolPage==='report-center')renderReportCenter(action.split(':')[1]);return;}
- if(action==='report-doors'||action==='report-labels'){
-  if(!accessAllowed('exams.print'))return;
-  await shellAction('exams');
-  if(schoolPage!=='academic'||$('exam-control-panel').hidden)return;
-  if(action==='report-doors')await $('room-door-tab').onclick();
-  else{$('seat-format').value='label';updateSeatFormat();}
+ if(['report-doors','report-rooms','report-cards','report-labels'].includes(action)){
+  if(!accessAllowed('exams.print')||!shellGrade()||!shellEffective('exams'))return;
+  await $('monthly-nav').onclick();
+  if(schoolPage==='academic')await openExamControl(action);
   return;
  }
- if(action==='report-rooms'){await shellAction('exams');if(schoolPage==='academic'&&!$('exam-control-panel').hidden)await $('room-report-tab').onclick();return;}
  if(action==='report-account-statement'||action==='report-trial-balance')return navigateSchool('reports');
  if(action==='transport'){await navigateSchool('transport');if(schoolPage==='transport')await renderTransportPage();return;}
  if(['academic','exams','academic-reports','certificates'].includes(action)){
