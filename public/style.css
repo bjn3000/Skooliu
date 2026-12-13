@@ -352,6 +352,10 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
 #exam-control-panel .seat-controls :is(input,select,button){height:32px;min-height:32px;max-height:32px;box-sizing:border-box;margin:0;align-self:auto;line-height:20px;padding:4px 7px}
 #seat-message{min-height:20px;font-size:12px;margin:6px 0}
 
+#seat-save-status{font-size:13px;font-weight:600;color:#17634e;white-space:nowrap}
+#seat-save-status.error{color:#a72222}
+#seat-table tr[data-save-state=saving] .seat-room-number{background:#fff6d6;border-color:#c4901a}
+#seat-table tr[data-save-state=error] .seat-room-number{background:#ffe8e8;border-color:#bf2828;color:#9f2020}
 #seat-table .seat-room-number{display:block;width:100%;min-width:0;height:26px;min-height:26px;margin:0;padding:1px 2px;text-align:center;font:inherit;font-weight:600;font-variant-numeric:tabular-nums;border:1px solid #bdd1da;border-radius:4px;background:white;color:#244c62;scroll-margin-top:40px}
 #seat-table .seat-room-number:focus{outline:2px solid #098b85;outline-offset:-1px;background:#eefbf8}
 #seat-table .seat-room-number[aria-invalid]{border-color:#b63232;outline-color:#b63232;background:#fff2f2}
