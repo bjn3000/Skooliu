@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {fixture} from './monthly-marks.test.mjs';import {workspaceScope} from '../src/core/workspace-scope.mjs';
-import {saveStudentForm} from '../src/modules/student-form.mjs';import {saveAcademicSection} from '../src/modules/students.mjs';import {enrollmentCorrectionToken} from '../src/modules/student-corrections.mjs';import {saveMonthlyMarks} from '../src/modules/monthly-marks.mjs';
+import {saveStudentForm} from '../src/modules/student-form.mjs';import {saveAcademicSection,studentDirectory,nextStudentFileNumber} from '../src/modules/students.mjs';import {enrollmentCorrectionToken} from '../src/modules/student-corrections.mjs';import {saveMonthlyMarks} from '../src/modules/monthly-marks.mjs';
 test('student form enrollment is atomic, scoped, conflict checked and preserves marks on section changes',()=>{const f=fixture();try{workspaceScope.run(f.context,()=>{
  const b=saveAcademicSection(f.db,f.uid,f.sid,{branchId:f.bid,periodId:f.p.id,gradeCode:'2',gradeName:'الثاني',sectionName:'ب'}),third=saveAcademicSection(f.db,f.uid,f.sid,{branchId:f.bid,periodId:f.p.id,gradeCode:'3',gradeName:'الثالث',sectionName:'أ'});
  const current=()=>f.db.prepare('SELECT * FROM student_enrollments WHERE id=?').get(f.eid),annual=()=>{const e=current();return {id:e.id,token:enrollmentCorrectionToken(e),periodId:f.p.id,sectionId:e.section_id,classification:e.classification||'new',fileNumber:e.file_number,formNumber:e.form_number};};
@@ -31,5 +31,36 @@ test('new students keep both manual enrollment identifiers and get sequential sc
   assert.equal(second.number,next+1);
   assert.equal(second.file_number,'00702');
   assert.equal(second.form_number,'00456');
+ });}finally{f.db.close();}
+});
+
+test('new student file suggestion is scoped, optional and allocated only on successful registration',()=>{
+ const f=fixture();
+ try{workspaceScope.run(f.context,()=>{
+  const args=[f.db,f.uid,f.sid];
+  const hint=()=>studentDirectory(...args).nextFileNumber;
+  const create=(name,formNumber,fileNumber='')=>saveStudentForm(...args,{name,branchId:f.bid,
+   annualEnrollment:{periodId:f.p.id,sectionId:f.section,classification:'new',formNumber,fileNumber,autoFileNumber:true}
+  });
+  const file=id=>f.db.prepare('SELECT file_number FROM student_enrollments WHERE student_id=?').get(id)?.file_number;
+  assert.equal(hint(),'2');
+  assert.equal(nextStudentFileNumber(f.db,f.sid,'another-year'),'1');
+  assert.equal(nextStudentFileNumber(f.db,'another-school',f.p.id),'1');
+  assert.equal(file(saveStudentForm(...args,{name:'طالب دون تسجيل',branchId:f.bid})),undefined);
+  assert.equal(hint(),'2');
+  assert.equal(file(create('طالب يدوي','31','01266')),'01266');
+  create('ملف نصي','32','ملف-9000');
+  const first=hint(),second=hint();
+  assert.equal(first,'01267');assert.equal(first,second);
+  assert.throws(()=>create('ناقص',''),/رقم الاستمارة/);
+  assert.equal(hint(),first);
+  assert.equal(file(create('تلقائي أول','33')),first);
+  assert.equal(file(create('تلقائي ثان','34')),'01268');
+  assert.throws(()=>create('مكرر','35',first),/رقم الملف مستخدم/);
+  create('ملف عربي','36','١٢٩٩');
+  assert.equal(hint(),'1300');
+  create('ملف كبير','37','10000000000000000001');
+  assert.equal(hint(),'10000000000000000002');
+  assert.equal(studentDirectory(...args,{viewBranch:'all'}).nextFileNumber,null);
  });}finally{f.db.close();}
 });

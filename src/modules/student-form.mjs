@@ -1,5 +1,5 @@
 import {linkGuardianAccount} from './guardian-accounts.mjs';
-import {saveStudent,saveEnrollment} from './students.mjs';
+import {saveStudent,saveEnrollment,nextStudentFileNumber} from './students.mjs';
 import {correctEnrollment} from './student-corrections.mjs';
 import {transaction} from '../core/database.mjs';
 import {actorFor} from '../core/access.mjs';
@@ -23,7 +23,18 @@ export function saveStudentForm(db,uid,sid,input){return transaction(db,()=>{
   if((student?student.branch_id:input.branchId)!==scope.branchId)fail('اختر فرع الطالب أولًا');
  }
  const id=saveStudent(db,uid,sid,input);
- if(annual){if(annual.id)correctEnrollment(db,uid,sid,{...annual,reason:input.reason});else saveEnrollment(db,uid,sid,{...annual,studentId:id});}
+ if(annual){
+  if(annual.id)correctEnrollment(db,uid,sid,{...annual,reason:input.reason});
+  else{
+   let fileNumber=annual.fileNumber;
+   // Allocate under the form's write transaction, never reserve a number on open.
+   if(!input.id&&annual.autoFileNumber===true&&(fileNumber==null||typeof fileNumber==='string'&&!fileNumber.trim())){
+    fileNumber=nextStudentFileNumber(db,sid,annual.periodId);
+    if(!fileNumber)fail('تعذر اقتراح رقم ملف جديد. أدخل رقم الملف يدويًا.');
+   }
+   saveEnrollment(db,uid,sid,{...annual,fileNumber,studentId:id});
+  }
+ }
  if(link!==undefined){const student=db.prepare('SELECT guardian_id FROM students WHERE id=? AND school_id=?').get(id,sid);if(!student?.guardian_id)fail('اختر ولي الأمر قبل ربط الحساب المالي');linkGuardianAccount(db,uid,sid,{guardianId:student.guardian_id,accountId:link.accountId||undefined});}
  return id;
 });}
