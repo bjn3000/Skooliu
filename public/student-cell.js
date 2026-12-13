@@ -121,7 +121,7 @@ function startStudentCell(td,row,key,typed,continuing=false){
   state.read=()=>{const value=state.inputs[0].value;if(!names.includes(value))throw new Error('اختر شعبة من القائمة');return value;};
  }else if(key==='grade'){
   const options=directory.sections.filter(s=>s.active&&s.branch_id===row.branch_id&&s.period_id===workspaceContext?.periodId);
-  select(options.map(s=>[s.id,gradeOptionLabel(s.grade_code)+' / '+s.section_name]),row.enrollment.section_id);
+  select(options.map(s=>[s.id,gradeOptionLabel(s.grade_code)+' / '+classLabels.section(s.section_name)]),row.enrollment.section_id);
  }else if(key==='genderLabel')select([['','غير محدد'],['male','ذكر'],['female','أنثى']],row.gender);
  else if(key==='state')select([['true','نشط'],['false','غير نشط']],String(!!row.active));
  else if(key==='classification')select([['','غير محدد'],...Object.entries(sheetClasses)],row.enrollment.classification||'');
@@ -161,5 +161,5 @@ async function nextSectionStudent(){
  sectionEditQueue=null;cellStatus.className='saved';cellStatus.textContent='اكتمل المرور على الطلاب المعروضين';
 }
 
-function studentSectionLabel(name){return normalizeSheetSection(String(name).replace(/ـ/g,''))==='ه'?'هـ':name;}
+function studentSectionLabel(name){return classLabels.section(name);}
 function studentSectionNames(row){const names=[...(directory.sectionCatalog||[]).map(s=>s.name_ar),...directory.sections.filter(s=>s.active&&s.branch_id===row.branch_id&&s.period_id===workspaceContext?.periodId&&s.grade_code===row.gradeCode).map(s=>s.section_name)];if(row.section)names.push(row.section);const seen=new Set();return names.filter(name=>{const key=normalizeSheetSection(name);if(seen.has(key))return false;seen.add(key);return true;});}

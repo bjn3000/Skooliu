@@ -30,7 +30,7 @@ test('monthly certificates show only ranks one through ten, including ties, with
   assert.ok(certificatePreview(f.db,f.uid,f.sid,{...input,hideRanking:true}).certificates.every(c=>c.ranking===null));
   assert.deepEqual(monthlyRanking(f.db,f.uid,f.sid,{sectionId:f.section,month:'1'}),ranks);
   assert.deepEqual(f.db.prepare('SELECT * FROM monthly_marks ORDER BY enrollment_id').all(),marks);
-  const renderer={};runInNewContext(readFileSync(new URL('../public/certificate-preview.js',import.meta.url),'utf8'),renderer);
+  const renderer={};runInNewContext(readFileSync(new URL('../public/class-labels.js',import.meta.url),'utf8'),renderer);runInNewContext(readFileSync(new URL('../public/certificate-preview.js',import.meta.url),'utf8'),renderer);
   const html=renderer.buildCertificatePreview({...data,certificates:[byId.get(ids[11])]});
   assert.ok(html.includes('الترتيب:  · '));
   assert.ok(!html.includes('الترتيب: —'));

@@ -1,5 +1,5 @@
 'use strict';
-const certificatePrintTemplates={'preparatory':'التمهيدي','1-6':'الأول إلى السادس','7-8':'السابع والثامن','10':'الأول الثانوي','12S':'الثاني الثانوي العلمي'};
+const certificatePrintTemplates={'preparatory':'التمهيدي','1-6':'الأول إلى السادس','7-8':'السابع والثامن','10':'الأول ثانوي','12S':'الثاني ثانوي علمي'};
 function printCalibrationKey(){return 'skooliu.certificate-print.v1.'+actor.schoolId+'.'+actor.id;}
 function cleanPrintCalibration(value){const result={};for(const template of Object.keys(certificatePrintTemplates)){result[template]={};for(const side of ['front','back']){const p=value?.[template]?.[side];result[template][side]={x:Number.isInteger(p?.x)&&Math.abs(p.x)<=20?p.x:0,y:Number.isInteger(p?.y)&&Math.abs(p.y)<=20?p.y:0,mode:template==='preparatory'||p?.mode==='page'?'page':'data'};}}return result;}
 function readPrintCalibration(){try{return cleanPrintCalibration(JSON.parse(localStorage.getItem(printCalibrationKey())||'{}'));}catch{return cleanPrintCalibration({});}}

@@ -128,8 +128,8 @@ async function changeDashboardScope(){
 }
 function dashboardDistribution(rows){
  if(!rows.length)return '<p>لا يوجد طلاب نشطون مقيدون.</p>';
- const grade=r=>/^\d+(S|L)$/.test(r.grade_code)?r.grade_code.replace('S',' علمي').replace('L',' أدبي'):r.grade_code||r.grade;
- return '<div class="dashboard-distribution-head"><span>الصف</span><span>الشعبة</span><span>الطلاب</span></div>'+rows.map(r=>'<div class="dashboard-distribution-row"><span>'+shellEscape(grade(r))+'</span><span>'+shellEscape(r.section)+'</span><strong>'+shellNumber(r.count)+'</strong></div>').join('');
+ const grade=r=>/^\d+(S|L)$/.test(r.grade_code)?r.grade_code.replace('S',' علمي').replace('L',' أدبي'):r.grade_code||classLabels.grade(r.grade);
+ return '<div class="dashboard-distribution-head"><span>الصف</span><span>الشعبة</span><span>الطلاب</span></div>'+rows.map(r=>'<div class="dashboard-distribution-row"><span>'+shellEscape(grade(r))+'</span><span>'+shellEscape(classLabels.section(r.section))+'</span><strong>'+shellNumber(r.count)+'</strong></div>').join('');
 }
 async function loadSchoolDashboard(){if(!actor?.schoolId||schoolPage!=='home')return;const request=++shellDashboardRequest;const sid=actor.schoolId;const department=$('shell-dashboard-department').value;$('shell-dashboard-error').textContent='جارٍ تحديث المؤشرات…';try{const [data,options]=await Promise.all([api('/api/schools/'+sid+'/dashboard?department='+encodeURIComponent(department)),api('/api/workspace')]);if(request!==shellDashboardRequest||sid!==actor?.schoolId||schoolPage!=='home')return;dashboardScopeControls(options);$('shell-dashboard-error').textContent=data.periodId?'':'اختر عامًا دراسيًا لعرض المؤشرات.';const metrics=data.metrics,cards=[];
  const stat=(label,value,action,note)=>cards.push(`<button class="shell-stat" type="button" data-shell-action="${action}"><span>${label}</span><strong>${shellNumber(value)}</strong><small>${note}</small></button>`);

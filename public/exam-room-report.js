@@ -4,7 +4,7 @@
  <div class="control-school"><h1>${esc(data.school)}</h1><div class="control-context"><b>قسم ${room.department==='girls'?'البنات':'البنين'}</b><b>الفترة ${room.shift==='evening'?'المسائية':'الصباحية'}</b></div></div>
  <div class="control-heading"><h2>كشف توزيع اللجان</h2><div>للفصل الدراسي ${data.term===2?'الثاني':'الأول'} · للعام الدراسي <bdi dir="ltr">${esc(data.year)}</bdi></div></div>
  <div class="control-committee"><b>رقم اللجنة [ ${esc(room.number)} ] · ${esc(room.numberWords)}</b><strong>عدد الطلاب [ ${esc(room.studentCount)} ]</strong></div>
-</header><table><colgroup><col class="control-number"><col class="control-number"><col class="control-name">${subjects.map(()=>'<col>').join('')}</colgroup><thead><tr><th class="vertical"><span>رقم الجلوس</span></th><th class="vertical"><span>الرقم السري</span></th><th>اسم الطالب</th>${subjects.map(s=>'<th class="vertical"><span>'+esc(s)+'</span></th>').join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.seatNumber)}</td><td>${esc(r.secretNumber)}</td><td class="student"><span class="student-class">${esc(r.gradeCode)} / ${esc(r.section)}</span><div class="roster-name"><span>${esc(r.name)}</span></div></td>${subjects.map(s=>r.subjects.includes(s)?'<td></td>':'<td class="not-assigned">—</td>').join('')}</tr>`).join('')}</tbody></table><footer>موقع القاعة: ${esc(room.name)}${room.floor!=null?" · الدور "+esc(room.floor):""} <span>الطلاب ${offset+1}–${offset+rows.length} من ${room.studentCount}</span></footer></section>`);}}}return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف توزيع لجان الكنترول</title><link rel="stylesheet" href="/design/fonts.css"><link rel="stylesheet" href="/exam-room-report.css"></head><body class="control-print">'+pages.join('')+'</body></html>';};
+</header><table><colgroup><col class="control-number"><col class="control-number"><col class="control-name">${subjects.map(()=>'<col>').join('')}</colgroup><thead><tr><th class="vertical"><span>رقم الجلوس</span></th><th class="vertical"><span>الرقم السري</span></th><th>اسم الطالب</th>${subjects.map(s=>'<th class="vertical"><span>'+esc(s)+'</span></th>').join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.seatNumber)}</td><td>${esc(r.secretNumber)}</td><td class="student"><span class="student-class">${esc(r.gradeCode)} / ${esc(classLabels.section(r.section))}</span><div class="roster-name"><span>${esc(r.name)}</span></div></td>${subjects.map(s=>r.subjects.includes(s)?'<td></td>':'<td class="not-assigned">—</td>').join('')}</tr>`).join('')}</tbody></table><footer>موقع القاعة: ${esc(room.sectionId?classLabels.group(room.name):room.name)}${room.floor!=null?" · الدور "+esc(room.floor):""} <span>الطلاب ${offset+1}–${offset+rows.length} من ${room.studentCount}</span></footer></section>`);}}}return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف توزيع لجان الكنترول</title><link rel="stylesheet" href="/design/fonts.css"><link rel="stylesheet" href="/exam-room-report.css"></head><body class="control-print">'+pages.join('')+'</body></html>';};
  // Door copies deliberately omit secret numbers, files and marks.
  globalThis.buildRoomDoorReport=function(data){
   const pages=[],limit=30;
@@ -19,11 +19,11 @@
      <div class="door-title">
       <div class="door-room"><span>قاعة رقم</span><b dir="ltr">${esc(room.number)}</b></div>
       <div><h2>كشف طلاب القاعة</h2><b>قسم ${section} · الفترة ${period}</b></div>
-      <div class="door-place"><strong>${esc(room.name)}</strong><span>${room.floor!=null?'الدور '+esc(room.floor)+' · ':''}عدد الطلاب ${students.length}</span></div>
+      <div class="door-place"><strong>${esc(room.sectionId?classLabels.group(room.name):room.name)}</strong><span>${room.floor!=null?'الدور '+esc(room.floor)+' · ':''}عدد الطلاب ${students.length}</span></div>
      </div>
      <table><colgroup><col><col><col><col><col></colgroup>
       <thead><tr><th>م</th><th>رقم الجلوس</th><th>اسم الطالب/ـة</th><th>الصف</th><th>الشعبة</th></tr></thead>
-      <tbody>${group.map((r,i)=>`<tr><td>${offset+i+1}</td><td dir="ltr">${esc(r.seatNumber??'—')}</td><td><div class="roster-name"><span>${esc(r.name)}</span></div></td><td>${esc(r.gradeCode)}</td><td>${esc(r.section)}</td></tr>`).join('')}</tbody>
+      <tbody>${group.map((r,i)=>`<tr><td>${offset+i+1}</td><td dir="ltr">${esc(r.seatNumber??'—')}</td><td><div class="roster-name"><span>${esc(r.name)}</span></div></td><td>${esc(r.gradeCode)}</td><td>${esc(classLabels.section(r.section))}</td></tr>`).join('')}</tbody>
      </table>
      <footer><span>القاعة ${esc(room.number)} · ${section}</span><span>صفحة ${1+offset/limit} من ${Math.ceil(students.length/limit)}</span></footer>
     </section>`);
@@ -70,7 +70,7 @@
   try{
    const data=await api(directoryPath('exam-rooms'));
    if(request!==version)return;
-   $('room-report-room').replaceChildren(new Option('جميع القاعات',''),...data.rows.map(r=>new Option(r.number+' · '+examDepartmentLabel(r.department)+' · '+(r.shift==='evening'?'مسائي':'صباحي')+' · '+r.name+(r.floor!=null?' · الدور '+r.floor:''),r.id)));
+   $('room-report-room').replaceChildren(new Option('جميع القاعات',''),...data.rows.map(r=>new Option(r.number+' · '+examDepartmentLabel(r.department)+' · '+(r.shift==='evening'?'مسائي':'صباحي')+' · '+(r.sectionId?classLabels.group(r.name):r.name)+(r.floor!=null?' · الدور '+r.floor:''),r.id)));
    $('room-report-message').textContent=doors?'تبدأ كل قاعة في صفحة جديدة، بأسماء الطلاب وأرقام الجلوس دون الأرقام السرية.':'يعرض الطلاب النشطين الموزعين على القاعات، والمواد من تسجيلاتهم. توزيع القاعات محفوظ للعام الدراسي؛ الفصل يحدد الأرقام السرية في الكشف.';
    $('room-report-show').disabled=false;
   }catch(e){if(request===version)$('room-report-message').textContent=e.message;}

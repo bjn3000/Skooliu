@@ -16,8 +16,8 @@
     <h2 class="card-title">بطاقة رقم الجلوس</h2>
     <div class="card-meta">
      <div><span>رقم الملف</span><b><bdi data-fit>${esc(card.fileNumber)}</bdi></b></div>
-     <div><span>الصف الدراسي</span><b><span data-fit>${esc(card.gradeName)}</span></b></div>
-     <div><span>الشعبة</span><b><span data-fit>${esc(card.section)}</span></b></div>
+     <div><span>الصف الدراسي</span><b><span data-fit>${esc(classLabels.grade(card.gradeName))}</span></b></div>
+     <div><span>الشعبة</span><b><span data-fit>${esc(classLabels.section(card.section))}</span></b></div>
     </div>
     <div class="student-name"><span>اسم الطالب/ـة</span><strong><span data-fit>${esc(card.name)}</span></strong></div>
     <footer class="card-footer">
@@ -43,7 +43,7 @@
    <div class="label-info">
     <div class="label-school"><span data-fit>${esc(data.school.name)}</span></div>
     <div class="label-name"><span data-fit>${esc(card.name)}</span></div>
-    <div class="label-class"><span data-fit>${esc(card.gradeName)} · ${esc(card.section)} · ${card.department==='girls'?'بنات':'بنين'}</span></div>
+    <div class="label-class"><span data-fit>${esc(classLabels.grade(card.gradeName))} · ${esc(classLabels.section(card.section))} · ${card.department==='girls'?'بنات':'بنين'}</span></div>
     <div class="label-term"><span data-fit>الفصل ${data.term===2?'الثاني':'الأول'} · <bdi dir="ltr">${esc(data.year)}</bdi></span></div>
    </div>
    <div class="label-numbers">
@@ -61,7 +61,7 @@
    <div class="large-school"><span data-fit>${esc(data.school.name)}</span></div>
    <div class="large-fields">
     <div><b>رقم القاعة</b><strong><bdi data-fit dir="ltr"><span>[${esc(arabicDigits(card.roomNumber))}]</span> - <span>${code}</span></bdi></strong></div>
-    <div><b>الصـــف</b><strong><span data-fit>${esc(card.gradeName)}</span></strong></div>
+    <div><b>الصـــف</b><strong><span data-fit>${esc(classLabels.grade(card.gradeName))}</span></strong></div>
     <div><b>الجـنـس</b><strong><span data-fit>${gender}</span></strong></div>
    </div>
    <div class="large-number"><bdi data-fit dir="ltr">${esc(arabicDigits(card.seatNumber))}</bdi></div>

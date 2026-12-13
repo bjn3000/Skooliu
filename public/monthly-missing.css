@@ -30,3 +30,9 @@
 @page monthlyMissing{size:A4 landscape;margin:12mm 10mm}
 .monthly-missing-paper{page:monthlyMissing}
 @media print{.monthly-missing-paper .monthly-missing-table-wrap{overflow:visible;margin:8px 0 14px}.monthly-missing-paper table{font-size:9px}.monthly-missing-paper th,.monthly-missing-paper td{padding:4px}.monthly-missing-paper thead{display:table-header-group}.monthly-missing-paper tr{break-inside:avoid}.monthly-missing-paper h3{break-after:avoid}.monthly-missing-paper .monthly-missing-note{font-size:9px;padding:6px}.monthly-missing-paper{print-color-adjust:exact}}
+.monthly-missing-grouped tr>:not(:nth-child(3)){width:1%;white-space:nowrap;text-align:center}
+.monthly-missing-grouped td:nth-child(2){font-weight:700}
+.monthly-missing-subjects{line-height:1.9;overflow-wrap:anywhere}
+.monthly-missing-subjects span{display:inline-block;max-width:100%}
+.monthly-missing-dialog .monthly-missing-grouped tbody tr:nth-child(even){background:#f6f9fa}
+@media print{.monthly-missing-paper .monthly-missing-grouped{font-size:11px;color:#111}}

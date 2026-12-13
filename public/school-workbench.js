@@ -50,13 +50,13 @@ async function prepare(){
 function operationKey(op){return op.type==='student'?JSON.stringify(['student',op.studentId,op.field]):op.sheet;}
 function blocked(key){return state?.operations.some(o=>operationKey(o.operation)===key&&['conflict','rejected'].includes(o.state));}
 function projectedStudents(){const students=clone(state.snapshot.students);const map=new Map(students.map(s=>[s.id,s]));for(const entry of state.operations){const op=entry.operation;if(op.type==='student'){const s=map.get(op.studentId);if(s){s.values[op.field]=clone(op.value);if(op.field==='nameParts')s.name=op.value.filter(Boolean).join(' ');}}}return students;}
-function sectionLabel(id){const s=state.snapshot.sections.find(s=>s.id===id);return s?(s.grade??'—')+' / '+s.name:'—';}
+function sectionLabel(id){const s=state.snapshot.sections.find(s=>s.id===id);return s?classLabels.grade(s.grade??'—')+' / '+classLabels.section(s.name):'—';}
 function options(select,rows,old=select.value){select.replaceChildren();for(const [value,label] of rows)select.add(new Option(label,value));if(rows.some(r=>r[0]===old))select.value=old;}
 function show(){
  if(!state)return;if(locked()){showLock(!owned?'هذه المساحة مفتوحة في نافذة أخرى. أغلقها هناك ثم أعد فتح هذه النافذة.':'يلزم الاتصال وتسجيل الدخول مجددًا لفتح البيانات المحلية؛ تعديلاتك محفوظة.');return;}
  $('locked').hidden=true;$('setup').hidden=true;$('workbench').hidden=false;const s=state.snapshot.scope;$('scope').textContent=s.school+' · الفرع '+s.branch.number+' · '+s.period+' · '+s.actor;
  const sections=[...state.snapshot.sections].sort((a,b)=>(parseInt(a.grade)||0)-(parseInt(b.grade)||0)||String(a.grade).localeCompare(String(b.grade))||a.name.localeCompare(b.name,'ar'));
- options($('section'),[...(view==='students'?[['','جميع الصفوف']]:[]),...sections.map(s=>[s.id,(s.grade??'—')+' / '+s.name])]);filters();render();status();
+ options($('section'),[...(view==='students'?[['','جميع الصفوف']]:[]),...sections.map(s=>[s.id,classLabels.grade(s.grade??'—')+' / '+classLabels.section(s.name)])]);filters();render();status();
 }
 function filters(){
  $('grade-filters').hidden=view!=='grades';$('save-grades').hidden=view!=='grades';$('students-tab').setAttribute('aria-pressed',String(view==='students'));$('grades-tab').setAttribute('aria-pressed',String(view==='grades'));

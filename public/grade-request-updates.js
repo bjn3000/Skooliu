@@ -26,7 +26,7 @@
    const line=make('span',undefined,'grade-update-title');line.append(make('strong','طلب رقم '+row.number),make('span',row.createdByName||'—','grade-update-user'));
    const period=make('span',undefined,'grade-update-period'),state=make('span',gradeRequestStatusLabel(row),'grade-update-state');state.dataset.state=row.status;
    period.append(make('span',(row.kind==='monthly'?'درجات شهرية · الشهر ':'درجات فصلية · الفصل ')+row.period_key),state);
-   const details=[(row.subjects||[]).join('، '),(row.sections||[]).join('، ')].filter(Boolean).join(' · ');
+   const details=[(row.subjects||[]).join('، '),(row.sections||[]).map(classLabels.group).join('، ')].filter(Boolean).join(' · ');
    const date=make('time',new Date(row.updated_at).toLocaleString('ar'));date.dateTime=row.updated_at;
    item.append(line,period);if(details)item.append(make('small',details));item.append(date);
    item.onclick=async()=>{if(working)return;const expected=scope();close();await openGradeRequests(row.id,'');if(expected!==scope()||gradeRequestCurrent?.id!==row.id||$('grade-request-detail').hidden)return;await mark([{id:row.id,revision:gradeRequestCurrent.revision}],expected);};list.append(item);

@@ -5,6 +5,7 @@ import {runInNewContext} from 'node:vm';
 
 function renderer(name){
  const context={};
+ runInNewContext(readFileSync(new URL('../public/class-labels.js',import.meta.url),'utf8'),context);
  runInNewContext(readFileSync(new URL('../public/'+name+'.js',import.meta.url),'utf8'),context);
  return context;
 }

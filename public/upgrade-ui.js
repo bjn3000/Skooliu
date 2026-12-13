@@ -97,21 +97,14 @@ function renderGradeRequestList(){
  const body=table.createTBody();
  for(const row of rows){const tr=body.insertRow();tr.dataset.requestId=row.id;
   for(const value of [row.number,row.createdByName,new Date(row.updated_at).toLocaleString('ar'),(row.sections||[]).map(gradeReviewSection).filter(Boolean).join('، ')||'—',(row.kind==='monthly'?'شهري ':'فصلي ')+row.period_key,(row.subjects||[]).map(subject=>subject.number??'—').join('، ')||'—',gradeRequestStatusLabel(row),row.reason,row.count])tr.insertCell().textContent=value;
-  tr.cells[3].title=(row.sections||[]).map(section=>[section.grade,section.section].filter(Boolean).join(' / ')).join('، ');
+  tr.cells[3].title=(row.sections||[]).map(section=>[classLabels.grade(section.grade),classLabels.section(section.section)].filter(Boolean).join(' / ')).join('، ');
   tr.cells[5].title=(row.subjects||[]).map(subject=>(subject.number??'—')+' — '+subject.name).join('، ');
   const button=document.createElement('button');button.type='button';button.textContent=row.status==='posted'?'عرض المرحّل':row.status==='draft'?(gradeRequestNeedsReview(row)?'مراجعة واعتماد':'استكمال المسودة'):'عرض التفاصيل';button.onclick=()=>loadGradeRequest(row.id);tr.insertCell().append(button);
  }
  $('grade-requests-list').replaceChildren(table);if(!rows.length){const empty=document.createElement('p');empty.textContent='لا توجد طلبات مطابقة.';$('grade-requests-list').append(empty);}
 }
 async function loadGradeRequest(id){try{if(!(await gradeRequestCanLeave()))return;const request=await api(directoryPath('grade-requests')+'/'+id);gradeRequestCurrent=request;$('grade-request-list-view').hidden=true;$('grade-request-message').textContent='';renderGradeRequest();document.querySelector('#workspace>main').scrollTop=0;}catch(e){$('grade-request-message').textContent=e.message;}}
-function gradeReviewSection(row){
- const numeric=['تمهيدي','أول','ثاني','ثالث','رابع','خامس','سادس','سابع','ثامن','تاسع','أول ثانوي','ثاني ثانوي','ثالث ثانوي'];
- const raw=String(row.grade??'').trim().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));
- const code=/^(\d{1,2})(?:S|L)?$/.exec(raw);
- const words={'التمهيدي':'تمهيدي','الأول':'أول','الاول':'أول','الثاني':'ثاني','الثالث':'ثالث','الرابع':'رابع','الخامس':'خامس','السادس':'سادس','السابع':'سابع','الثامن':'ثامن','التاسع':'تاسع','الثانوي':'ثانوي'};
- const label=code&&numeric[Number(code[1])]?numeric[Number(code[1])]:raw.split(/\s+/).filter(w=>!['الصف','الابتدائي','ابتدائي','الأساسي','الاساسي','أساسي','العلمي','علمي','الأدبي','الادبي','أدبي'].includes(w)).map(w=>words[w]||w).join(' ');
- return [label,row.section].filter(Boolean).join(' ');
-}
+function gradeReviewSection(row){return [classLabels.grade(row.grade),classLabels.section(row.section)].filter(Boolean).join(' ');}
 function renderGradeRequest(){
  const request=gradeRequestCurrent,editable=gradeCanEdit();$('grade-request-detail').hidden=false;
  $('grade-request-title').textContent='طلب رقم '+request.number+' · '+request.createdByName+' · '+gradeRequestStatusLabel(request);
@@ -120,7 +113,7 @@ function renderGradeRequest(){
  const table=document.createElement('table');table.className='accounts-table';const header=table.createTHead().insertRow();
  for(const label of ['م','الطالب','الصف والشعبة','المادة','قبل التعديل',request.status==='posted'?'الدرجات المرحّلة':'التعديل المقترح']){const th=document.createElement('th');th.textContent=label;header.append(th);}
  const body=table.createTBody();for(const [index,row] of request.rows.entries()){
-  const tr=body.insertRow();tr.dataset.index=index;const sequence=tr.insertCell();sequence.className='grade-review-sequence';sequence.textContent=index+1;tr.insertCell().textContent=row.name;const section=tr.insertCell();section.textContent=gradeReviewSection(row);section.title=row.grade+' / '+row.section;tr.insertCell().textContent=row.subjectName;
+  const tr=body.insertRow();tr.dataset.index=index;const sequence=tr.insertCell();sequence.className='grade-review-sequence';sequence.textContent=index+1;tr.insertCell().textContent=row.name;const section=tr.insertCell();section.textContent=gradeReviewSection(row);section.title=classLabels.grade(row.grade)+' / '+classLabels.section(row.section);tr.insertCell().textContent=row.subjectName;
   for(const [kind,values] of [['before',row.before],['proposed',row.after]]){
    const cell=tr.insertCell();cell.className='grade-comparison-cell';const fields=document.createElement('div');fields.className='grade-comparison-values';cell.append(fields);
    for(const [i,value] of values.entries()){

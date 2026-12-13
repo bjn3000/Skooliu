@@ -42,6 +42,25 @@
    data=result;renderReport();
   }catch(error){if(request===token)status.textContent=error.message;}
  }
+ // The API orders sections and their subjects. Group by ID, not the display name.
+ function unstartedTable(selected){
+  const groups=new Map();
+  for(const row of selected){
+   if(!groups.has(row.sectionId))groups.set(row.sectionId,[]);
+   groups.get(row.sectionId).push(row);
+  }
+  const rows=Array.from(groups.values(),(subjects,index)=>{
+   const {grade,section}=subjects[0],list=node('div',undefined,'monthly-missing-subjects');
+   for(const r of subjects){
+    const item=node('span',r.subject);
+    item.title='رقم المادة: '+(r.subjectNumber??'—')+' · عدد الطلاب: '+r.total;
+    if(list.childElementCount)list.append(document.createTextNode(' / '));
+    list.append(item);
+   }
+   return [index+1,classLabels.grade(grade)+' '+classLabels.section(section),list,subjects.length];
+  });
+  return table(['م','الصف والشعبة','المواد التي لم تُرصد','عدد المواد'],rows,'monthly-missing-summary monthly-missing-grouped');
+ }
  function renderReport(){
   if(!data||dialog.hidden)return;
   const selected=data.summaries.filter(r=>r.status===view);
@@ -51,13 +70,14 @@
   status.textContent=selected.length+' مادة بحسب الصف والشعبة · '+counts+' شعبة · '+views[view];
   content.replaceChildren(node('h3',data.school+' — '+data.branch),node('p','العام: '+data.year+' · الشهر '+data.month+' · '+(data.scope==='all'?'كشف شامل: جميع الصفوف والشعب وجميع المواد':'جميع مواد نطاق الصفوف المختار')),node('h3',headings[view]));
   content.append(node('p','الصفر درجة مدخلة. المسودة تعني أن الإدخال بدأ، لكن الاكتمال يعتمد على الدرجات الرسمية المعتمدة لجميع الطلاب.','monthly-missing-note'));
-  if(data.skipped.length)content.append(node('p','شُعب مستثناة لأن الشهر غير معتمد في إعداداتها: '+data.skipped.join('، '),'monthly-missing-note'));
+  if(data.skipped.length)content.append(node('p','شُعب مستثناة لأن الشهر غير معتمد في إعداداتها: '+data.skipped.map(classLabels.group).join('، '),'monthly-missing-note'));
   if(!selected.length)content.append(node('p',data.checked?'لا توجد مواد بهذه الحالة في النطاق والشهر المختارين.':'لا توجد مواد طلاب متاحة للرصد في النطاق والشهر المختارين.','monthly-missing-empty'));
+  else if(view==='unstarted')content.append(unstartedTable(selected));
   else{
    const columns=['م','الصف والشعبة','رقم المادة','المادة','عدد الطلاب'];
    if(view==='partial')columns.push('مكتمل ومعتمد','متبقٍ','منهم مسودات','التفاصيل');
    const summary=table(columns,selected.map((r,i)=>{
-    const cells=[i+1,r.grade+' '+r.section,r.subjectNumber??'—',r.subject,r.total];
+    const cells=[i+1,classLabels.grade(r.grade)+' '+classLabels.section(r.section),r.subjectNumber??'—',r.subject,r.total];
     if(view==='partial'){
      const show=node('button',keyOf(r)===detailKey?'إخفاء المتبقين':'عرض المتبقين');show.type='button';show.className='monthly-missing-show-details';show.setAttribute('aria-expanded',String(keyOf(r)===detailKey));show.setAttribute('aria-controls','monthly-missing-student-details');show.onclick=()=>{detailKey=detailKey===keyOf(r)?null:keyOf(r);renderReport();};cells.push(r.complete,r.missing,r.drafts,show);
     }
@@ -68,7 +88,7 @@
   }
   const chosen=selected.find(r=>keyOf(r)===detailKey);
   if(chosen&&view==='partial'){
-   const details=node('section');details.id='monthly-missing-student-details';details.append(node('h3','الطلاب المتبقون — '+chosen.grade+' '+chosen.section+' — '+chosen.subject));
+   const details=node('section');details.id='monthly-missing-student-details';details.append(node('h3','الطلاب المتبقون — '+classLabels.grade(chosen.grade)+' '+classLabels.section(chosen.section)+' — '+chosen.subject));
    const rows=data.rows.filter(r=>keyOf(r)===detailKey);
    details.append(table(['م','رقم الطالب','اسم الطالب','الخانات الناقصة في الرصد الرسمي','حالة الرصد / الطلب'],rows.map((r,i)=>[i+1,r.number,r.name,r.missing.join('، '),r.status+(r.requestNumber?' · طلب '+r.requestNumber:'')]),'monthly-missing-details'));content.append(details);
   }
