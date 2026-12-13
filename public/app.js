@@ -1105,6 +1105,30 @@ function updateRoomLocation(row=null){
 function resetRoomForm(){
  roomEdit=null;$('exam-room-form').reset();updateRoomLocation();
 }
+async function removeExamRoom(row){
+ if(seatBusy||seatChangesPending()||!accessAllowed('exams.write'))return;
+ const message=$('exam-room-message');
+ if(row.studentCount){
+  message.textContent='القاعة '+row.number+' مرتبطة بطلاب. انقلهم أو امسح رقم القاعة من تبويب أرقام الجلوس أولًا.';
+  return;
+ }
+ const label='القاعة '+row.number+' · '+examDepartmentLabel(row.department)+' · '+row.name+' · '+(row.shift==='evening'?'مسائية':'صباحية');
+ if(!confirm('هل تريد حذف '+label+' من قائمة القاعات؟'))return;
+ const shift=$('exam-room-shift').value;
+ seatLock(true);
+ try{
+  const data=await api(directoryPath('exam-room-delete'),{method:'POST',body:{id:row.id,revision:row.revision}});
+  renderExamRooms(data);
+  if(roomEdit?.id===row.id)resetRoomForm();
+  else{
+   $('exam-room-shift').value=shift;
+   updateRoomNumberHint();
+  }
+  invalidateSeatCards();
+  message.textContent='تم حذف '+label;
+ }catch(e){message.textContent=e.message;}
+ finally{seatLock(false);}
+}
 function renderExamRooms(data){
  examRoomSections=data.sections;
  roomNextNumbers={boys:1,girls:1};
@@ -1115,11 +1139,29 @@ function renderExamRooms(data){
  $('exam-room-locations').replaceChildren(...Array.from(names,name=>new Option(name,name)));
  $('exam-room-shift').replaceChildren(new Option('صباحية','morning'));
  if(data.eveningEnabled)$('exam-room-shift').add(new Option('مسائية','evening'));
- const table=document.createElement('table');table.className='accounts-table';const head=table.createTHead().insertRow();for(const title of ['رقم القاعة','رقم القاعة كتابةً','القسم','الفترة','الموقع','الدور','عدد الطلاب','']){const th=document.createElement('th');th.textContent=title;head.append(th);}const body=table.createTBody();for(const row of data.rows){const tr=body.insertRow();tr.insertCell().textContent=row.number;tr.insertCell().textContent=row.numberWords;tr.insertCell().textContent=examDepartmentLabel(row.department);tr.insertCell().textContent=row.shift==='evening'?'مسائية':'صباحية';tr.insertCell().textContent=row.name;tr.insertCell().textContent=row.floor??'—';tr.insertCell().textContent=row.studentCount;const button=document.createElement('button');button.type='button';button.textContent='تعديل';button.onclick=()=>{roomEdit=row;$('exam-room-number').value=row.number;
+ const table=document.createElement('table');table.className='accounts-table';const head=table.createTHead().insertRow();for(const title of ['رقم القاعة','رقم القاعة كتابةً','القسم','الفترة','الموقع','الدور','عدد الطلاب','إجراءات']){const th=document.createElement('th');th.textContent=title;head.append(th);}const body=table.createTBody();for(const row of data.rows){const tr=body.insertRow();tr.insertCell().textContent=row.number;tr.insertCell().textContent=row.numberWords;tr.insertCell().textContent=examDepartmentLabel(row.department);tr.insertCell().textContent=row.shift==='evening'?'مسائية':'صباحية';tr.insertCell().textContent=row.name;tr.insertCell().textContent=row.floor??'—';tr.insertCell().textContent=row.studentCount;const button=document.createElement('button');button.type='button';button.textContent='تعديل';button.onclick=()=>{roomEdit=row;$('exam-room-number').value=row.number;
  $('exam-room-name').value=row.name;
  $('exam-room-floor').value=row.floor??'';
  updateRoomLocation(row);
- $('exam-room-name').focus();};tr.insertCell().append(button);}$('exam-room-table').replaceChildren(table);}
+ $('exam-room-name').focus();};
+ const actions=tr.insertCell();
+ actions.append(button);
+ if(accessAllowed('exams.write')){
+  const remove=document.createElement('button');
+  remove.type='button';remove.className='exam-room-delete';
+  remove.title='حذف القاعة '+row.number+' · '+examDepartmentLabel(row.department)+' · '+row.name;
+  remove.setAttribute('aria-label',remove.title);
+  if(globalThis.lucide?.icons?.Trash2){
+   const icon=lucide.createElement(lucide.icons.Trash2);
+   icon.setAttribute('width','15');icon.setAttribute('height','15');icon.setAttribute('aria-hidden','true');
+   remove.append(icon);
+  }else remove.textContent='حذف';
+  remove.onclick=()=>removeExamRoom(row);
+  actions.append(remove);
+ }
+ }
+ $('exam-room-table').replaceChildren(table);
+}
 async function loadExamRooms(){if(seatBusy)return;seatLock(true);try{
  const data=await api(directoryPath('exam-rooms'));
  lastRoomDepartment=data.rows.some(r=>r.department==='boys')?'boys':data.rows.some(r=>r.department==='girls')?'girls':'';

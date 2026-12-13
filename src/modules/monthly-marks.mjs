@@ -173,6 +173,24 @@ export function examRooms(db,uid,sid){const {c}=scope(db,uid,sid);const codes=[.
   eveningEnabled:studyShiftSettings(db,sid).eveningEnabled
  };
 }
+export function deleteExamRoom(db,uid,sid,input){
+ return transaction(db,()=>{
+  const {a,c}=scope(db,uid,sid);
+  checkProfilePermission(db,a,'exams.write');
+  const room=examRooms(db,uid,sid).rows.find(r=>r.id===input?.id);
+  if(!room)fail('القاعة غير متاحة في الفرع والعام الحاليين.');
+  if(room.revision!==input.revision)fail('تغيّرت بيانات القاعة. أعد فتح تبويب القاعات قبل الحذف.');
+  // The visible count only includes active students. Protect every assignment.
+  if(db.prepare('SELECT 1 FROM exam_seats WHERE room_id=? LIMIT 1').get(room.id)){
+   fail('لا يمكن حذف القاعة لارتباطها بطلاب. انقلهم أو امسح رقم القاعة من تبويب أرقام الجلوس أولًا.');
+  }
+  const removed=db.prepare('DELETE FROM exam_rooms WHERE id=? AND school_id=? AND branch_id=? AND period_id=? AND revision=?').run(room.id,sid,c.branchId,c.periodId,room.revision);
+  if(removed.changes!==1)fail('تعذّر حذف القاعة. أعد فتح تبويب القاعات.');
+  db.prepare('INSERT INTO audit_events VALUES(?,?,?,?,?,?,?,?)').run(randomUUID(),sid,c.branchId,a.id,'exam.room.deleted',room.id,JSON.stringify({before:room}),new Date().toISOString());
+  return examRooms(db,uid,sid);
+ });
+}
+
 export function saveExamRoom(db,uid,sid,input){
  return transaction(db,()=>{
   const {a,c}=scope(db,uid,sid),data=examRooms(db,uid,sid);

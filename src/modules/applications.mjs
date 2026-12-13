@@ -41,7 +41,7 @@ export function saveSchoolApplication(db,uid,sid,key,input){return transaction(d
  });}
 export function applicationForRoute(resource){
  if(/^(bus-fees|enrollment-transport)(\/|$)/.test(resource))return 'transport';
- if(/^(exam-room-report|exam-secrets|exam-seats|exam-rooms|exam-seat-clear|exam-seat-room|exam-seat-cards|exam-seat-preview)(\/|$)/.test(resource))return 'exams';
+ if(/^(exam-room-report|exam-secrets|exam-seats|exam-rooms|exam-room-delete|exam-seat-clear|exam-seat-room|exam-seat-cards|exam-seat-preview)(\/|$)/.test(resource))return 'exams';
  if(/^(teacher-workspace|teacher-assignments|grade-requests|academic-portal|certificate-archive|certificate-teachers|certificate-preview|certificate-design|academic-roster-report|class-term-exams|student-term-exams|student-monthly-marks|academic-rating-settings|coursework-settings|monthly-fill|monthly-copy|student-grade-summary|monthly-marks)(\/|$)/.test(resource))return 'academics';
  if(/^(accounts|account-next-code|opening|opening-import|payments|daily|financial-report|cash-monitor|currency|exchange-rates|guardian-account|receipts|treasury)(\/|$)/.test(resource))return 'finance';
  return null;

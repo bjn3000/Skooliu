@@ -1,5 +1,5 @@
 import {restoreUniqueFormConstraint} from './legacy-enrollment-fixture.mjs';
-import test from 'node:test';import assert from 'node:assert/strict';import {fixture} from './monthly-marks.test.mjs';import {workspaceScope} from '../src/core/workspace-scope.mjs';import {examSeatPreview,examSeatCards,saveExamSeats,examRooms,saveExamRoom,assignExamRoom,clearExamAssignments} from '../src/modules/monthly-marks.mjs';import {saveStudent,saveEnrollment,saveAcademicSection,saveSectionCatalog,sectionCatalog} from '../src/modules/students.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {fixture} from './monthly-marks.test.mjs';import {workspaceScope} from '../src/core/workspace-scope.mjs';import {examSeatPreview,examSeatCards,saveExamSeats,examRooms,saveExamRoom,deleteExamRoom,assignExamRoom,clearExamAssignments} from '../src/modules/monthly-marks.mjs';import {saveStudent,saveEnrollment,saveAcademicSection,saveSectionCatalog,sectionCatalog} from '../src/modules/students.mjs';
 test('seat preview orders grade, section and Arabic name and excludes inactive students',()=>{const f=fixture();try{let serial=10;const add=(grade,section,name,active=true)=>{const sid=f.db.prepare("SELECT id FROM academic_sections WHERE grade_code=? AND section_name=?").get(grade,section)?.id||saveAcademicSection(f.db,f.owner,f.sid,{branchId:f.bid,periodId:f.p.id,gradeName:grade==='0'?'تمهيدي':'صف '+grade,gradeCode:grade,sectionName:section});const student=saveStudent(f.db,f.owner,f.sid,{name,branchId:f.bid});saveEnrollment(f.db,f.owner,f.sid,{studentId:student,periodId:f.p.id,fileNumber:String(serial),formNumber:String(serial++),sectionId:sid});if(!active)f.db.prepare('UPDATE students SET active=0 WHERE id=?').run(student);};add('4','ب','أحمد');add('4','أ','صالح');add('4','أ','أحمد');add('0','أ','تمهيدي');add('4','أ','متوقف',false);add('11S','أ','زياد علمي');add('11L','أ','أحمد أدبي');add('12S','أ','صالح علمي');add('12L','أ','علي أدبي');workspaceScope.run(f.context,()=>{let result=examSeatPreview(f.db,f.uid,f.sid,{gradeFrom:'4',gradeTo:'4',startNumber:'101'});assert.deepEqual(result.rows.map(r=>r.name),['أحمد','صالح','أحمد']);assert.deepEqual(result.rows.map(r=>r.seatNumber),[101,102,103]);result=examSeatPreview(f.db,f.uid,f.sid,{gradeFrom:'0',gradeTo:'12L'});assert.equal(result.rows[0].gradeCode,'0');assert.equal(result.rows.every(r=>r.seatNumber===null),true);const tracks=examSeatPreview(f.db,f.uid,f.sid,{gradeFrom:'11S',gradeTo:'12L',startNumber:501});assert.deepEqual(tracks.rows.map(r=>r.gradeCode),['11S','11L','12S','12L']);assert.deepEqual(tracks.rows.map(r=>r.seatNumber),[501,502,503,504]);assert.equal(examSeatPreview(f.db,f.uid,f.sid,{gradeFrom:'11L',gradeTo:'11L'}).total,1);assert.throws(()=>examSeatPreview(f.db,f.uid,f.sid,{gradeFrom:'4',gradeTo:'1',startNumber:101}));assert.throws(()=>examSeatPreview(f.db,f.uid,f.sid,{gradeFrom:'4',gradeTo:'12L',startNumber:'1.5'}));});assert.throws(()=>examSeatPreview(f.db,f.uid,f.sid,{gradeFrom:'0',gradeTo:'12L'}));}finally{f.db.close();}});
 
 test('seat numbers and rooms persist; conflicts, collisions and scope are checked',()=>{const f=fixture();try{configureRoomSections(f);workspaceScope.run(f.context,()=>{const query={gradeFrom:'2',gradeTo:'2'};let before=examSeatPreview(f.db,f.uid,f.sid,query);let saved=saveExamSeats(f.db,f.uid,f.sid,{...query,startNumber:1001,token:before.token});assert.equal(saved.rows[0].seatNumber,1001);assert.equal(saved.rows[0].revision,1);assert.throws(()=>saveExamSeats(f.db,f.uid,f.sid,{...query,startNumber:1002,token:before.token}));const rooms=saveExamRoom(f.db,f.uid,f.sid,{number:6,department:'boys',sectionId:f.section});assert.throws(()=>saveExamRoom(f.db,f.uid,f.sid,{number:6,department:'boys',sectionId:f.section}));assert.throws(()=>assignExamRoom(f.db,f.uid,f.sid,{enrollmentId:f.eid,revision:1,roomId:'foreign'}));assignExamRoom(f.db,f.uid,f.sid,{enrollmentId:f.eid,revision:1,roomId:rooms.rows[0].id});saved=examSeatPreview(f.db,f.uid,f.sid,query);assert.equal(saved.rows[0].roomId,rooms.rows[0].id);assert.throws(()=>assignExamRoom(f.db,f.uid,f.sid,{enrollmentId:f.eid,revision:1,roomId:null}));saved=saveExamSeats(f.db,f.uid,f.sid,{...query,startNumber:2001,token:saved.token});assert.equal(saved.rows[0].roomId,rooms.rows[0].id);assert.equal(saved.rows[0].seatNumber,2001);const other=saveAcademicSection(f.db,f.owner,f.sid,{branchId:f.bid,periodId:f.p.id,gradeName:'الرابع',gradeCode:'4',sectionName:'أ'});const st=saveStudent(f.db,f.owner,f.sid,{name:'آخر',branchId:f.bid});saveEnrollment(f.db,f.owner,f.sid,{studentId:st,periodId:f.p.id,fileNumber:'20',formNumber:'20',sectionId:other});const q={gradeFrom:'4',gradeTo:'4'};before=examSeatPreview(f.db,f.uid,f.sid,q);assert.throws(()=>saveExamSeats(f.db,f.uid,f.sid,{...q,startNumber:2001,token:before.token}));assert.equal(examSeatPreview(f.db,f.uid,f.sid,query).rows[0].seatNumber,2001);});workspaceScope.run({...f.context,branchId:'other'},()=>{assert.equal(examRooms(f.db,f.uid,f.sid).rows.length,0);assert.throws(()=>assignExamRoom(f.db,f.uid,f.sid,{enrollmentId:f.eid,revision:1,roomId:null}));});}finally{f.db.close();}});
@@ -45,6 +45,34 @@ test('clearing selected seats or rooms preserves the other assignment, isolates 
    assert.equal(examRooms(...args).rows[0].id,room.id);
    assert.equal(clear('room',[preview().rows[0]]).rows[0].roomId,null);
    assert.equal(f.db.prepare("SELECT count(*) AS n FROM audit_events WHERE action IN ('exam.seat.cleared','exam.room.cleared')").get().n,4);
+  });
+ }finally{f.db.close();}
+});
+
+test('room deletion requires a current empty room and preserves linked seats',()=>{
+ const f=fixture();
+ try{
+  const girls=configureRoomSections(f);
+  workspaceScope.run(f.context,()=>{
+   const args=[f.db,f.uid,f.sid],q={gradeFrom:'2',gradeTo:'2'};
+   const room=saveExamRoom(...args,{number:15,sectionId:f.section}).rows[0];
+   const empty=saveExamRoom(...args,{number:15,sectionId:girls}).rows.find(r=>r.id!==room.id);
+   assert.ok(empty);
+   assert.throws(()=>deleteExamRoom(...args,{...empty,id:'foreign'}),/غير متاحة/);
+   assert.throws(()=>deleteExamRoom(...args,{...empty,revision:empty.revision+1}),/تغيّرت/);
+   const preview=()=>examSeatPreview(...args,q);
+   const row=saveExamSeats(...args,{...q,startNumber:101,token:preview().token}).rows[0];
+   assignExamRoom(...args,{enrollmentId:row.enrollmentId,revision:row.revision,roomId:room.id});
+   assert.throws(()=>deleteExamRoom(...args,room),/ارتباطها/);
+   const seat=preview().rows[0];
+   assert.deepEqual(deleteExamRoom(...args,empty).rows.map(r=>r.id),[room.id]);
+   assert.throws(()=>deleteExamRoom(...args,empty),/غير متاحة/);
+   assert.deepEqual(preview().rows[0],seat);
+   assert.equal(f.db.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action='exam.room.deleted'").get().n,1);
+   const cleared=clearExamAssignments(...args,{...q,target:'seat',rows:[seat]}).rows[0];
+   assert.throws(()=>deleteExamRoom(...args,room),/ارتباطها/);
+   clearExamAssignments(...args,{...q,target:'room',rows:[cleared]});
+   assert.equal(deleteExamRoom(...args,room).rows.length,0);
   });
  }finally{f.db.close();}
 });

@@ -537,12 +537,16 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
 #exam-room-form #exam-room-name{width:min(164px,80vw)}
 #exam-room-form #exam-room-floor{width:59px}
 #exam-room-form #exam-room-shift{width:82px}
-#exam-room-table{max-width:623px;overflow-x:auto}
-#exam-room-table .accounts-table{width:100%;min-width:595px;table-layout:fixed}
+#exam-room-table{max-width:659px;overflow-x:auto}
+#exam-room-table .accounts-table{width:100%;min-width:631px;table-layout:fixed}
 #exam-room-table th:first-child{width:68px}
 #exam-room-table th:nth-child(2){width:108px}
 #exam-room-table th:nth-child(3),#exam-room-table th:nth-child(4){width:60px}
 #exam-room-table th:nth-child(6){width:47px}
 #exam-room-table th:nth-child(7){width:83px;white-space:nowrap}
-#exam-room-table th:last-child{width:60px}
+#exam-room-table th:last-child{width:96px}
+#exam-room-table td:last-child{white-space:nowrap}
+#exam-room-table button.exam-room-delete{display:inline-flex;align-items:center;justify-content:center;min-width:27px;height:26px;vertical-align:middle;margin-inline-start:4px;padding:2px 4px;color:#ab302d;background:#fff5f4;border:1px solid #efc4c0;border-radius:5px}
+#exam-room-table button.exam-room-delete:hover{background:#ffe4df;border-color:#cf7671}
+#exam-room-table button.exam-room-delete:focus-visible{outline:2px solid #a82c29;outline-offset:1px}
 #exam-room-table td:is(:nth-child(2),:nth-child(5)){white-space:normal;overflow-wrap:anywhere}

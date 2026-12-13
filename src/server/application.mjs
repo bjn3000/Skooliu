@@ -21,7 +21,7 @@ import {schoolApplications,saveSchoolApplication,schoolDashboard,requireApplicat
 import {gradeRequestUpdates,markGradeRequestUpdatesRead} from '../modules/grade-request-notifications.mjs';
 import {pendingGradeRequests,gradeRequests,saveGradeRequest,transitionGradeRequest,legacyGradeDraft} from '../modules/grade-requests.mjs';
 import {resolveTenantHost,tenantSettings,saveTenantSettings,checkTenantActor} from '../modules/tenants.mjs';
-import {examRoomReport,examSeatPreview,examSeatCards,saveExamSeats,examRooms,saveExamRoom,assignExamRoom,clearExamAssignments} from '../modules/monthly-marks.mjs';
+import {examRoomReport,examSeatPreview,examSeatCards,saveExamSeats,examRooms,saveExamRoom,deleteExamRoom,assignExamRoom,clearExamAssignments} from '../modules/monthly-marks.mjs';
 import {academicRatingSettings,saveAcademicRatingSettings} from '../modules/monthly-marks.mjs';
 import {compareMonthlyMarks,previewMonthlyFill,commitMonthlyFill,draftMonthlyFill} from '../modules/monthly-fill.mjs';
 import {certificateTeachers,saveCertificateTeachers,certificatePreview,academicRosterReport,classTermExams,saveClassTermExams,studentTermExams,saveStudentTermExams,studentGradeSummary,courseworkSettings,saveCourseworkSettings,studentMonthlyRoster,saveStudentMonthlyMarks,academicPortal,monthlyOptions,monthlyRoster,monthlyRangeRoster,monthlyMissingReport,saveMonthlyMarks} from '../modules/monthly-marks.mjs';
@@ -166,8 +166,8 @@ export function createApplication({db,origin,setupToken,onSetup=()=>{},baseDomai
   if(secretsPath&&req.method==='POST'){const [,sid,kind]=secretsPath,input=await body(req);send(200,(kind==='save'?saveExamSecrets:kind==='report'?examSecretReport:examSecretPreview)(db,session.actor.id,sid,input));return;}
   const studyPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/study-shifts$/);if(studyPath){if(req.method==='GET'){send(200,studyShifts(db,session.actor.id,studyPath[1]));return;}if(req.method==='POST'){send(200,saveStudyShifts(db,session.actor.id,studyPath[1],await body(req)));return;}}
   const roomReportPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/exam-room-report$/);if(roomReportPath&&req.method==='POST'){send(200,examRoomReport(db,session.actor.id,roomReportPath[1],await body(req)));return;}
-  const examWritePath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/(exam-seats|exam-rooms|exam-seat-room|exam-seat-clear)$/);
-  if(examWritePath){if(req.method==='GET'&&examWritePath[2]==='exam-rooms'){send(200,examRooms(db,session.actor.id,examWritePath[1]));return;}if(req.method==='POST'){const fn=examWritePath[2]==='exam-seats'?saveExamSeats:examWritePath[2]==='exam-rooms'?saveExamRoom:examWritePath[2]==='exam-seat-clear'?clearExamAssignments:assignExamRoom;send(200,fn(db,session.actor.id,examWritePath[1],await body(req)));return;}}
+  const examWritePath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/(exam-seats|exam-rooms|exam-room-delete|exam-seat-room|exam-seat-clear)$/);
+  if(examWritePath){if(req.method==='GET'&&examWritePath[2]==='exam-rooms'){send(200,examRooms(db,session.actor.id,examWritePath[1]));return;}if(req.method==='POST'){const fn=examWritePath[2]==='exam-seats'?saveExamSeats:examWritePath[2]==='exam-rooms'?saveExamRoom:examWritePath[2]==='exam-room-delete'?deleteExamRoom:examWritePath[2]==='exam-seat-clear'?clearExamAssignments:assignExamRoom;send(200,fn(db,session.actor.id,examWritePath[1],await body(req)));return;}}
   const seatCardsPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/exam-seat-cards$/);
   if(seatCardsPath&&req.method==='POST'){send(200,examSeatCards(db,session.actor.id,seatCardsPath[1],await body(req)));return;}
   const seatPreviewPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/exam-seat-preview$/);
