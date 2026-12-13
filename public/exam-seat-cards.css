@@ -54,3 +54,24 @@ html,body{margin:0;padding:0;background:#eee;color:#111;font-family:'Cairo',Taho
 .label-numbers strong{font:800 23pt/1.12 Arial,sans-serif;color:#092e4e}
 .label-numbers>div{color:#111;font-size:9pt}
 .label-numbers bdi{font-family:Arial,sans-serif}
+
+/* Large desk labels. Two columns and four rows, with separate cut marks. */
+.large-label-sheet{grid-template-rows:repeat(4,66.5mm)}
+.large-label{
+ height:66.5mm;padding:3mm 4mm 2.5mm;gap:0;border-color:#acb4be;
+ grid-template-columns:minmax(0,1fr);grid-template-rows:14mm 14mm minmax(0,1fr) 9mm;
+ font:700 13pt/1 "Times New Roman","IBM Plex Sans Arabic",serif;color:#006cba;
+ print-color-adjust:exact;-webkit-print-color-adjust:exact
+}
+.large-school,.large-number,.large-student,.large-fields :is(b,strong){
+ display:flex;justify-content:center;align-items:center;min-width:0
+}
+.large-school{padding-bottom:3.1mm;color:#ed1016;font:800 30pt/1 "Al-Mateen","Cairo",sans-serif;border-bottom:.55mm solid #101010}
+.large-fields{display:grid;grid-template-columns:30% 40% 30%}
+.large-fields>div{display:grid;min-width:0;grid-template-rows:5.8mm 8.2mm}
+.large-fields b{font-size:12pt;color:#101010;border-bottom:.55mm solid currentColor}
+.large-fields strong{font-size:17pt}
+.large-fields bdi[data-fit]{display:inline-flex;align-items:center;gap:.7mm;font-size:16.5pt;font-family:Arial,"IBM Plex Sans Arabic",sans-serif}
+.large-number{padding-top:2mm;color:#ef1014;font-size:76pt;font-variant-numeric:tabular-nums}
+.large-number bdi{letter-spacing:4mm;padding-left:4mm}
+.large-student{border-top:.55mm solid #101010;font-size:15.5pt}

@@ -43,3 +43,20 @@ test('Door lists separate rooms, sort by seat and exclude private control fields
  assert.doesNotMatch(html,/77001|88001|subject-test|الرقم السري|<تجريبي>/);
  assert.equal(room.rows[0].seatNumber,131);
 });
+
+test('Large labels use saved numbers and gender, eight per page',()=>{
+ const {buildExamSeatCards}=renderer('exam-seat-cards');
+ const cards=[{...rows[0],gender:'male',seatNumber:1027,roomNumber:20},
+  {...rows[1],gender:'female',department:'girls'},...rows.slice(2,9)];
+ const html=buildExamSeatCards({school:{name:'مدرسة <تجريبية>'},cards},'label-large');
+ const sheets=html.split('<section class="seat-card-sheet large-label-sheet">').slice(1);
+ assert.deepEqual(sheets.map(s=>s.match(/class="seat-card large-label"/g).length),[8,1]);
+ assert.match(sheets[0],/>١٠٢٧<\/bdi>/);
+ assert.match(sheets[0],/\[٢٠\]<\/span> - <span>١/);
+ assert.match(sheets[0],/\[٧\]<\/span> - <span>٢/);
+ assert.match(sheets[0],/>ذكر</);
+ assert.match(sheets[0],/>أنثى</);
+ assert.match(sheets[1],/>—</);
+ assert.match(html,/&lt;تجريبية&gt;/);
+ assert.doesNotMatch(html,/77001|88001|<تجريبي>|<تجريبية>/);
+});

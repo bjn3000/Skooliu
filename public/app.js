@@ -1245,7 +1245,7 @@ $('seat-card-term').onchange=()=>{
  invalidateSeatCards();$('seat-message').textContent='';
 };
 function updateSeatFormat(){
- const label=$('seat-format').value==='label';
+ const label=$('seat-format').value!=='card';
  invalidateSeatCards();
  $('seat-card-show').textContent=label?'معاينة اللواصق':'معاينة البطاقات';
  $('seat-card-print').textContent=label?'طباعة اللواصق':'طباعة البطاقات';
@@ -1257,7 +1257,7 @@ async function showSeatCards(printNow=false){
  if(seatBusy||seatChangesPending()||!accessAllowed('exams.print'))return;
  const rows=selectedSeatRows();
  if(!rows.length)return;
- const message=$('seat-message'),format=$('seat-format').value,labels=format==='label';
+ const message=$('seat-message'),format=$('seat-format').value,labels=format!=='card';
  const enrollmentIds=rows.map(row=>row.enrollmentId);
  message.textContent='جارٍ تجهيز '+rows.length+(labels?' لاصق…':' بطاقة…');
  message.scrollIntoView({block:'nearest'});
@@ -1271,7 +1271,7 @@ async function showSeatCards(printNow=false){
   }
   const data=await api(directoryPath('exam-seat-cards'),{method:'POST',body:{
    gradeFrom:$('seat-from').value,gradeTo:$('seat-to').value,department:$('seat-department').value,
-   shift:$('seat-shift')?.value||'',term:Number($('seat-card-term').value),enrollmentIds
+   shift:$('seat-shift')?.value||'',term:Number($('seat-card-term').value),enrollmentIds,format
   }});
   if(typeof globalThis.buildExamSeatCards!=='function')throw Error('حدّث الصفحة لتحميل قالب بطاقات الجلوس');
   if(data.cards?.length!==rows.length)throw Error('عدد الطلاب لا يطابق التحديد. أعد عرض الكشف.');
@@ -1288,7 +1288,7 @@ async function showSeatCards(printNow=false){
   await Promise.all([...doc.images].map(img=>img.decode().catch(()=>{})));
   globalThis.fitExamSeatCards?.(doc);
   seatCardReady=true;
-  message.textContent=labels?'عدد اللواصق: '+data.cards.length+' · 16 لاصقًا لكل ورقة A4. اطبع بالحجم الفعلي 100٪.':'عدد البطاقات: '+data.cards.length+' · عشر بطاقات في كل صفحة A4 مع فراغات القص';
+  message.textContent=labels?'عدد اللواصق: '+data.cards.length+(format==='label-large'?' · النموذج الثاني · ٨ لواصق':' · النموذج الأول · ١٦ لاصقًا')+' لكل ورقة A4. اطبع بالحجم الفعلي 100٪.':'عدد البطاقات: '+data.cards.length+' · عشر بطاقات في كل صفحة A4 مع فراغات القص';
   if(!printNow)$('seat-card-show').closest('.seat-card-actions').scrollIntoView({block:'start'});
   if(printNow){frame.contentWindow.focus();frame.contentWindow.print();}
  }catch(e){

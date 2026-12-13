@@ -571,7 +571,7 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
 #exam-room-table td:is(:nth-child(2),:nth-child(5)){white-space:normal;overflow-wrap:anywhere}
 
 #exam-control-panel #seat-panel .seat-card-actions{align-items:flex-end}
-#exam-control-panel #seat-panel #seat-format{width:156px}
+#exam-control-panel #seat-panel #seat-format{width:184px;max-width:100%}
 #seat-panel #seat-selection-count{align-self:flex-end}
 
 #exam-control-panel :is(#room-door-tab,#room-report-tab,label[for="seat-format"])[hidden]{display:none!important}

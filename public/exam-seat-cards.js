@@ -53,11 +53,26 @@
    </div>
   </article>`;
  }
+ const arabicDigits=value=>String(value??'').replace(/[0-9]/g,n=>'٠١٢٣٤٥٦٧٨٩'[n]);
+ function renderLargeLabel(data,card){
+  const code=card.department==='boys'?'١':card.department==='girls'?'٢':'';
+  const gender=card.gender==='male'?'ذكر':card.gender==='female'?'أنثى':'—';
+  return `<article class="seat-card large-label">
+   <div class="large-school"><span data-fit>${esc(data.school.name)}</span></div>
+   <div class="large-fields">
+    <div><b>رقم القاعة</b><strong><bdi data-fit dir="ltr"><span>[${esc(arabicDigits(card.roomNumber))}]</span> - <span>${code}</span></bdi></strong></div>
+    <div><b>الصـــف</b><strong><span data-fit>${esc(card.gradeName)}</span></strong></div>
+    <div><b>الجـنـس</b><strong><span data-fit>${gender}</span></strong></div>
+   </div>
+   <div class="large-number"><bdi data-fit dir="ltr">${esc(arabicDigits(card.seatNumber))}</bdi></div>
+   <div class="large-student"><span data-fit>${esc(card.name)}</span></div>
+  </article>`;
+ }
  globalThis.buildExamSeatCards=function(data,format='card'){
-  const cards=data.cards||[],sheets=[],label=format==='label';
-  const perPage=label?16:10,render=label?renderLabel:renderCard;
+  const cards=data.cards||[],sheets=[],large=format==='label-large',label=large||format==='label';
+  const perPage=large?8:label?16:10,render=large?renderLargeLabel:label?renderLabel:renderCard;
   for(let offset=0;offset<cards.length;offset+=perPage){
-   sheets.push('<section class="seat-card-sheet'+(label?' label-sheet':'')+'">'+cards.slice(offset,offset+perPage).map(card=>render(data,card)).join('')+'</section>');
+   sheets.push('<section class="seat-card-sheet'+(large?' large-label-sheet':label?' label-sheet':'')+'">'+cards.slice(offset,offset+perPage).map(card=>render(data,card)).join('')+'</section>');
   }
   const title=label?'لاصق أرقام الجلوس':'بطاقات أرقام الجلوس';
   return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>'+title+'</title><link rel="stylesheet" href="/design/fonts.css"><link rel="stylesheet" href="'+esc(data.stylesheet||'/exam-seat-cards.css')+'"></head><body>'+sheets.join('')+'</body></html>';
