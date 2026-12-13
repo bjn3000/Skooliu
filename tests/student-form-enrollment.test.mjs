@@ -12,3 +12,24 @@ test('student form enrollment is atomic, scoped, conflict checked and preserves 
  const id=saveStudentForm(f.db,f.uid,f.sid,{name:'طالب جديد',branchId:f.bid,annualEnrollment:{periodId:f.p.id,sectionId:b,classification:'new',fileNumber:'0042',formNumber:'0043'}});const e=f.db.prepare('SELECT * FROM student_enrollments WHERE student_id=?').get(id);assert.equal(e.section_id,b);assert.equal(e.file_number,'0042');
  const n=f.db.prepare('SELECT COUNT(*) n FROM students').get().n;assert.throws(()=>saveStudentForm(f.db,f.uid,f.sid,{name:'مكرر',branchId:f.bid,annualEnrollment:{periodId:f.p.id,sectionId:b,classification:'new',fileNumber:'0042',formNumber:'9'}}));assert.equal(f.db.prepare('SELECT COUNT(*) n FROM students').get().n,n);
  });}finally{f.db.close();}});
+
+test('new students keep both manual enrollment identifiers and get sequential school numbers',()=>{
+ const f=fixture();
+ try{workspaceScope.run(f.context,()=>{
+  const next=f.db.prepare('SELECT MAX(number)+1 AS n FROM students WHERE school_id=?').get(f.sid).n;
+  const create=(name,fileNumber,formNumber)=>saveStudentForm(f.db,f.uid,f.sid,{
+   name,branchId:f.bid,number:999999,annualEnrollment:{periodId:f.p.id,sectionId:f.section,classification:'new',fileNumber,formNumber}
+  });
+  const read=id=>f.db.prepare('SELECT s.number,e.file_number,e.form_number FROM students s JOIN student_enrollments e ON e.student_id=s.id WHERE s.id=?').get(id);
+  const first=read(create('تجربة أولى','00701','00123'));
+  assert.equal(first.number,next);
+  assert.equal(first.file_number,'00701');
+  assert.equal(first.form_number,'00123');
+  assert.throws(()=>create('ملف مكرر','00701','00456'),/رقم الملف مستخدم/);
+  assert.throws(()=>create('استمارة ناقصة','00702',''),/رقم الاستمارة/);
+  const second=read(create('تجربة ثانية','00702','00456'));
+  assert.equal(second.number,next+1);
+  assert.equal(second.file_number,'00702');
+  assert.equal(second.form_number,'00456');
+ });}finally{f.db.close();}
+});
