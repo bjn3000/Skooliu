@@ -829,7 +829,7 @@ $('buses-table').addEventListener('focusin',event=>showBusOwnerMatches(event.tar
 $('buses-table').addEventListener('keydown',event=>{if(event.key==='Escape')$('bus-owner-matches').hidden=true;});
 
 let seatBusy=false,seatData=null,roomEdit=null,examRoomSections=[],seatCardReady=false;
-function seatLock(value){seatBusy=value;for(const control of $('exam-control-panel').querySelectorAll('input,select,button'))control.disabled=value;$('seat-card-print').disabled=value||!seatCardReady;updateSeatClearControls();}
+function seatLock(value){seatBusy=value;for(const control of $('exam-control-panel').querySelectorAll('input,select,button'))control.disabled=value;$('seat-card-print').disabled=value||!seatCardReady;updateSeatSelection();}
 $('seat-start').addEventListener('input',()=>{$('seat-message').textContent='رقم البداية الجديد لن يطبق إلا عند الضغط على توزيع وحفظ الأرقام.';});
 $('exam-control-open').onclick=async()=>{if(seatChangesPending())return;$('academic-portal').hidden=true;$('academic-reports-panel').hidden=true;$('exam-control-panel').hidden=false;$('seat-from').value='0';$('seat-to').value='12L';$('seat-start').value='101';seatData=null;$('seat-department').value='';showExamTab('seat');await loadSeatPreview(false);};
 $('exam-control-close').onclick=()=>{if(seatChangesPending())return;$('exam-control-panel').hidden=true;$('academic-portal').hidden=false;};
@@ -857,12 +857,12 @@ seatRetry.onclick=()=>{
  for(const {row,tr,room} of [...seatErrors.values()])assignSeatRoom(row,tr,room,false);
 };
 function updateSeatStatus(){
- updateSeatClearControls();
+ updateSeatSelection();
  const busy=seatWrites.size>0,errors=seatErrors.size;
  seatStatus.textContent=[busy?'جارٍ الحفظ · '+seatWrites.size:'',errors?'لم يُحفظ · '+errors:''].filter(Boolean).join('  |  ')||'تم الحفظ';
  seatStatus.classList.toggle('error',!!errors);
  seatRetry.hidden=!errors;
- for(const id of ['seat-tab','room-tab','room-report-tab','seat-from','seat-to','seat-shift','seat-department','seat-preview','seat-card-show','exam-control-close']){
+ for(const id of ['seat-tab','room-tab','room-report-tab','seat-from','seat-to','seat-shift','seat-department','exam-control-close']){
   const control=$(id);
   if(!control)continue;
   if((busy||errors)&&!control.disabled){control.disabled=true;control.dataset.seatLocked='';}
@@ -948,36 +948,42 @@ async function currentSeatToken(scope){
  return fresh.token;
 }
 
-function seatClearSelection(){
- const rows=seatData?.rows||[];
- return [...$('seat-table').querySelectorAll('[data-clear-seat]:checked')].map(box=>rows[Number(box.dataset.clearSeat)]);
+function selectedSeatRows(){
+ const ids=new Set([...$('seat-table').querySelectorAll('[data-seat-select]:checked')].map(box=>box.dataset.seatSelect));
+ return (seatData?.rows||[]).filter(row=>ids.has(row.enrollmentId));
 }
-function updateSeatClearControls(){
- const selected=seatClearSelection(),count=selected.length;
- const blocked=seatBusy||seatWrites.size>0||seatErrors.size>0||!accessAllowed('exams.write');
- const all=$('seat-clear-all');
- all.checked=count>0&&count===seatData.rows.length;
- all.indeterminate=count>0&&!all.checked;
- all.disabled=blocked||!seatData?.rows.length;
- $('seat-clear-count').textContent=count?'المحدد للمسح: '+count:'';
- $('seat-clear-number').disabled=blocked||!selected.some(row=>row.seatNumber!=null);
- $('seat-clear-room').disabled=blocked||!selected.some(row=>row.roomId!=null);
+function updateSeatSelection(){
+ const selected=selectedSeatRows(),count=selected.length,total=seatData?.rows.length||0;
+ const waiting=seatBusy||seatWrites.size>0||seatErrors.size>0;
+ const write=accessAllowed('exams.write'),print=accessAllowed('exams.print');
+ const all=$('seat-select-all');
+ if(all){
+  all.checked=count>0&&count===total;
+  all.indeterminate=count>0&&!all.checked;
+  all.disabled=seatBusy||!total;
+ }
+ $('seat-selection-count').textContent='المحدد: '+count+' من '+total;
+ $('seat-preview').disabled=waiting||!write||!count;
+ $('seat-card-show').disabled=waiting||!print||!count;
+ $('seat-card-print').disabled=waiting||!print||!count||!seatCardReady;
+ $('seat-clear-number').disabled=waiting||!write||!selected.some(row=>row.seatNumber!=null);
+ $('seat-clear-room').disabled=waiting||!write||!selected.some(row=>row.roomId!=null);
 }
-$('seat-clear-all').onchange=()=>{
- for(const box of $('seat-table').querySelectorAll('[data-clear-seat]'))box.checked=$('seat-clear-all').checked;
- updateSeatClearControls();
-};
+function changeSeatSelection(){
+ invalidateSeatCards();
+ updateSeatSelection();
+}
 $('seat-clear-number').onclick=()=>clearSelectedSeats('seat');
 $('seat-clear-room').onclick=()=>clearSelectedSeats('room');
 async function clearSelectedSeats(target){
  if(seatBusy||seatChangesPending()||!accessAllowed('exams.write'))return;
  const number=target==='seat';
- const selected=seatClearSelection().filter(row=>number?row.seatNumber!=null:row.roomId!=null);
+ const selected=selectedSeatRows().filter(row=>number?row.seatNumber!=null:row.roomId!=null);
  if(!selected.length)return;
  const label=number?'رقم الجلوس':'رقم القاعة';
  const details=number?'سيبقى توزيع القاعات كما هو.':'ستبقى أرقام الجلوس وتعريفات القاعات كما هي.';
  if(!confirm('مسح '+label+' من '+selected.length+' طالبًا ضمن التحديد؟\n'+details))return;
- const unchecked=new Set([...$('seat-table').querySelectorAll('[data-print-enrollment]:not(:checked)')].map(box=>box.dataset.printEnrollment));
+ const keep=new Set(selectedSeatRows().map(row=>row.enrollmentId));
  const wrap=$('seat-table'),top=wrap.scrollTop,left=wrap.scrollLeft;
  seatLock(true);
  try{
@@ -986,22 +992,28 @@ async function clearSelectedSeats(target){
    gradeFrom:$('seat-from').value,gradeTo:$('seat-to').value,department:$('seat-department').value,shift:$('seat-shift')?.value||'',target,rows
   }});
   seatTokenChanged=false;seatStatus.textContent='';
-  invalidateSeatCards();renderSeatData();
-  for(const box of wrap.querySelectorAll('[data-print-enrollment]'))box.checked=!unchecked.has(box.dataset.printEnrollment);
+  invalidateSeatCards();renderSeatData(keep);
   wrap.scrollTop=top;wrap.scrollLeft=left;
   $('seat-message').textContent='تم مسح '+label+' من '+selected.length+' طالبًا. '+details;
  }catch(e){$('seat-message').textContent=e.message;}
  finally{seatLock(false);}
 }
-function renderSeatData(){
+function renderSeatData(keep=new Set()){
  const canClear=accessAllowed('exams.write');
  $('seat-clear-tools').hidden=!canClear;
  const data=seatData,table=document.createElement('table');
  table.className='accounts-table seat-grid';
  const head=table.createTHead().insertRow();
- for(const title of ['م','الصف','الشعبة','اسم الطالب','رقم الجلوس','رقم القاعة','القسم','اسم القاعة / الموقع','طباعة',...(canClear?['مسح']:[])]){
+ for(const title of ['م','الصف','الشعبة','اسم الطالب','رقم الجلوس','رقم القاعة','القسم','اسم القاعة / الموقع']){
   const th=document.createElement('th');th.textContent=title;head.append(th);
  }
+ const th=document.createElement('th'),label=document.createElement('label'),all=document.createElement('input');
+ all.type='checkbox';all.id='seat-select-all';all.title='تحديد الكل أو إلغاء التحديد';
+ all.onchange=()=>{
+  for(const box of table.querySelectorAll('[data-seat-select]'))box.checked=all.checked;
+  changeSeatSelection();
+ };
+ label.append(all,'تحديد الكل');th.append(label);head.append(th);
  const body=table.createTBody();
  for(const row of data.rows){
   const tr=body.insertRow();tr.dataset.enrollment=row.enrollmentId;
@@ -1057,19 +1069,44 @@ function renderSeatData(){
    }
    return assignSeatRoom(row,tr,matches[0],true);
   };
-  const print=document.createElement('input');print.type='checkbox';print.checked=true;print.dataset.printEnrollment=row.enrollmentId;print.setAttribute('aria-label','طباعة بطاقة '+row.name);print.onchange=invalidateSeatCards;tr.insertCell().append(print);
-  if(canClear){
-   const box=document.createElement('input');box.type='checkbox';box.dataset.clearSeat=String(tr.sectionRowIndex);
-   box.setAttribute('aria-label','تحديد للمسح · '+row.name);
-   box.onchange=updateSeatClearControls;tr.insertCell().append(box);
-  }
+  const box=document.createElement('input');
+  box.type='checkbox';box.dataset.seatSelect=row.enrollmentId;
+  box.checked=keep.has(row.enrollmentId);box.disabled=seatBusy;
+  box.setAttribute('aria-label','تحديد '+row.name);
+  box.onchange=changeSeatSelection;tr.insertCell().append(box);
  }
- $('seat-table').replaceChildren(table);updateSeatClearControls();
+ $('seat-table').replaceChildren(table);updateSeatSelection();
 }
-async function loadSeatPreview(save){if(seatBusy||seatChangesPending())return;invalidateSeatCards();seatLock(true);try{let start;if(save){start=$('seat-start').value.trim().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776));if(!/^[0-9]{1,9}$/.test(start)||Number(start)<1)throw new Error('أدخل رقم بداية صحيحًا أكبر من صفر');if(!seatData)throw new Error('انتظر تحميل الطلاب');$('seat-start').value=start;}const scope={gradeFrom:$('seat-from').value,gradeTo:$('seat-to').value,department:$('seat-department').value,shift:$('seat-shift')?.value||''};
- const body=save?{...scope,startNumber:start,token:await currentSeatToken(scope)}:scope;
- seatData=await api(directoryPath(save?'exam-seats':'exam-seat-preview'),{method:'POST',body});
- seatTokenChanged=false;seatStatus.textContent='';renderSeatData();if($('seat-shift'))$('seat-shift').querySelector('[value=evening]').disabled=!seatData.studySettings.eveningEnabled;const assigned=seatData.rows.filter(r=>r.seatNumber!==null);$('seat-message').textContent=(save?'تم حفظ توزيع أرقام الجلوس. ':'')+'عدد الطلاب: '+seatData.total+' · أرقام محفوظة: '+assigned.length+(assigned.length?' · من '+Math.min(...assigned.map(r=>r.seatNumber))+' إلى '+Math.max(...assigned.map(r=>r.seatNumber)):'');}catch(e){$('seat-message').textContent=e.message;}finally{seatLock(false);}}
+async function loadSeatPreview(save){
+ if(seatBusy||seatChangesPending())return;
+ const enrollmentIds=save?selectedSeatRows().map(row=>row.enrollmentId):[];
+ const scope={gradeFrom:$('seat-from').value,gradeTo:$('seat-to').value,department:$('seat-department').value,shift:$('seat-shift')?.value||''};
+ const wrap=$('seat-table'),top=wrap.scrollTop,left=wrap.scrollLeft;
+ let start;
+ if(save){
+  if(!enrollmentIds.length||!accessAllowed('exams.write'))return;
+  start=$('seat-start').value.trim().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776));
+  if(!/^[0-9]{1,9}$/.test(start)||Number(start)<1||Number(start)+enrollmentIds.length-1>999999999){
+   $('seat-message').textContent='تحقق من رقم البداية ونهاية نطاق الأرقام.';return;
+  }
+  $('seat-start').value=start;
+  if(!confirm('توزيع أرقام الجلوس على '+enrollmentIds.length+' من الطلاب المحددين حسب ترتيب الكشف، من '+Number(start)+' إلى '+(Number(start)+enrollmentIds.length-1)+'؟\nستُستبدل أرقامهم السابقة وتبقى القاعات كما هي.'))return;
+ }else{
+  // Do not keep an actionable roster if loading a new filter fails.
+  seatData=null;wrap.replaceChildren();
+ }
+ invalidateSeatCards();seatLock(true);
+ try{
+  const body=save?{...scope,startNumber:start,token:await currentSeatToken(scope),enrollmentIds}:scope;
+  seatData=await api(directoryPath(save?'exam-seats':'exam-seat-preview'),{method:'POST',body});
+  seatTokenChanged=false;seatStatus.textContent='';renderSeatData(new Set(enrollmentIds));
+  if(save){wrap.scrollTop=top;wrap.scrollLeft=left;}
+  if($('seat-shift'))$('seat-shift').querySelector('[value=evening]').disabled=!seatData.studySettings.eveningEnabled;
+  const assigned=seatData.rows.filter(r=>r.seatNumber!==null);
+  $('seat-message').textContent=(save?'تم حفظ الأرقام لعدد '+enrollmentIds.length+' فقط. ':'')+'عدد الطلاب: '+seatData.total+' · أرقام محفوظة: '+assigned.length+(assigned.length?' · من '+Math.min(...assigned.map(r=>r.seatNumber))+' إلى '+Math.max(...assigned.map(r=>r.seatNumber)):'');
+ }catch(e){$('seat-message').textContent=e.message;}
+ finally{seatLock(false);}
+}
 let roomNextNumbers={},lastRoomDepartment='';
 function updateRoomNumberHint(){
  const field=$('exam-room-number');
@@ -1185,8 +1222,13 @@ $('exam-room-form').onsubmit=async event=>{event.preventDefault();if(seatBusy)re
 
 function invalidateSeatCards(){seatCardReady=false;$('seat-card-frame').hidden=true;$('seat-card-print').disabled=true;}
 $('seat-card-term').onchange=invalidateSeatCards;
-$('seat-card-all').onclick=()=>{const inputs=[...document.querySelectorAll('#seat-table [data-print-enrollment]')],checked=inputs.some(input=>!input.checked);for(const input of inputs)input.checked=checked;invalidateSeatCards();};
-async function showSeatCards(printNow=false){if(seatBusy||seatChangesPending())return;invalidateSeatCards();seatLock(true);try{const enrollmentIds=[...document.querySelectorAll('#seat-table [data-print-enrollment]:checked')].map(input=>input.dataset.printEnrollment);const data=await api(directoryPath('exam-seat-cards'),{method:'POST',body:{gradeFrom:$('seat-from').value,gradeTo:$('seat-to').value,department:$('seat-department').value,term:Number($('seat-card-term').value),enrollmentIds}});if(typeof globalThis.buildExamSeatCards!=='function')throw new Error('حدّث الصفحة لتحميل قالب بطاقات الجلوس');const frame=$('seat-card-frame');const loaded=new Promise(resolve=>{frame.onload=resolve;});frame.srcdoc=platformPrintDocument(buildExamSeatCards(data));frame.hidden=false;await loaded;await frame.contentDocument.fonts.ready;await Promise.all([...frame.contentDocument.images].map(img=>img.decode().catch(()=>{})));seatCardReady=true;$('seat-message').textContent='عدد البطاقات: '+data.cards.length+' · عشر بطاقات في كل صفحة A4 مع فراغات القص';if(printNow){frame.contentWindow.focus();frame.contentWindow.print();}}catch(e){$('seat-message').textContent=e.message;}finally{seatLock(false);}}
+async function showSeatCards(printNow=false){
+ if(seatBusy||seatChangesPending()||!accessAllowed('exams.print'))return;
+ const enrollmentIds=selectedSeatRows().map(row=>row.enrollmentId);
+ if(!enrollmentIds.length)return;
+ invalidateSeatCards();seatLock(true);
+ try{
+  const data=await api(directoryPath('exam-seat-cards'),{method:'POST',body:{gradeFrom:$('seat-from').value,gradeTo:$('seat-to').value,department:$('seat-department').value,shift:$('seat-shift')?.value||'',term:Number($('seat-card-term').value),enrollmentIds}});if(typeof globalThis.buildExamSeatCards!=='function')throw new Error('حدّث الصفحة لتحميل قالب بطاقات الجلوس');const frame=$('seat-card-frame');const loaded=new Promise(resolve=>{frame.onload=resolve;});frame.srcdoc=platformPrintDocument(buildExamSeatCards(data));frame.hidden=false;await loaded;await frame.contentDocument.fonts.ready;await Promise.all([...frame.contentDocument.images].map(img=>img.decode().catch(()=>{})));seatCardReady=true;$('seat-message').textContent='عدد البطاقات: '+data.cards.length+' · عشر بطاقات في كل صفحة A4 مع فراغات القص';if(printNow){frame.contentWindow.focus();frame.contentWindow.print();}}catch(e){$('seat-message').textContent=e.message;}finally{seatLock(false);}}
 $('seat-card-show').onclick=()=>showSeatCards(false);$('seat-card-print').onclick=()=>showSeatCards(true);
 
 function applyTenantBranding(){

@@ -4,7 +4,7 @@ import {fixture} from './monthly-marks.test.mjs';import {workspaceScope} from '.
 export function controlFixture(){const f=fixture();saveSectionCatalog(f.db,f.owner,f.sid,{rows:[{number:1,name_ar:'أ',name_en:'A',department:'boys'},{number:2,name_ar:'ب',name_en:'B',department:'boys'}]});f.otherSection=saveAcademicSection(f.db,f.owner,f.sid,{branchId:f.bid,periodId:f.p.id,gradeCode:'4',gradeName:'الرابع',sectionName:'ب'});const st=saveStudent(f.db,f.owner,f.sid,{branchId:f.bid,name:'طالب مسائي'});f.otherEnrollment=saveEnrollment(f.db,f.owner,f.sid,{studentId:st,periodId:f.p.id,sectionId:f.otherSection,fileNumber:'2',formNumber:'2'});return f;}
 test('school shifts default morning, require activation, reject stale writes and protect room assignments',()=>{const f=controlFixture();try{workspaceScope.run(f.context,()=>{let d=studyShifts(f.db,f.uid,f.sid);assert.equal(d.eveningEnabled,false);assert.ok(d.sections.every(s=>s.shift==='morning'));assert.throws(()=>saveStudyShifts(f.db,f.uid,f.sid,{token:d.token,sections:[{id:f.otherSection,shift:'evening'}]}),/فعّل/);d=saveStudyShifts(f.db,f.uid,f.sid,{token:d.token,eveningEnabled:true,sections:[{id:f.otherSection,shift:'evening'}]});assert.throws(()=>saveStudyShifts(f.db,f.uid,f.sid,{token:'stale',sections:[]}));assert.throws(()=>saveStudyShifts(f.db,f.uid,f.sid,{token:d.token,eveningEnabled:false,sections:[]}),/توجد شعب/);
  const first=saveExamRoom(f.db,f.uid,f.sid,{number:1,sectionId:f.section}).rows[0];const second=saveExamRoom(f.db,f.uid,f.sid,{number:2,sectionId:f.otherSection}).rows.find(r=>r.number===2);assert.equal(second.shift,'evening');
- const q={gradeFrom:'0',gradeTo:'12L'},preview=examSeatPreview(f.db,f.uid,f.sid,q);saveExamSeats(f.db,f.uid,f.sid,{...q,startNumber:101,token:preview.token});assert.throws(()=>assignExamRoom(f.db,f.uid,f.sid,{enrollmentId:f.eid,roomId:second.id,revision:1}),/فترة/);assignExamRoom(f.db,f.uid,f.sid,{enrollmentId:f.eid,roomId:first.id,revision:1});assignExamRoom(f.db,f.uid,f.sid,{enrollmentId:f.otherEnrollment,roomId:second.id,revision:1});
+ const q={gradeFrom:'0',gradeTo:'12L'},preview=examSeatPreview(f.db,f.uid,f.sid,q);saveExamSeats(f.db,f.uid,f.sid,{...q,startNumber:101,token:preview.token,enrollmentIds:preview.rows.map(r=>r.enrollmentId)});assert.throws(()=>assignExamRoom(f.db,f.uid,f.sid,{enrollmentId:f.eid,roomId:second.id,revision:1}),/فترة/);assignExamRoom(f.db,f.uid,f.sid,{enrollmentId:f.eid,roomId:first.id,revision:1});assignExamRoom(f.db,f.uid,f.sid,{enrollmentId:f.otherEnrollment,roomId:second.id,revision:1});
  assert.deepEqual(examRooms(f.db,f.uid,f.sid).rows.map(r=>r.studentCount),[1,1]);assert.equal(examSeatPreview(f.db,f.uid,f.sid,{...q,shift:'evening'}).rows[0].enrollmentId,f.otherEnrollment);const report=examRoomReport(f.db,f.uid,f.sid,{term:1,shift:'evening'});assert.equal(report.total,1);assert.equal(report.rooms[0].numberWords,'الثاني');assert.deepEqual(report.rooms[0].subjects,['الرياضيات']);assert.equal(report.rooms[0].rows[0].secretNumber,null);assert.throws(()=>examRoomReport(f.db,f.uid,f.sid,{term:3}));assert.throws(()=>examRoomReport(f.db,f.uid,f.sid,{term:1,roomId:'foreign'}));
  // A morning student assigned to another morning room must not become stranded after shifting its class.
  d=studyShifts(f.db,f.uid,f.sid);d=saveStudyShifts(f.db,f.uid,f.sid,{token:d.token,sections:[{id:f.otherSection,shift:'morning'}]});assignExamRoom(f.db,f.uid,f.sid,{enrollmentId:f.eid,roomId:second.id,revision:2});d=studyShifts(f.db,f.uid,f.sid);assert.throws(()=>saveStudyShifts(f.db,f.uid,f.sid,{token:d.token,sections:[{id:f.section,shift:'evening'}]}),/بفترة مختلفة/);
@@ -29,7 +29,7 @@ test('room floor distinguishes ground from unset and survives edits and assignme
   room=edit({floor:0});assert.equal(room.floor,0);
   room=edit({});assert.equal(room.floor,0);
   const q={gradeFrom:'2',gradeTo:'2'};
-  saveExamSeats(...args,{...q,startNumber:101,token:examSeatPreview(...args,q).token});
+  saveExamSeats(...args,{...q,startNumber:101,token:examSeatPreview(...args,q).token,enrollmentIds:examSeatPreview(...args,q).rows.map(r=>r.enrollmentId)});
   assignExamRoom(...args,{enrollmentId:f.eid,revision:1,roomId:room.id});
   room=edit({floor:4});
   const [reported]=examRoomReport(...args,{term:1}).rooms;
@@ -56,7 +56,7 @@ test('exam locations support overrides, unlisted venues, assignments, reports an
   assert.equal(venue.sectionId,null);assert.equal(venue.name,'الساحة');
   assert.throws(()=>save(input),/مستخدم/);
   const q={gradeFrom:'2',gradeTo:'2'};
-  saveExamSeats(...args,{...q,startNumber:101,token:examSeatPreview(...args,q).token});
+  saveExamSeats(...args,{...q,startNumber:101,token:examSeatPreview(...args,q).token,enrollmentIds:examSeatPreview(...args,q).rows.map(r=>r.enrollmentId)});
   assignExamRoom(...args,{enrollmentId:f.eid,revision:1,roomId:venue.id});
   assert.throws(()=>save({...input,id:venue.id,revision:venue.revision,department:'girls'}),/طلابها/);
   assert.equal(examRoomReport(...args,{term:1}).rooms[0].name,'الساحة');

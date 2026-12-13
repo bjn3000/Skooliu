@@ -352,12 +352,26 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
 #exam-control-panel .seat-controls :is(input,select,button){height:32px;min-height:32px;max-height:32px;box-sizing:border-box;margin:0;align-self:auto;line-height:20px;padding:4px 7px}
 #seat-message{min-height:20px;font-size:12px;margin:6px 0}
 
-#exam-control-panel #seat-clear-tools{align-items:center;margin:8px 0;gap:8px;font-size:12px}
+#seat-panel .seat-filters #seat-card-term{width:92px}
+#seat-panel .seat-filters #seat-shift{width:114px}
+#exam-control-panel #seat-panel .seat-card-actions{align-items:center;gap:6px;margin:8px 0 4px}
+#exam-control-panel #seat-clear-tools{align-items:center;margin:0;gap:6px;font-size:12px}
+#exam-control-panel #seat-panel .seat-card-actions button{white-space:nowrap;padding-inline:9px;width:auto}
+#seat-panel #seat-message{margin:4px 0}
+#seat-panel #seat-message:empty{display:none}
+#seat-panel #seat-table .seat-grid{min-width:955px}
+#exam-control-panel #seat-panel .seat-card-actions button:disabled{opacity:1;color:#647580;background:#edf1f4;border:1px solid #cad5dd;cursor:not-allowed}
+#seat-table .seat-grid tr>:last-child{position:sticky;left:0;background:#f5faf8;box-shadow:1px 0 #bdccc5}
+#seat-table .seat-grid thead th:last-child{z-index:2;background:#e7f0eb}
+#seat-table .seat-grid tr:has([data-seat-select]:checked) td:last-child{background:#e5f5ef}
+@media(max-width:600px){#seat-table .seat-grid thead th:last-child{width:44px}#seat-table .seat-grid thead th label{font-size:0;gap:0}#seat-table .seat-grid th:nth-child(-n+3){width:43px}#exam-control-panel #seat-panel .seat-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#exam-control-panel #seat-panel .seat-filters label :is(input,select){width:100%!important;min-width:0}#exam-control-panel #seat-panel .seat-card-actions button{padding-inline:5px}}
 #exam-control-panel #seat-clear-tools[hidden]{display:none}
-#exam-control-panel #seat-clear-tools label{flex-direction:row;align-items:center;gap:5px;cursor:pointer}
-#seat-table .seat-grid th:nth-child(9),#seat-table .seat-grid th:nth-child(10){width:50px}
-#exam-control-panel #seat-clear-all{width:16px;height:16px;min-height:16px}
-#seat-clear-all,#seat-table [data-clear-seat]{accent-color:#a83331}
+#seat-table .seat-grid th:last-child{width:102px}
+#seat-table .seat-grid td:last-child{text-align:center}
+#seat-table .seat-grid th label{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:5px;white-space:nowrap;margin:0;cursor:pointer}
+#seat-table .seat-grid input[type=checkbox]{accent-color:#087863;cursor:pointer}
+#seat-table .seat-grid tbody tr:has([data-seat-select]:checked){background:#e5f5ef}
+#seat-selection-count{font-weight:700;color:#115d52;white-space:nowrap;padding:4px 9px;background:#e7f5ef;border-radius:6px}
 #exam-control-panel #seat-clear-tools button{color:#a72d2b;background:#fff6f4;border:1px solid #edbcb7;border-radius:6px;padding:3px 12px}
 #exam-control-panel #seat-clear-tools button:disabled{opacity:.55;cursor:not-allowed}
 #exam-control-panel #seat-clear-tools button:enabled:hover{background:#ffe6e1}

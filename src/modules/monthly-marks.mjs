@@ -158,7 +158,37 @@ export function academicBand(total,maximum,bands){if(total===null||!Number.isFin
 
 export function examSeatPreview(db,uid,sid,input){const codes=[...Array.from({length:11},(_,i)=>String(i)),'11S','11L','12S','12L'];const from=codes.indexOf(String(input.gradeFrom)),to=codes.indexOf(String(input.gradeTo));if(from<0||to<0||from>to)fail('حدد نطاق الصفوف من التمهيدي إلى الثالث الثانوي العلمي أو الأدبي');const numbered=input.startNumber!==undefined&&input.startNumber!=='';const start=Number(input.startNumber);if(numbered&&(!Number.isSafeInteger(start)||start<1||start>999999999))fail('رقم البداية عدد صحيح موجب');const department=input.department||'';if(department&&!validDepartment(department))fail('القسم غير صحيح');const shift=input.shift||'';if(shift&&!['morning','evening'].includes(shift))fail('الفترة غير صحيحة');const data=academicPortal(db,uid,sid);const rows=data.students.filter(s=>s.enrollment_id&&s.section_id&&(!department||s.department===department)&&(!shift||s.studyShift===shift)).map(s=>({...s,gradeCode:/تمهيد|روض/.test(s.grade_name||'')?'0':s.grade_code})).filter(s=>codes.indexOf(s.gradeCode)>=from&&codes.indexOf(s.gradeCode)<=to).sort((a,b)=>codes.indexOf(a.gradeCode)-codes.indexOf(b.gradeCode)||compareAcademicStudents({...a,grade_code:'0'},{...b,grade_code:'0'}));if(numbered&&!Number.isSafeInteger(start+rows.length-1))fail('نطاق الأرقام كبير');const {c}=scope(db,uid,sid);const saved=new Map(db.prepare('SELECT * FROM exam_seats WHERE school_id=? AND branch_id=? AND period_id=?').all(sid,c.branchId,c.periodId).map(r=>[r.enrollment_id,r]));const result=rows.map((s,i)=>({enrollmentId:s.enrollment_id,gradeCode:s.gradeCode,grade:s.grade_name,section:s.section_name,name:s.name,sequence:i+1,department:s.department,shift:s.studyShift,fileNumber:s.file_number,seatNumber:numbered?start+i:saved.get(s.enrollment_id)?.seat_number??null,roomId:saved.get(s.enrollment_id)?.room_id??null,revision:saved.get(s.enrollment_id)?.revision||0}));return {preview:numbered,total:result.length,numbered,token:createHash('sha256').update(JSON.stringify(result.map(r=>[r.enrollmentId,r.revision,r.shift,r.department]))).digest('hex'),rooms:examRooms(db,uid,sid).rows,studySettings:studyShiftSettings(db,sid),rows:result};}
 export function examSeatCards(db,uid,sid,input){const {c,p}=scope(db,uid,sid);const term=Number(input.term);if(![1,2].includes(term))fail('اختر الفصل الدراسي');const preview=examSeatPreview(db,uid,sid,{...input,startNumber:undefined});if(!Array.isArray(input.enrollmentIds)||!input.enrollmentIds.length)fail('حدد الطلاب المطلوب طباعة بطاقاتهم');const ids=new Set(input.enrollmentIds);if(ids.size!==input.enrollmentIds.length||input.enrollmentIds.some(id=>!preview.rows.some(row=>row.enrollmentId===id)))fail('أحد الطلاب خارج نطاق الصفوف أو القسم المحدد');if(ids.size>300)fail('اختر 300 طالب أو أقل في دفعة الطباعة');const sections=examRooms(db,uid,sid).sections;const cards=preview.rows.filter(row=>ids.has(row.enrollmentId)).map(row=>{const room=preview.rooms.find(r=>r.id===row.roomId),location=sections.find(s=>s.id===room?.sectionId);if(!row.seatNumber||!room||(room.sectionId&&!location)||!room.name||!validDepartment(room.department))fail('أكمل رقم الجلوس والقاعة وموقعها وقسمها لكل الطلاب المحددين قبل الطباعة');return {enrollmentId:row.enrollmentId,name:row.name,fileNumber:row.fileNumber,gradeName:row.grade,section:row.section,seatNumber:row.seatNumber,roomGradeCode:location?String(parseInt(location.grade_code,10)):'',roomLocation:location?'':room.name,roomNumber:room.number,department:room.department};});const school=db.prepare('SELECT name,logo FROM schools WHERE id=?').get(sid);return {school,year:p.name,term,cards};}
-export function saveExamSeats(db,uid,sid,input){return transaction(db,()=>{const {a,c}=scope(db,uid,sid);const current=examSeatPreview(db,uid,sid,{...input,startNumber:undefined});if(current.token!==input.token)fail('تغيرت القائمة أو الأرقام من نافذة أخرى؛ أعد عرض الطلاب');if(!current.rows.length)fail('لا يوجد طلاب ضمن النطاق');if(input.startNumber===undefined||input.startNumber==='')fail('أدخل رقم البداية');const next=examSeatPreview(db,uid,sid,input);const selected=new Set(current.rows.map(r=>r.enrollmentId));const existing=db.prepare('SELECT enrollment_id,seat_number FROM exam_seats WHERE school_id=? AND branch_id=? AND period_id=?').all(sid,c.branchId,c.periodId);const reserved=new Set(existing.filter(r=>!selected.has(r.enrollment_id)).map(r=>r.seat_number));if(next.rows.some(r=>reserved.has(r.seatNumber)))fail('نطاق الأرقام يتداخل مع طلاب خارج الاختيار؛ اختر رقم بداية آخر');const remove=db.prepare('DELETE FROM exam_seats WHERE enrollment_id=?');for(const row of current.rows)remove.run(row.enrollmentId);const insert=db.prepare('INSERT INTO exam_seats VALUES(?,?,?,?,?,?,?)');for(const row of next.rows)insert.run(row.enrollmentId,sid,c.branchId,c.periodId,row.seatNumber,row.roomId,row.revision+1);db.prepare('INSERT INTO audit_events VALUES(?,?,?,?,?,?,?,?)').run(randomUUID(),sid,c.branchId,a.id,'exam.seats.saved',c.periodId,JSON.stringify({before:current.rows.map(r=>[r.enrollmentId,r.seatNumber]),after:next.rows.map(r=>[r.enrollmentId,r.seatNumber])}),new Date().toISOString());return examSeatPreview(db,uid,sid,{...input,startNumber:undefined});});}
+export function saveExamSeats(db,uid,sid,input){
+ return transaction(db,()=>{
+  const {a,c}=scope(db,uid,sid);
+  checkProfilePermission(db,a,'exams.write');
+  const {enrollmentIds}=input;
+  if(!Array.isArray(enrollmentIds)||!enrollmentIds.length)fail('حدد الطلاب لتوزيع أرقام الجلوس أولًا');
+  const query={gradeFrom:input.gradeFrom,gradeTo:input.gradeTo,department:input.department,shift:input.shift};
+  const current=examSeatPreview(db,uid,sid,query);
+  if(current.token!==input.token)fail('تغيرت القائمة أو الأرقام من نافذة أخرى؛ أعد عرض الطلاب');
+  const selected=new Set(enrollmentIds);
+  // Number in roster order, regardless of the order in which boxes were checked.
+  const rows=current.rows.filter(r=>selected.has(r.enrollmentId));
+  if(rows.length!==enrollmentIds.length)fail('طالب مكرر أو خارج نطاق الكشف');
+  const start=Number(input.startNumber);
+  if(!Number.isSafeInteger(start)||start<1||start+rows.length-1>999999999)fail('تحقق من رقم البداية ونهاية نطاق الأرقام');
+  const existing=db.prepare('SELECT enrollment_id,seat_number FROM exam_seats WHERE school_id=? AND branch_id=? AND period_id=?').all(sid,c.branchId,c.periodId);
+  if(existing.some(r=>!selected.has(r.enrollment_id)&&r.seat_number>=start&&r.seat_number<start+rows.length)){
+   fail('نطاق الأرقام يتداخل مع طلاب خارج الاختيار؛ اختر رقم بداية آخر');
+  }
+  const remove=db.prepare('DELETE FROM exam_seats WHERE enrollment_id=? AND school_id=? AND branch_id=? AND period_id=?');
+  for(const row of rows)remove.run(row.enrollmentId,sid,c.branchId,c.periodId);
+  const insert=db.prepare('INSERT INTO exam_seats VALUES(?,?,?,?,?,?,?)');
+  const before=[],after=[];
+  for(const [i,row] of rows.entries()){
+   insert.run(row.enrollmentId,sid,c.branchId,c.periodId,start+i,row.roomId,row.revision+1);
+   before.push([row.enrollmentId,row.seatNumber]);after.push([row.enrollmentId,start+i]);
+  }
+  db.prepare('INSERT INTO audit_events VALUES(?,?,?,?,?,?,?,?)').run(randomUUID(),sid,c.branchId,a.id,'exam.seats.saved',c.periodId,JSON.stringify({before,after}),new Date().toISOString());
+  return examSeatPreview(db,uid,sid,query);
+ });
+}
 function roomSectionName(section){
  const grade=gradeDefinitions.find(g=>g.code===section.grade_code)?.name||section.grade_name;
  const letter=section.section_name==='ه'?'هـ':section.section_name;
