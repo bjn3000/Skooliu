@@ -820,7 +820,115 @@ function showExamTab(tab){$('seat-panel').hidden=tab!=='seat';$('room-panel').hi
 $('seat-tab').onclick=async()=>{showExamTab('seat');await loadSeatPreview(false);};$('room-tab').onclick=async()=>{showExamTab('room');await loadExamRooms();};
 for(const id of ['seat-from','seat-to','seat-department'])$(id).addEventListener('change',async()=>{if(id==='seat-from'&&$('seat-to').selectedIndex<$('seat-from').selectedIndex)$('seat-to').value=$('seat-from').value;await loadSeatPreview(false);});$('seat-preview').onclick=()=>loadSeatPreview(true);
 function examDepartmentLabel(value){return value==='boys'?'البنين':value==='girls'?'البنات':'غير محدد';}
-function renderSeatData(){const data=seatData,table=document.createElement('table');table.className='accounts-table seat-grid';const head=table.createTHead().insertRow();for(const title of ['م','الصف','الشعبة','اسم الطالب','رقم الجلوس','رقم القاعة','القسم','اسم القاعة / الموقع','طباعة']){const th=document.createElement('th');th.textContent=title;head.append(th);}const body=table.createTBody();for(const row of data.rows){const tr=body.insertRow();for(const value of [row.sequence,row.gradeCode,row.section,row.name])tr.insertCell().textContent=String(value);const cell=tr.insertCell();cell.dataset.seat='';cell.textContent=row.seatNumber??'—';const roomNumber=tr.insertCell();roomNumber.textContent=data.rooms.find(r=>r.id===row.roomId)?.number??'—';tr.insertCell().textContent=row.roomId?examDepartmentLabel(data.rooms.find(r=>r.id===row.roomId)?.department):'—';const select=document.createElement('select');const empty=document.createElement('option');empty.value='';empty.textContent='اختر القاعة';select.append(empty);for(const room of data.rooms.filter(r=>r.shift===row.shift&&(!row.department||r.department===row.department))){const option=document.createElement('option');option.value=room.id;option.textContent=room.number+' · '+examDepartmentLabel(room.department)+' · '+(room.shift==='evening'?'مسائي':'صباحي')+' · '+room.name+(room.floor!=null?' · الدور '+room.floor:'');select.append(option);}select.value=row.roomId||'';select.setAttribute('aria-label','قاعة '+row.name);select.onchange=async()=>{const old=row.roomId;let assignmentMessage='تم حفظ قاعة الطالب';seatLock(true);try{const result=await api(directoryPath('exam-seat-room'),{method:'POST',body:{enrollmentId:row.enrollmentId,roomId:select.value||null,revision:row.revision}});row.roomId=select.value||null;row.revision=result.revision;roomNumber.textContent=data.rooms.find(r=>r.id===row.roomId)?.number??'—';$('seat-message').textContent='تم حفظ قاعة الطالب';}catch(e){select.value=old||'';assignmentMessage=e.message;}finally{seatLock(false);}await loadSeatPreview(false);$('seat-message').textContent=assignmentMessage;};tr.insertCell().append(select);const print=document.createElement('input');print.type='checkbox';print.checked=true;print.dataset.printEnrollment=row.enrollmentId;print.setAttribute('aria-label','طباعة بطاقة '+row.name);print.onchange=invalidateSeatCards;tr.insertCell().append(print);}$('seat-table').replaceChildren(table);}
+function focusSeatRoom(tr){
+ const field=tr?.querySelector('.seat-room-number');
+ if(!field)return;
+ field.focus({preventScroll:true});
+ field.select();
+ field.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+
+async function assignSeatRoom(row,tr,room,moveNext){
+ if(seatBusy)return;
+ const roomId=room?.id??null,field=tr.querySelector('.seat-room-number');
+ const current=seatData.rooms.find(r=>r.id===row.roomId);
+ field.value=current?.number??'';
+ field.removeAttribute('aria-invalid');
+ const target=moveNext?(tr.nextElementSibling??tr):tr;
+ if(roomId===(row.roomId??null)){
+  $('seat-message').textContent=roomId?'القاعة محفوظة لهذا الطالب.':'لم تُحدّد قاعة لهذا الطالب.';
+  focusSeatRoom(target);
+  return;
+ }
+ const wrap=$('seat-table'),top=wrap.scrollTop,left=wrap.scrollLeft;
+ const unchecked=new Set([...wrap.querySelectorAll('[data-print-enrollment]:not(:checked)')].map(el=>el.dataset.printEnrollment));
+ const targetId=target.dataset.enrollment;
+ seatLock(true);
+ try{
+  const result=await api(directoryPath('exam-seat-room'),{method:'POST',body:{enrollmentId:row.enrollmentId,roomId,revision:row.revision}});
+  row.roomId=roomId;row.revision=result.revision;
+  field.value=room?.number??'';
+  tr.querySelector('select').value=roomId??'';
+  tr.querySelector('[data-room-department]').textContent=room?examDepartmentLabel(room.department):'—';
+ }catch(e){
+  tr.querySelector('select').value=row.roomId??'';
+  $('seat-message').textContent=e.message;
+  seatLock(false);
+  focusSeatRoom(tr);
+  return;
+ }
+ seatLock(false);
+ // Refresh the revision token used by bulk numbering before the next operation.
+ const previous=seatData;
+ await loadSeatPreview(false);
+ if(seatData===previous){
+  $('seat-message').textContent='حُفظت القاعة، وتعذّر تحديث الكشف. '+$('seat-message').textContent;
+  focusSeatRoom(tr);
+  return;
+ }
+ for(const box of wrap.querySelectorAll('[data-print-enrollment]'))box.checked=!unchecked.has(box.dataset.printEnrollment);
+ wrap.scrollTop=top;wrap.scrollLeft=left;
+ $('seat-message').textContent=room?'تم حفظ القاعة '+room.number+' للطالب '+row.name:'تم إلغاء قاعة الطالب '+row.name;
+ const rows=[...wrap.querySelectorAll('tbody tr')];
+ focusSeatRoom(rows.find(r=>r.dataset.enrollment===targetId)??rows.find(r=>r.dataset.enrollment===row.enrollmentId));
+}
+
+function renderSeatData(){
+ const data=seatData,table=document.createElement('table');
+ table.className='accounts-table seat-grid';
+ const head=table.createTHead().insertRow();
+ for(const title of ['م','الصف','الشعبة','اسم الطالب','رقم الجلوس','رقم القاعة','القسم','اسم القاعة / الموقع','طباعة']){
+  const th=document.createElement('th');th.textContent=title;head.append(th);
+ }
+ const body=table.createTBody();
+ for(const row of data.rows){
+  const tr=body.insertRow();tr.dataset.enrollment=row.enrollmentId;
+  for(const value of [row.sequence,row.gradeCode,row.section,row.name])tr.insertCell().textContent=String(value);
+  const cell=tr.insertCell();cell.dataset.seat='';cell.textContent=row.seatNumber??'—';
+  const current=data.rooms.find(r=>r.id===row.roomId);
+  const rooms=data.rooms.filter(r=>r.shift===row.shift&&(!row.department||r.department===row.department));
+  const field=document.createElement('input');
+  field.className='seat-room-number';field.type='text';field.inputMode='numeric';field.enterKeyHint='next';
+  field.autocomplete='off';field.placeholder='—';field.value=current?.number??'';
+  field.setAttribute('aria-label','رقم القاعة للطالب '+row.name);
+  field.title='اكتب رقم القاعة واضغط Enter أو مسافة للحفظ والانتقال للطالب التالي. لإلغاء القاعة اختر أول خيار من قائمة الموقع.';
+  tr.insertCell().append(field);
+  const department=tr.insertCell();department.dataset.roomDepartment='';
+  department.textContent=current?examDepartmentLabel(current.department):'—';
+  const select=document.createElement('select');
+  select.append(new Option('اختر القاعة',''));
+  for(const room of rooms){
+   select.append(new Option(room.number+' · '+examDepartmentLabel(room.department)+' · '+(room.shift==='evening'?'مسائي':'صباحي')+' · '+room.name+(room.floor!=null?' · الدور '+room.floor:''),room.id));
+  }
+  select.value=row.roomId||'';select.setAttribute('aria-label','قاعة '+row.name);
+  select.onchange=()=>assignSeatRoom(row,tr,rooms.find(r=>r.id===select.value),false);
+  tr.insertCell().append(select);
+  field.onfocus=()=>field.select();
+  field.oninput=()=>field.removeAttribute('aria-invalid');
+  const restoreNumber=()=>{
+   field.value=data.rooms.find(r=>r.id===row.roomId)?.number??'';
+   field.removeAttribute('aria-invalid');
+  };
+  field.onblur=restoreNumber;
+  field.onkeydown=event=>{
+   if(event.isComposing||event.ctrlKey||event.altKey||event.metaKey)return;
+   if(event.key==='Escape'){restoreNumber();field.select();return;}
+   if(event.key!=='Enter'&&event.key!==' '&&event.key!=='ArrowDown')return;
+   event.preventDefault();
+   if(event.repeat||seatBusy)return;
+   const value=field.value.trim().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776));
+   if(!value){restoreNumber();focusSeatRoom(tr.nextElementSibling??tr);return;}
+   const matches=/^[0-9]{1,5}$/.test(value)?rooms.filter(room=>Number(room.number)===Number(value)):[];
+   if(matches.length!==1){
+    $('seat-message').textContent=matches.length?'رقم القاعة مكرر، اختر الموقع من القائمة.':'رقم القاعة غير متاح لقسم الطالب وفترته. اختر قاعة من القائمة.';
+    field.setAttribute('aria-invalid','true');field.select();return;
+   }
+   return assignSeatRoom(row,tr,matches[0],true);
+  };
+  const print=document.createElement('input');print.type='checkbox';print.checked=true;print.dataset.printEnrollment=row.enrollmentId;print.setAttribute('aria-label','طباعة بطاقة '+row.name);print.onchange=invalidateSeatCards;tr.insertCell().append(print);
+ }
+ $('seat-table').replaceChildren(table);
+}
 async function loadSeatPreview(save){if(seatBusy)return;invalidateSeatCards();seatLock(true);try{let start;if(save){start=$('seat-start').value.trim().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776));if(!/^[0-9]{1,9}$/.test(start)||Number(start)<1)throw new Error('أدخل رقم بداية صحيحًا أكبر من صفر');if(!seatData)throw new Error('انتظر تحميل الطلاب');$('seat-start').value=start;}seatData=await api(directoryPath(save?'exam-seats':'exam-seat-preview'),{method:'POST',body:{gradeFrom:$('seat-from').value,gradeTo:$('seat-to').value,department:$('seat-department').value,shift:$('seat-shift')?.value||'',...(save?{startNumber:start,token:seatData.token}:{})}});renderSeatData();if($('seat-shift'))$('seat-shift').querySelector('[value=evening]').disabled=!seatData.studySettings.eveningEnabled;const assigned=seatData.rows.filter(r=>r.seatNumber!==null);$('seat-message').textContent=(save?'تم حفظ توزيع أرقام الجلوس. ':'')+'عدد الطلاب: '+seatData.total+' · أرقام محفوظة: '+assigned.length+(assigned.length?' · من '+Math.min(...assigned.map(r=>r.seatNumber))+' إلى '+Math.max(...assigned.map(r=>r.seatNumber)):'');}catch(e){$('seat-message').textContent=e.message;}finally{seatLock(false);}}
 let roomNextNumbers={},lastRoomDepartment='';
 function updateRoomNumberHint(){

@@ -352,6 +352,9 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
 #exam-control-panel .seat-controls :is(input,select,button){height:32px;min-height:32px;max-height:32px;box-sizing:border-box;margin:0;align-self:auto;line-height:20px;padding:4px 7px}
 #seat-message{min-height:20px;font-size:12px;margin:6px 0}
 
+#seat-table .seat-room-number{display:block;width:100%;min-width:0;height:26px;min-height:26px;margin:0;padding:1px 2px;text-align:center;font:inherit;font-weight:600;font-variant-numeric:tabular-nums;border:1px solid #bdd1da;border-radius:4px;background:white;color:#244c62;scroll-margin-top:40px}
+#seat-table .seat-room-number:focus{outline:2px solid #098b85;outline-offset:-1px;background:#eefbf8}
+#seat-table .seat-room-number[aria-invalid]{border-color:#b63232;outline-color:#b63232;background:#fff2f2}
 #seat-start{width:78px!important}.seat-grid th:nth-child(5),.seat-grid th:nth-child(6){width:68px}.seat-grid th:last-child{width:170px}.seat-grid select{width:100%;min-width:0;height:26px;min-height:26px;border:0;border-radius:0;margin:0;padding:1px 3px;font-size:12px}#exam-room-name{width:230px}#exam-room-table{max-width:620px;margin-top:8px;border-radius:0}#exam-room-table td,#exam-room-table th{padding:3px 6px;border:1px solid #bdccc5;height:28px;font-size:12px}#exam-room-table th:first-child{width:90px}#exam-room-table th:last-child{width:70px}#exam-room-table button{padding:2px 7px;min-height:25px;font-size:12px}
 
 #exam-room-department{width:100px}#exam-room-table th:nth-child(2),.seat-grid th:nth-child(7){width:82px}#exam-room-table{max-width:700px}.seat-grid th:last-child{width:235px}
