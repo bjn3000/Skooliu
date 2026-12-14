@@ -914,7 +914,7 @@ function updateCertificateRankingControl(){
 }
 $('certificate-hide-ranking').onchange=()=>invalidateCertificatePreview();
 function invalidateCertificatePreview(){rosterReady=false;$('roster-print').disabled=true;$('roster-preview').hidden=true;}
-function invalidateRoster(){certificateCandidates=[];$('certificate-students').replaceChildren();rosterReady=false;$('roster-print').disabled=true;$('roster-preview').hidden=true;$('roster-message').textContent='';}
+function invalidateRoster(){certificateCandidates=[];resetCertificateFinder();$('certificate-students').replaceChildren();rosterReady=false;$('roster-print').disabled=true;$('roster-preview').hidden=true;$('roster-message').textContent='';}
 function rosterGrade(s){return /تمهيد|روضة/.test(s.grade_name)?0:parseInt(s.grade_code,10);}
 function rosterNames(){const names=['التمهيدي','الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','الأول ثانوي','الثاني ثانوي','الثالث ثانوي'];for(const id of ['roster-from','roster-to'])$(id+'-name').textContent=$(id).value===''?'':names[Number($(id).value)]||'رقم الصف من 0 إلى 12';$('roster-month-name').textContent=['','الشهر الأول','الشهر الثاني','الشهر الثالث','الشهر الرابع','الشهر الخامس','الشهر السادس'][Number($('roster-month').value)]||'';}
 function rosterSections(){if(!rosterOptions)return;const previous=new Set([...document.querySelectorAll('#roster-sections input:checked')].map(x=>x.value));$('roster-sections').replaceChildren();if($('roster-from').value===''||$('roster-to').value===''){rosterAllLabel();return;}const names=[...new Set(rosterOptions.sections.filter(s=>rosterGrade(s)>=Number($('roster-from').value)&&rosterGrade(s)<=Number($('roster-to').value)).map(s=>s.section_name))];for(const name of names){const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=name;input.checked=previous.has(name);input.onchange=()=>{invalidateRoster();rosterAllLabel();};label.append(input,document.createTextNode(classLabels.section(name)));$('roster-sections').append(label);}rosterAllLabel();}
@@ -940,10 +940,102 @@ function certificateSelection(){
 }
 $('certificate-mode').onchange=()=>{invalidateRoster();};
 function certificateStudentSelection(){const input=certificateSelection();input.enrollmentIds=[...$('certificate-students').querySelectorAll('tbody input:checked')].map(x=>x.value);if($('certificate-students').querySelector('table'))input.mode='students';if(input.mode==='students'&&!input.enrollmentIds.length)throw new Error('حدد طالبًا واحدًا على الأقل من خانة طباعة، أو اضغط تحديد الكل.');return input;}
-function syncCertificateSelection(){const boxes=[...$('certificate-students').querySelectorAll('tbody input')],count=boxes.filter(x=>x.checked).length,all=$('certificate-print-all');if(all){all.checked=boxes.length>0&&count===boxes.length;all.indeterminate=count>0&&count<boxes.length;all.disabled=!boxes.length;}$('certificate-all').textContent=boxes.length>0&&count===boxes.length?'إلغاء التحديد':'تحديد الكل';}
-function selectAllCertificateStudents(checked){for(const box of $('certificate-students').querySelectorAll('tbody input'))box.checked=checked;syncCertificateSelection();invalidateCertificatePreview();}
-$('certificate-students').onchange=e=>{if(e.target.id==='certificate-print-all')selectAllCertificateStudents(e.target.checked);else{syncCertificateSelection();invalidateCertificatePreview();}};
-$('certificate-load').onclick=async()=>{if(rosterBusy)return;rosterBusy=true;invalidateRoster();const controls=[...$('academic-reports-panel').querySelectorAll('select,input,button')].map(e=>[e,e.disabled]);for(const [e] of controls)e.disabled=true;try{const input=certificateSelection();if(input.gradeFrom===''||input.gradeTo==='')throw new Error('حدد نطاق الصفوف');const monthly=input.kind==='monthly',showRank=monthly&&monthlyRankVisible(input.month);const data=await certificateRoster({...input,includeMonthlyStanding:monthly});certificateCandidates=data.groups.flatMap(g=>g.students.map(s=>({...s,grade:g.grade,gradeCode:g.gradeCode,section:g.section})));$('certificate-students').replaceChildren();const table=document.createElement('table');table.className='certificate-student-table'+(monthly?' certificate-monthly-standings':'');const caption=document.createElement('caption');caption.textContent=monthly?'الطلاب النشطون — '+$('roster-month-name').textContent+' — الأعلى مجموعًا داخل كل صف وشعبة، ثم غير المكتملة':'الطلاب النشطون ضمن النطاق المحدد';table.append(caption);const head=table.createTHead().insertRow();for(const title of (monthly?['الصف','الشعبة','اسم الطالب','المجموع',...(showRank?['الترتيب']:[]),'الحالة','طباعة']:['الصف','الشعبة','اسم الطالب','الحالة','طباعة'])){const th=document.createElement('th');th.scope='col';th.textContent=title;if(title==='طباعة'){const label=document.createElement('label'),all=document.createElement('input');label.className='certificate-print-select-all';all.type='checkbox';all.id='certificate-print-all';all.setAttribute('aria-label','تحديد جميع الطلاب للطباعة');label.append(all,document.createTextNode('الكل'));th.append(label);}head.append(th);}const body=table.createTBody();for(const student of certificateCandidates){const row=body.insertRow();for(const value of [student.gradeCode,classLabels.section(student.section),student.name,...(monthly?[student.monthlyTotal??'غير مكتمل',...(showRank?[student.monthlyRankLabel??'—']:[])]:[]),'نشط']){const cell=row.insertCell();cell.textContent=String(value??'');}const box=document.createElement('input');box.type='checkbox';box.value=student.enrollmentId;box.setAttribute('aria-label','طباعة شهادة '+student.name);row.insertCell().append(box);}$('certificate-students').append(table);syncCertificateSelection(); $('roster-message').textContent=certificateCandidates.length+' طالب ضمن النطاق';}catch(e){$('roster-message').textContent=e.message;}finally{rosterBusy=false;for(const [e,disabled] of controls)e.disabled=disabled;$('roster-print').disabled=true;}};
+// Search the displayed roster only. Each match points to the original print checkbox.
+const certificateFinder=$('certificate-finder'),certificateResults=$('certificate-results');
+const certificateFields=[$('certificate-number'),$('certificate-name')];
+function certificateSearchEntry(student,box){
+ return {student,box,name:normalizeStudentName(student.name),number:academicFileKey(student.number),file:academicFileKey(student.fileNumber)};
+}
+function certificateSearch(entries,value,byNumber){
+ const query=byNumber?academicFileKey(value):normalizeStudentName(value);
+ if(!query)return [];
+ if(byNumber)return entries.filter(e=>e.number===query||e.file===query);
+ const words=query.split(' ');
+ return entries.filter(e=>words.every(word=>e.name.includes(word)));
+}
+let certificateEntries=[],certificateMatches=[],certificateIndex=-1;
+function closeCertificateResults(){
+ certificateResults.hidden=true;certificateResults.replaceChildren();
+ certificateMatches=[];certificateIndex=-1;
+ for(const input of certificateFields){
+  input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');
+ }
+}
+function resetCertificateFinder(boxes=[]){
+ closeCertificateResults();
+ certificateEntries=boxes.map((box,i)=>certificateSearchEntry(certificateCandidates[i],box));
+ for(const input of certificateFields)input.value='';
+ certificateFinder.hidden=!boxes.length;
+}
+function highlightCertificate(input,index){
+ const options=certificateResults.children;
+ options[certificateIndex]?.setAttribute('aria-selected','false');
+ certificateIndex=index;
+ const option=options[index];
+ if(!option)return;
+ option.setAttribute('aria-selected','true');input.setAttribute('aria-activedescendant',option.id);
+ option.scrollIntoView({block:'nearest'});
+}
+function searchCertificateStudents(input){
+ closeCertificateResults();
+ for(const other of certificateFields)if(other!==input)other.value='';
+ if(!input.value.trim()||rosterBusy)return;
+ certificateMatches=certificateSearch(certificateEntries,input.value,input===certificateFields[0]);
+ const options=document.createDocumentFragment();
+ for(const [i,{student,box}] of certificateMatches.entries()){
+  const option=document.createElement('div');
+  option.id='certificate-result-'+i;option.dataset.index=i;option.setAttribute('role','option');option.setAttribute('aria-selected','false');
+  const title=document.createElement('strong'),detail=document.createElement('span');
+  title.textContent=student.name+(box.checked?' ✓':'');
+  detail.textContent=[classLabels.grade(student.grade||student.gradeCode)+' '+classLabels.section(student.section),'رقم الطالب '+(student.number??'—'),'الملف '+(student.fileNumber??'—')].join(' · ');
+  option.append(title,detail);options.append(option);
+ }
+ if(!certificateMatches.length)options.append('لا يوجد طالب مطابق ضمن الكشف المعروض.');
+ certificateResults.append(options);certificateResults.hidden=false;input.setAttribute('aria-expanded','true');
+ if(certificateMatches.length===1)highlightCertificate(input,0);
+}
+function pickCertificateStudent(input,index){
+ const match=certificateMatches[index];
+ if(!match||rosterBusy)return;
+ const {box,student}=match,container=$('certificate-students');
+ const already=box.checked;
+ if(!already){box.checked=true;syncCertificateSelection();invalidateCertificatePreview();}
+ container.querySelector('.certificate-current')?.classList.remove('certificate-current');
+ const row=box.closest('tr');row.classList.add('certificate-current');
+ closeCertificateResults();input.value='';input.focus({preventScroll:true});
+ const headHeight=row.closest('table').tHead.offsetHeight;
+ container.scrollTop+=row.getBoundingClientRect().top-container.getBoundingClientRect().top-(container.clientHeight+headHeight-row.offsetHeight)/2;
+ $('roster-message').textContent=student.name+(already?' محدد مسبقًا للطباعة.':' — تم تحديده للطباعة.');
+}
+for(const input of certificateFields){
+ input.oninput=()=>searchCertificateStudents(input);
+ input.onfocus=()=>{if(input.value)searchCertificateStudents(input);};
+ input.onkeydown=e=>{
+  if(e.isComposing||rosterBusy)return;
+  if(e.key==='Escape'){e.preventDefault();input.value='';closeCertificateResults();return;}
+  if(!['Enter','ArrowDown','ArrowUp'].includes(e.key))return;
+  e.preventDefault();
+  if(certificateResults.hidden)searchCertificateStudents(input);
+  const count=certificateMatches.length;
+  if(!count)return;
+  if(e.key==='Enter'){
+   if(certificateIndex<0){$('roster-message').textContent='يوجد أكثر من تطابق. اختر بالسهم ثم اضغط Enter، أو اضغط على الاسم.';return;}
+   pickCertificateStudent(input,certificateIndex);return;
+  }
+  highlightCertificate(input,e.key==='ArrowDown'?Math.min(certificateIndex+1,count-1):certificateIndex<0?count-1:Math.max(0,certificateIndex-1));
+ };
+ input.onblur=closeCertificateResults;
+}
+certificateResults.onmousedown=e=>e.preventDefault();
+certificateResults.onclick=e=>{
+ const option=e.target.closest('[role=option]');
+ const input=certificateFields.find(field=>field.getAttribute('aria-expanded')==='true');
+ if(option&&input)pickCertificateStudent(input,Number(option.dataset.index));
+};
+function syncCertificateSelection(){const boxes=[...$('certificate-students').querySelectorAll('tbody input')],count=boxes.filter(x=>x.checked).length,all=$('certificate-print-all');$('certificate-count').textContent='محدد للطباعة '+count+' من '+boxes.length;if(all){all.checked=boxes.length>0&&count===boxes.length;all.indeterminate=count>0&&count<boxes.length;all.disabled=!boxes.length;}$('certificate-all').textContent=boxes.length>0&&count===boxes.length?'إلغاء التحديد':'تحديد الكل';}
+function selectAllCertificateStudents(checked){$('roster-message').textContent='';for(const box of $('certificate-students').querySelectorAll('tbody input'))box.checked=checked;syncCertificateSelection();invalidateCertificatePreview();}
+$('certificate-students').onchange=e=>{$('roster-message').textContent='';if(e.target.id==='certificate-print-all')selectAllCertificateStudents(e.target.checked);else{syncCertificateSelection();invalidateCertificatePreview();}};
+$('certificate-load').onclick=async()=>{if(rosterBusy)return;rosterBusy=true;invalidateRoster();const controls=[...$('academic-reports-panel').querySelectorAll('select,input,button')].map(e=>[e,e.disabled]);for(const [e] of controls)e.disabled=true;try{const input=certificateSelection();if(input.gradeFrom===''||input.gradeTo==='')throw new Error('حدد نطاق الصفوف');const monthly=input.kind==='monthly',showRank=monthly&&monthlyRankVisible(input.month);const data=await certificateRoster({...input,includeMonthlyStanding:monthly});certificateCandidates=data.groups.flatMap(g=>g.students.map(s=>({...s,grade:g.grade,gradeCode:g.gradeCode,section:g.section})));$('certificate-students').replaceChildren();const table=document.createElement('table');table.className='certificate-student-table'+(monthly?' certificate-monthly-standings':'');const caption=document.createElement('caption');caption.textContent=monthly?'الطلاب النشطون — '+$('roster-month-name').textContent+' — الأعلى مجموعًا داخل كل صف وشعبة، ثم غير المكتملة':'الطلاب النشطون ضمن النطاق المحدد';table.append(caption);const head=table.createTHead().insertRow();for(const title of (monthly?['الصف','الشعبة','اسم الطالب','المجموع',...(showRank?['الترتيب']:[]),'الحالة','طباعة']:['الصف','الشعبة','اسم الطالب','الحالة','طباعة'])){const th=document.createElement('th');th.scope='col';th.textContent=title;if(title==='طباعة'){const label=document.createElement('label'),all=document.createElement('input');label.className='certificate-print-select-all';all.type='checkbox';all.id='certificate-print-all';all.setAttribute('aria-label','تحديد جميع الطلاب للطباعة');label.append(all,document.createTextNode('الكل'));th.append(label);}head.append(th);}const body=table.createTBody();for(const student of certificateCandidates){const row=body.insertRow();for(const value of [student.gradeCode,classLabels.section(student.section),student.name,...(monthly?[student.monthlyTotal??'غير مكتمل',...(showRank?[student.monthlyRankLabel??'—']:[])]:[]),'نشط']){const cell=row.insertCell();cell.textContent=String(value??'');}const box=document.createElement('input');box.type='checkbox';box.value=student.enrollmentId;box.setAttribute('aria-label','طباعة شهادة '+student.name);row.insertCell().append(box);}$('certificate-students').append(table);resetCertificateFinder([...body.querySelectorAll('input')]);syncCertificateSelection(); $('roster-message').textContent=certificateCandidates.length+' طالب ضمن النطاق';}catch(e){$('roster-message').textContent=e.message;}finally{rosterBusy=false;for(const [e,disabled] of controls)e.disabled=disabled;$('roster-print').disabled=true;}};
 $('certificate-all').onclick=()=>{const boxes=[...$('certificate-students').querySelectorAll('tbody input')];selectAllCertificateStudents(!boxes.length||!boxes.every(x=>x.checked));};
 async function loadCertificatePreview(input){
  const previewPath=directoryPath('certificate-preview');

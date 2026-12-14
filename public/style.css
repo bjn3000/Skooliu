@@ -244,6 +244,28 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
 #academic-reports-panel #roster-sections{flex-wrap:nowrap}
 #certificate-actions{display:inline-flex;gap:6px;align-items:center}
 #certificate-students{display:block;max-height:420px;overflow:auto;margin:8px 0}
+#academic-reports-panel .roster-filters:has(#certificate-finder:not([hidden])){flex-wrap:wrap;overflow:visible}
+#certificate-finder{display:grid;position:relative;grid-template-columns:minmax(94px,2fr) minmax(130px,3fr);column-gap:8px;flex:1 1 290px;max-width:415px;min-width:0}
+#academic-reports-panel #certificate-finder label{display:grid;grid-template-rows:20px 34px;gap:3px;align-items:center;margin:0;color:#173e43}
+#academic-reports-panel #certificate-finder input{width:100%;min-width:0;min-height:34px;height:34px;margin:0;box-sizing:border-box;border:1px solid #b6cbc9;border-radius:5px;padding:4px 8px;font-size:13px}
+#certificate-finder input:focus{outline:2px solid #10867a;outline-offset:1px}
+#certificate-count{grid-column:1/-1;color:#176559;font-size:12px;line-height:22px;font-weight:600}
+#certificate-results{position:absolute;inset-inline:0;top:60px;z-index:24;box-sizing:border-box;max-height:min(280px,42vh);overflow:auto;overscroll-behavior:contain;padding:5px;background:white;border:1px solid #aacac5;border-radius:7px;box-shadow:0 8px 24px #173e4329;font-size:13px;color:#214453}
+#certificate-results [role=option]{display:grid;gap:2px;padding:6px 9px;cursor:pointer;border-radius:4px}
+#certificate-results [role=option]+[role=option]{border-top:1px solid #edf2f3}
+#certificate-results [role=option]:hover,#certificate-results [aria-selected=true]{background:#e0f3f0;color:#065f57}
+#certificate-results span{font-size:12px;color:#365c68}
+#certificate-students tr:has(input:checked) td{background:#eff9f6}
+#certificate-students tr.certificate-current:has(input:checked) td{background:#d4f2eb;color:#084e46;font-weight:600}
+#certificate-students tr.certificate-current:has(input:checked) td:first-child{box-shadow:inset -3px 0 #0a887a}
+#certificate-finder[hidden],#certificate-results[hidden]{display:none!important}
+#certificate-results [role=option]{content-visibility:auto;contain-intrinsic-size:auto 55px}
+#academic-reports-panel .roster-filters:has(#certificate-finder:not([hidden])){container-type:inline-size}
+@container (max-width:550px){
+ #academic-reports-panel .roster-filters:has(#certificate-finder:not([hidden]))>:is(#certificate-controls,label:has(#roster-kind)){flex:1 1 125px;width:auto;min-height:58px;grid-template-rows:20px 34px}
+ #academic-reports-panel #certificate-mode,#academic-reports-panel #roster-kind{width:100%;min-width:0;font-size:12px;padding-inline:3px}
+ #certificate-finder{flex-basis:100%;max-width:none}
+}
 #certificate-students:empty{display:none}
 .certificate-student-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
 .certificate-student-table caption{text-align:right;font-size:12px;padding:5px 0;color:#4b665c}
