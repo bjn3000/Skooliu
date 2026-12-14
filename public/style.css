@@ -578,23 +578,69 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
 /* Keep the search, student card and monthly editor in one workspace. */
 #academic-portal.academic-monthly-active :is(.academic-subject-heading,#academic-subjects,#academic-report-print){display:none!important}
 #academic-portal #academic-monthly-student[aria-pressed=true]{color:white;background:#126679;border-color:#126679;box-shadow:0 2px 6px #12667926}
+#workspace #academic-portal .academic-layout{grid-template-columns:minmax(0,1fr)}
 #academic-portal .academic-layout>div:first-child,#academic-monthly-slot{min-width:0;max-width:100%}
+#workspace #academic-portal .academic-strip{display:flex;align-items:center;gap:5px;margin:0 0 10px;min-width:0;container-type:inline-size}
+#workspace #academic-portal[data-report-view=student-summary] .academic-strip{display:none}
+#workspace #academic-portal .academic-actions{position:relative;display:flex;flex:1 1 auto;order:0;gap:4px;min-width:0;flex-flow:row nowrap;align-items:center;padding:6px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-inline:contain;box-sizing:border-box;border:1px solid #dce8ed;border-radius:10px;background:#f4f9fb}
+#workspace #academic-portal .academic-actions::-webkit-scrollbar{display:none}
+#workspace #academic-portal .academic-actions button{position:relative;width:auto;flex:1 0 auto;white-space:nowrap;justify-content:center;text-align:center;font-size:13px;min-height:34px;padding:5px 7px;gap:4px}
+#workspace #academic-portal .academic-actions button[hidden],#academic-portal .academic-scroll[hidden]{display:none!important}
+#workspace #academic-portal .academic-class-heading{position:relative;border-inline-start:1px solid #b5cdd9;padding-inline-start:10px;margin:0 2px 0 0;white-space:nowrap;font-size:12px}
+#workspace #academic-portal .academic-actions :is(.academic-group-title,.academic-long-text){position:absolute;inset:0;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap;margin:0}
+#workspace #academic-portal .academic-scroll{flex:none;width:29px;height:36px;padding:0;border-radius:8px;background:white;border:1px solid #cbdde5;color:#176477;font:24px/1 Arial;cursor:pointer}
+#workspace #academic-portal .academic-scroll:disabled{opacity:.45;cursor:default}
+#workspace #academic-portal .academic-strip :focus-visible{outline:2px solid #118c8c;outline-offset:1px}
+#workspace #academic-portal .academic-actions button.primary{background:white!important;border-color:#cbdde5!important;color:#31586c!important}
+#workspace #academic-portal .academic-actions button.primary:hover{background:#eff8f7!important;border-color:#118c8c!important}
+@container (max-width:1150px){
+ #workspace #academic-portal .academic-actions button{padding-inline:5px;font-size:12px}
+ #workspace #academic-portal .academic-actions button>.design-icon{width:15px;height:15px}
+}
+@container (min-width:720px) and (max-width:1040px){
+ #workspace #academic-portal .academic-actions button>.design-icon{display:none}
+}
+#workspace #academic-portal .academic-name-search{max-width:520px}
+@media(max-width:800px){#workspace #academic-portal .academic-name-search{max-width:none}}
 #academic-monthly-slot #monthly-dialog{margin:12px 0 0;box-sizing:border-box}
 #academic-monthly-slot #monthly-dialog>.dialog-header{display:flex;flex-wrap:wrap;gap:8px 12px;padding:10px 12px}
-#academic-monthly-slot #monthly-title{font-size:15px;line-height:1.6;flex:1 1 240px;overflow-wrap:anywhere}
+#academic-monthly-slot #monthly-dialog .monthly-filters{display:none}
+#academic-monthly-slot #monthly-dialog>.dialog-header{align-items:center;justify-content:flex-start}
+#academic-monthly-slot #monthly-dialog .monthly-navigation-row{margin:0;align-items:center}
+#academic-monthly-slot #monthly-dialog .monthly-month-label{display:flex;align-items:center;min-width:0;margin:0}
+#academic-monthly-slot #monthly-dialog #monthly-month{height:36px;min-height:36px;margin:0;padding:4px 9px;font:600 14px var(--ui-body,Tahoma);border:1px solid #b9d3df;border-radius:8px;color:#17445a;background:white}
+#academic-monthly-slot #monthly-dialog #monthly-month:focus-visible{outline:2px solid #118c8c;outline-offset:2px}
 #academic-monthly-slot #monthly-dialog>.dialog-body{padding:10px 12px}
 #academic-monthly-slot #monthly-table{overflow:auto;max-width:100%}
 #academic-monthly-slot #monthly-table table{min-width:610px}
 #academic-monthly-slot #monthly-dialog [hidden]{display:none!important}
-#academic-monthly-slot #monthly-dialog #monthly-month{min-width:175px}
+#academic-monthly-slot #monthly-table .monthly-grid{width:100%}
 #academic-monthly-slot #monthly-form .grade-draft-note{flex-wrap:wrap}
-#academic-monthly-slot #monthly-summary{white-space:normal}
+#academic-monthly-slot #monthly-summary{white-space:normal;flex:1 1 150px;line-height:1.6;text-align:center}
 #academic-monthly-slot #monthly-dialog #monthly-close{white-space:nowrap}
-#academic-portal.academic-monthly-active .academic-name-search{z-index:25}
+#workspace #academic-portal .academic-search{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px 22px;padding:10px 14px;margin-bottom:8px}
+#workspace #academic-portal .academic-search :is(.academic-file-search,.academic-name-search){display:flex;flex-direction:row;align-items:center;gap:10px;min-width:0;margin:0}
+#workspace #academic-portal .academic-search label{white-space:nowrap;margin:0;font-size:14px;font-weight:600;color:#244c61}
+#workspace #academic-portal .academic-search input{margin:0;min-width:0;height:36px;min-height:36px;box-sizing:border-box}
+#workspace #academic-portal .academic-search #academic-number{width:123px;text-align:center;font-variant-numeric:tabular-nums}
+#workspace #academic-portal .academic-query{position:relative;flex:1;min-width:0}
+#workspace #academic-portal #academic-suggestions{top:calc(100% + 4px);z-index:25}
+#workspace #academic-portal .academic-search #academic-report-print{align-self:center}
+#workspace #academic-portal:not([data-report-view=student-summary]) .academic-search{grid-template-columns:auto minmax(0,1fr)}
+@media(max-width:800px){
+ #workspace #academic-portal .academic-search,#workspace #academic-portal:not([data-report-view=student-summary]) .academic-search{grid-template-columns:minmax(0,1fr);padding:10px;gap:8px}
+ #workspace #academic-portal .academic-search :is(.academic-file-search,.academic-name-search){display:grid;grid-template-columns:94px minmax(0,1fr);gap:6px}
+ #workspace #academic-portal .academic-search label{font-size:13px}
+ #workspace #academic-portal .academic-search #academic-number{width:100%}
+ #workspace #academic-portal .academic-search #academic-report-print{grid-column:1;width:auto;justify-self:start}
+ #workspace #academic-portal .academic-name-search{position:relative}
+ #workspace #academic-portal .academic-query{position:static}
+}
 #certificate-first-month-note{font-size:13px;color:#31596b;margin:8px 0}
 @media(max-width:640px){
  #academic-monthly-slot #monthly-dialog>.dialog-body{padding:8px}
- #academic-monthly-slot #monthly-title{flex-basis:100%;font-size:14px}
- #academic-monthly-slot #monthly-summary{flex:1}
+ #academic-monthly-slot #monthly-dialog .monthly-month-label{flex:1 1 172px}
+ #academic-monthly-slot #monthly-dialog #monthly-month{width:100%;max-width:none;font-size:13px}
+ #academic-monthly-slot #monthly-summary{flex:1 0 100%;text-align:start}
  #academic-monthly-slot #monthly-dialog>.dialog-header{padding:8px}
 }

@@ -529,7 +529,7 @@ function lockStudentSearch(locked){
 function canEnterMonthly(s){return !!s?.enrollment_id&&!!s.section_id&&!academicInactive(s);}
 function studentMonthlyControls(){
  const valid=canEnterMonthly(academicStudent);
- $('monthly-title').textContent=valid?'الدرجات الشهرية · '+academicStudent.name+' · ملف '+(academicStudent.file_number||'—'):'الدرجات الشهرية حسب الطالب';
+ $('monthly-title').textContent='الدرجات الشهرية حسب الطالب';
  $('monthly-month').disabled=monthlyBusy||!valid;
  $('monthly-form').hidden=!valid||!monthlyData;
  $('monthly-request-reason').value=$('monthly-request-reason').defaultValue;
@@ -540,8 +540,18 @@ function setMonthlyLayout(inline){
  const portal=$('academic-portal'),panel=$('monthly-dialog');
  portal.classList.toggle('academic-monthly-active',inline);
  $('academic-monthly-student').setAttribute('aria-pressed',String(inline));
- if(inline)$('academic-monthly-slot').append(panel);
- else if(panel.parentElement===$('academic-monthly-slot'))monthlyHome.after(panel);
+ // Move the existing controls so keyboard navigation and draft guards stay attached.
+ const filters=panel.querySelector('.monthly-filters'),month=$('monthly-month').closest('label');
+ const manual=panel.querySelector('.monthly-navigation-row');
+ $('monthly-title').hidden=inline;
+ if(inline){
+  $('academic-monthly-slot').append(panel);
+  $('monthly-summary').before(month,manual);
+ }else if(panel.parentElement===$('academic-monthly-slot')){
+  filters.before(manual);
+  filters.prepend(month);
+  monthlyHome.after(panel);
+ }
  $('monthly-close').textContent=inline?'كشف العام':'رجوع لبيانات الطالب';
  $('monthly-form').hidden=false;
 }
@@ -607,7 +617,7 @@ function monthlyLock(value){monthlyBusy=value;
  if(monthlyStudentMode)lockStudentSearch(value||monthlySubmitting);
  lockMonthlySections(value);for(const id of ['monthly-month','monthly-section','monthly-section-to','monthly-subject','monthly-load','monthly-close','coursework-divisor','coursework-save'])$(id).disabled=value;if(monthlyStudentMode){$('monthly-month').disabled=value||monthlySubmitting||!canEnterMonthly(academicStudent);$('monthly-form').hidden=!monthlyData;}$('monthly-save').disabled=value||!monthlyData?.rows.length;for(const id of ['coursework-divisor','coursework-save'])$(id).disabled=value||!monthlyData?.coursework?.canEdit;for(const x of $('monthly-table').querySelectorAll('input'))x.disabled=value;}
 let monthlyExitChoice=null;
-function chooseMonthlyExit(anchor=$('monthly-month').closest('label')){if(monthlyExitChoice)return Promise.resolve('cancel');monthlyExitChoice=new Promise(resolve=>{const panel=document.createElement('div');panel.id='monthly-unsaved-actions';panel.dir='rtl';panel.setAttribute('role','group');panel.setAttribute('aria-label','تعديلات غير محفوظة');panel.style.cssText='display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;border:1px solid #e5c77c;border-radius:8px;background:#fff9e8';const title=document.createElement('span');title.textContent='تعديلات غير محفوظة';title.setAttribute('role','status');title.style.fontSize='12px';panel.append(title);const finish=choice=>{panel.remove();monthlyExitChoice=null;resolve(choice);};for(const [value,label] of [['save','حفظ ومتابعة'],['discard','تجاهل ومتابعة'],['cancel','إلغاء والبقاء']]){const button=document.createElement('button');button.type='button';button.dataset.choice=value;button.textContent=label;button.style.cssText='padding:5px 8px;font-size:12px;min-height:30px';if(value==='discard')button.title='إلغاء التعديلات غير المحفوظة والمتابعة دون تغيير الدرجات المحفوظة سابقًا';button.onclick=()=>finish(value);panel.append(button);}panel.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();finish('cancel');}};const toolbar=anchor.closest('.monthly-filters');(toolbar||anchor).insertAdjacentElement('afterend',panel);panel.style.display='flex';panel.style.margin='6px 0';panel.querySelector('[data-choice="cancel"]').focus();});return monthlyExitChoice;}
+function chooseMonthlyExit(anchor=$('monthly-month').closest('label')){if(monthlyExitChoice)return Promise.resolve('cancel');monthlyExitChoice=new Promise(resolve=>{const panel=document.createElement('div');panel.id='monthly-unsaved-actions';panel.dir='rtl';panel.setAttribute('role','group');panel.setAttribute('aria-label','تعديلات غير محفوظة');panel.style.cssText='display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;border:1px solid #e5c77c;border-radius:8px;background:#fff9e8';const title=document.createElement('span');title.textContent='تعديلات غير محفوظة';title.setAttribute('role','status');title.style.fontSize='12px';panel.append(title);const finish=choice=>{panel.remove();monthlyExitChoice=null;resolve(choice);};for(const [value,label] of [['save','حفظ ومتابعة'],['discard','تجاهل ومتابعة'],['cancel','إلغاء والبقاء']]){const button=document.createElement('button');button.type='button';button.dataset.choice=value;button.textContent=label;button.style.cssText='padding:5px 8px;font-size:12px;min-height:30px';if(value==='discard')button.title='إلغاء التعديلات غير المحفوظة والمتابعة دون تغيير الدرجات المحفوظة سابقًا';button.onclick=()=>finish(value);panel.append(button);}panel.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();finish('cancel');}};const toolbar=anchor.closest('.monthly-filters,#monthly-dialog>.dialog-header');(toolbar||anchor).insertAdjacentElement('afterend',panel);panel.style.display='flex';panel.style.margin='6px 0';panel.querySelector('[data-choice="cancel"]').focus();});return monthlyExitChoice;}
 
 async function monthlyDiscard(){if(monthlySaving)await monthlySaving;if(!monthlyPendingRows().length){monthlyDirty=false;return true;}const choice=await chooseMonthlyExit();if(choice==='cancel')return false;if(choice==='discard'){monthlyDirty=false;renderMonthly();monthlyMessage('تم تجاهل التعديلات غير المحفوظة.');return true;}await saveMonthlyAutomatically();return !monthlyDirty&&!monthlySaving;}
 
@@ -721,6 +731,27 @@ $('academic-edit').onclick=async()=>{const id=academicStudent?.id;if(!id)return;
 $('student-dialog').addEventListener('close',async()=>{if($('academic-portal').hidden)return;try{const id=academicStudent?.id;academicData=await api(directoryPath('academic-portal'));academicHideSuggestions();academicRender(academicData.students.find(s=>s.id===id)||null);}catch(e){$('academic-message').textContent=e.message;}});
 
 $('academic-monthly-student').onclick=()=>monthlyStudentMode?leaveMonthlyEntry():openMonthlyEntry(true);
+// Keep all grade actions on one line, including on narrow screens.
+{
+ const bar=document.querySelector('#academic-portal .academic-actions');
+ const prev=$('academic-actions-prev'),next=$('academic-actions-next');
+ const edges=()=>{
+  const start=Math.abs(bar.scrollLeft);
+  prev.disabled=start<1;
+  next.disabled=start+bar.clientWidth>=bar.scrollWidth-1;
+ };
+ const measure=()=>{
+  const overflow=bar.scrollWidth+bar.offsetWidth-bar.clientWidth>bar.parentElement.clientWidth+1;
+  prev.hidden=next.hidden=!overflow;
+  edges();
+ };
+ const step=direction=>bar.scrollBy({left:direction*Math.max(120,bar.clientWidth*0.8),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ prev.onclick=()=>step(1);next.onclick=()=>step(-1);
+ bar.addEventListener('scroll',edges,{passive:true});
+ const resize=new ResizeObserver(measure);
+ resize.observe(bar.parentElement);
+ for(const child of bar.children)resize.observe(child);
+}
 // Other actions can replace this shared grid. Finish the current student's draft first.
 document.querySelector('#academic-portal .academic-actions').addEventListener('click',async event=>{
  const button=event.target.closest('button');
@@ -729,6 +760,12 @@ document.querySelector('#academic-portal .academic-actions').addEventListener('c
  if(await leaveMonthlyEntry()){if(button.id==='academic-term1')await openTerm(1);else button.click();}
 },true);
 for(const id of ['academic-search','academic-number'])$(id).addEventListener('focus',()=>{if(monthlyStudentMode)$(id).select();});
+// A search is only a query until a result is chosen. Keep the displayed name in sync with the grid.
+document.querySelector('#academic-portal .academic-search').addEventListener('focusout',event=>{
+ if(!monthlyStudentMode||!academicStudent||event.currentTarget.contains(event.relatedTarget))return;
+ $('academic-search').value=academicStudent.name;
+ $('academic-number').value=academicStudent.file_number||'';
+});
 
 $('coursework-save').onclick=async()=>{if(monthlyBusy||!monthlyData?.coursework||!monthlySelection)return;if(monthlyDirty){monthlyMessage('احفظ الدرجات أولًا قبل تغيير إعداد القسمة.',true);return;}monthlyLock(true);try{await api('/api/schools/'+monthlySid+'/coursework-settings',{method:'POST',body:{sectionId:monthlyData.coursework.sectionId,divisor:Number($('coursework-divisor').value),previousDivisor:monthlyData.coursework.divisor}});monthlyData=await api(monthlyPath()+'?'+new URLSearchParams(monthlySelection));renderMonthly();monthlyMessage('تم تطبيق القسمة على جميع طلاب الصف ومواده في الفصلين.');}catch(e){monthlyMessage(e.message,true);}finally{monthlyLock(false);}};
 
