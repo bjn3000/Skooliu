@@ -575,3 +575,26 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
 #seat-panel #seat-selection-count{align-self:flex-end}
 
 #exam-control-panel :is(#room-door-tab,#room-report-tab,label[for="seat-format"])[hidden]{display:none!important}
+/* Keep the search, student card and monthly editor in one workspace. */
+#academic-portal.academic-monthly-active :is(.academic-subject-heading,#academic-subjects,#academic-report-print){display:none!important}
+#academic-portal #academic-monthly-student[aria-pressed=true]{color:white;background:#126679;border-color:#126679;box-shadow:0 2px 6px #12667926}
+#academic-portal .academic-layout>div:first-child,#academic-monthly-slot{min-width:0;max-width:100%}
+#academic-monthly-slot #monthly-dialog{margin:12px 0 0;box-sizing:border-box}
+#academic-monthly-slot #monthly-dialog>.dialog-header{display:flex;flex-wrap:wrap;gap:8px 12px;padding:10px 12px}
+#academic-monthly-slot #monthly-title{font-size:15px;line-height:1.6;flex:1 1 240px;overflow-wrap:anywhere}
+#academic-monthly-slot #monthly-dialog>.dialog-body{padding:10px 12px}
+#academic-monthly-slot #monthly-table{overflow:auto;max-width:100%}
+#academic-monthly-slot #monthly-table table{min-width:610px}
+#academic-monthly-slot #monthly-dialog [hidden]{display:none!important}
+#academic-monthly-slot #monthly-dialog #monthly-month{min-width:175px}
+#academic-monthly-slot #monthly-form .grade-draft-note{flex-wrap:wrap}
+#academic-monthly-slot #monthly-summary{white-space:normal}
+#academic-monthly-slot #monthly-dialog #monthly-close{white-space:nowrap}
+#academic-portal.academic-monthly-active .academic-name-search{z-index:25}
+#certificate-first-month-note{font-size:13px;color:#31596b;margin:8px 0}
+@media(max-width:640px){
+ #academic-monthly-slot #monthly-dialog>.dialog-body{padding:8px}
+ #academic-monthly-slot #monthly-title{flex-basis:100%;font-size:14px}
+ #academic-monthly-slot #monthly-summary{flex:1}
+ #academic-monthly-slot #monthly-dialog>.dialog-header{padding:8px}
+}

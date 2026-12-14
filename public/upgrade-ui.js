@@ -71,7 +71,18 @@ saveMonthlyAutomatically=async function(approveImmediately=false){
 
 saveTerm=async function(){if(termSaving)return termSaving;if(termBusy)return false;if(!termPending().length)return true;const work=async()=>{try{while(true){const rows=termPending();if(!rows.length)return true;$('term-message').textContent='جارٍ حفظ المسودة…';const result=await api(directoryPath('grade-requests'),{method:'POST',body:{id:termRequest?.id,revision:termRequest?.revision,kind:'term',term:termSelection.term,reason:$('term-request-reason').value,rows:rows.map(row=>({enrollmentId:termStudent?termStudent.enrollment_id:row.enrollmentId,subjectName:termStudent?row.subjectName:termSelection.subjectName,revision:row.revision,values:[row.mark]}))}});termRequest=result;for(const row of rows){const found=termData.rows.find(r=>(termStudent||r.enrollmentId===row.enrollmentId)&&(r.subjectName||r.name)===row.subjectName);if(found)found.mark=row.mark;}$('term-message').textContent='تم حفظ مسودة الطلب رقم '+result.number+'؛ افتح الطلب لترحيله.';}}catch(e){$('term-message').textContent='لم تُحفظ المسودة: '+e.message;return false;}finally{termSaving=null;}};termSaving=work();return termSaving;};
 const previousTermDiscard=termDiscard;termDiscard=async()=>{if(termSaving)await termSaving;return previousTermDiscard();};
-$('monthly-save').textContent='حفظ';$('term-save').textContent='حفظ';$('monthly-form').onsubmit=async e=>{e.preventDefault();const direct=delegatedCapability('grades.direct');const saved=await saveMonthlyAutomatically(direct);if(saved!==false&&!monthlyPendingRows().length){if(direct){await $('monthly-load').onclick();if(monthlyDraftReady)monthlyMessage('الدرجات المعروضة محفوظة ومعتمدة.');}else monthlyMessage(monthlyRequest?'تم حفظ الطلب رقم '+monthlyRequest.number+' كمسودة، بانتظار مراجعة المدير وترحيله.':'لا توجد تعديلات جديدة لحفظها.');}};$('term-save').onclick=async()=>{if(await saveTerm())$('term-message').textContent=termRequest?'تم حفظ الطلب رقم '+termRequest.number+' كمسودة، بانتظار مراجعة المدير وترحيله.':'لا توجد تعديلات جديدة لحفظها.';};
+$('monthly-save').textContent='حفظ';$('term-save').textContent='حفظ';$('monthly-form').onsubmit=async e=>{
+ e.preventDefault();
+ if(monthlySubmitting||monthlyBusy||monthlyStudentSwitching||!monthlyData||!monthlyDraftReady)return;
+ monthlySubmitting=true;
+ if(monthlyStudentMode){lockStudentSearch(true);$('monthly-month').disabled=true;$('monthly-save').disabled=true;}
+ try{
+ const direct=delegatedCapability('grades.direct');const saved=await saveMonthlyAutomatically(direct);if(saved!==false&&!monthlyPendingRows().length){if(direct){await $('monthly-load').onclick();if(monthlyDraftReady)monthlyMessage('الدرجات المعروضة محفوظة ومعتمدة.');}else monthlyMessage(monthlyRequest?'تم حفظ الطلب رقم '+monthlyRequest.number+' كمسودة، بانتظار مراجعة المدير وترحيله.':'لا توجد تعديلات جديدة لحفظها.');}
+ }finally{
+  monthlySubmitting=false;
+  if(monthlyStudentMode){lockStudentSearch(monthlyBusy);$('monthly-month').disabled=monthlyBusy||!canEnterMonthly(academicStudent);$('monthly-save').disabled=monthlyBusy||!monthlyDraftReady||!monthlyData?.rows.length;}
+ }
+};$('term-save').onclick=async()=>{if(await saveTerm())$('term-message').textContent=termRequest?'تم حفظ الطلب رقم '+termRequest.number+' كمسودة، بانتظار مراجعة المدير وترحيله.':'لا توجد تعديلات جديدة لحفظها.';};
 $('monthly-table').addEventListener('focusout',event=>{if(event.target.tagName==='INPUT')saveMonthlyAutomatically();});$('term-table').addEventListener('focusout',event=>{if(event.target.tagName==='INPUT')saveTerm();});
 let gradeRequestCurrent=null,gradeRequestSaving=null,gradeRequestBusy=false,gradeRequestRows=[];
 const gradeStatus={draft:'مسودة',posted:'تم الترحيل',reverted:'تم التراجع',cancelled:'ملغى'};

@@ -15,9 +15,9 @@ test('monthly certificates show only ranks one through ten, including ties, with
    const studentId=saveStudent(f.db,f.uid,f.sid,{name:'طالب '+i,branchId:f.bid});
    ids.push(saveEnrollment(f.db,f.uid,f.sid,{studentId,periodId:f.p.id,sectionId:f.section,fileNumber:String(i+1),formNumber:String(i+1)}));
   }
-  saveMonthlyMarks(f.db,f.uid,f.sid,{sectionId:f.section,subjectName:'الرياضيات',month:'1',rows:ids.slice(0,12).map((enrollmentId,i)=>({enrollmentId,revision:0,values:[10,10,10,20-(i===10?9:i)]}))});
-  const input={kind:'monthly',gradeFrom:'2',gradeTo:'2',sectionNames:['أ'],month:'1',mode:'class'};
-  const ranks=monthlyRanking(f.db,f.uid,f.sid,{sectionId:f.section,month:'1'});
+  saveMonthlyMarks(f.db,f.uid,f.sid,{sectionId:f.section,subjectName:'الرياضيات',month:'2',rows:ids.slice(0,12).map((enrollmentId,i)=>({enrollmentId,revision:0,values:[10,10,10,20-(i===10?9:i)]}))});
+  const input={kind:'monthly',gradeFrom:'2',gradeTo:'2',sectionNames:['أ'],month:'2',mode:'class'};
+  const ranks=monthlyRanking(f.db,f.uid,f.sid,{sectionId:f.section,month:'2'});
   const marks=f.db.prepare('SELECT * FROM monthly_marks ORDER BY enrollment_id').all();
   const data=certificatePreview(f.db,f.uid,f.sid,input);
   const byId=new Map(data.certificates.map(c=>[c.student.enrollmentId,c]));
@@ -28,7 +28,7 @@ test('monthly certificates show only ranks one through ten, including ties, with
   assert.equal(byId.get(ids[12]).ranking,null);
   assert.equal(ranks.rows.find(r=>r.enrollmentId===ids[11]).rank,11);
   assert.ok(certificatePreview(f.db,f.uid,f.sid,{...input,hideRanking:true}).certificates.every(c=>c.ranking===null));
-  assert.deepEqual(monthlyRanking(f.db,f.uid,f.sid,{sectionId:f.section,month:'1'}),ranks);
+  assert.deepEqual(monthlyRanking(f.db,f.uid,f.sid,{sectionId:f.section,month:'2'}),ranks);
   assert.deepEqual(f.db.prepare('SELECT * FROM monthly_marks ORDER BY enrollment_id').all(),marks);
   const renderer={};runInNewContext(readFileSync(new URL('../public/class-labels.js',import.meta.url),'utf8'),renderer);runInNewContext(readFileSync(new URL('../public/certificate-preview.js',import.meta.url),'utf8'),renderer);
   const html=renderer.buildCertificatePreview({...data,certificates:[byId.get(ids[11])]});
@@ -37,10 +37,37 @@ test('monthly certificates show only ranks one through ten, including ties, with
   assert.ok(!html.includes('المرتبة 12'));
   assert.ok(!renderer.buildCertificatePreview(data).includes('مكرر'));
   assert.equal(ranks.rows.filter(r=>r.label==='العاشر').length,2);
-  saveMonthlyMarks(f.db,f.uid,f.sid,{sectionId:f.section,subjectName:'الرياضيات',month:'1',rows:[{enrollmentId:ids[1],revision:1,values:[10,10,10,20]}]});
+  saveMonthlyMarks(f.db,f.uid,f.sid,{sectionId:f.section,subjectName:'الرياضيات',month:'2',rows:[{enrollmentId:ids[1],revision:1,values:[10,10,10,20]}]});
   const tiedFirst=certificatePreview(f.db,f.uid,f.sid,input).certificates.filter(c=>ids.slice(0,2).includes(c.student.enrollmentId));
   assert.deepEqual(tiedFirst.map(c=>c.ranking),['الأول','الأول']);
  });}finally{f.db.close();}
+});
+
+test('month one omits rank from all printed certificates without changing marks, standings or later months',()=>{
+ const f=fixture();try{
+  const input={kind:'monthly',gradeFrom:'2',gradeTo:'2',sectionNames:['أ'],mode:'class'};
+  const renderer={};
+  for(const name of ['class-labels','certificate-preview'])runInNewContext(readFileSync(new URL('../public/'+name+'.js',import.meta.url),'utf8'),renderer);
+  workspaceScope.run(f.context,()=>{
+   for(const month of ['1','2'])saveMonthlyMarks(f.db,f.uid,f.sid,{month,sectionId:f.section,subjectName:'الرياضيات',rows:[{enrollmentId:f.eid,revision:0,values:[10,10,10,20]}]});
+   const first=certificatePreview(f.db,f.uid,f.sid,{...input,month:'1',hideRanking:false});
+   assert.equal(first.hideRanking,true);
+   assert.equal(first.certificates[0].ranking,null);
+   assert.equal(first.certificates[0].total,50);
+   assert.doesNotMatch(renderer.buildCertificatePreview(first),/الترتيب/);
+   assert.equal(monthlyRanking(f.db,f.uid,f.sid,{sectionId:f.section,month:'1'}).rows[0].rank,1);
+   const next=certificatePreview(f.db,f.uid,f.sid,{...input,month:'2'});
+   assert.equal(next.hideRanking,false);
+   assert.match(renderer.buildCertificatePreview(next),/الترتيب: الأول/);
+   assert.doesNotMatch(renderer.buildCertificatePreview({...next,month:1}),/الترتيب/);
+  });
+  const manager=createUser(f.db,f.uid,{schoolId:f.sid,branchId:f.bid,name:'مراجع',role:'branch_manager'});
+  workspaceScope.run({...f.context,userId:manager},()=>{
+   const first=certificatePreview(f.db,manager,f.sid,{...input,month:'1'});
+   assert.equal(first.hideRanking,true);
+   assert.equal(first.certificates[0].ranking,null);
+  });
+ }finally{f.db.close();}
 });
 
 test('monthly result requires complete marks and half of each counted subject for both marking schemes',()=>{
@@ -69,14 +96,14 @@ test('monthly result requires complete marks and half of each counted subject fo
  }
 });
 test('monthly certificates preserve incomplete and zero marks; only system admin may hide ranking for this print',()=>{
- const f=fixture();try{const input={kind:'monthly',gradeFrom:'2',gradeTo:'2',sectionNames:['أ'],month:'1',mode:'class'};
+ const f=fixture();try{const input={kind:'monthly',gradeFrom:'2',gradeTo:'2',sectionNames:['أ'],month:'2',mode:'class'};
  workspaceScope.run(f.context,()=>{
   let c=certificatePreview(f.db,f.uid,f.sid,input).certificates[0];assert.equal(c.complete,false);assert.equal(c.total,null);assert.deepEqual(c.rows[0].values,[null,null,null,null]);
-  saveMonthlyMarks(f.db,f.uid,f.sid,{month:'1',sectionId:f.section,subjectName:'الرياضيات',rows:[{enrollmentId:f.eid,revision:0,values:[0,0,0,0]}]});
-  const saved=f.db.prepare('SELECT * FROM monthly_marks').all();const ranking=monthlyRanking(f.db,f.uid,f.sid,{sectionId:f.section,month:'1'});
+  saveMonthlyMarks(f.db,f.uid,f.sid,{month:'2',sectionId:f.section,subjectName:'الرياضيات',rows:[{enrollmentId:f.eid,revision:0,values:[0,0,0,0]}]});
+  const saved=f.db.prepare('SELECT * FROM monthly_marks').all();const ranking=monthlyRanking(f.db,f.uid,f.sid,{sectionId:f.section,month:'2'});
   assert.equal(certificatePreview(f.db,f.uid,f.sid,input).certificates[0].ranking,'الأول');
   const hidden=certificatePreview(f.db,f.uid,f.sid,{...input,hideRanking:true});assert.equal(hidden.hideRanking,true);assert.equal(hidden.certificates[0].ranking,null);assert.equal(hidden.certificates[0].total,0);
-  assert.equal(certificatePreview(f.db,f.uid,f.sid,input).certificates[0].ranking,'الأول');assert.deepEqual(monthlyRanking(f.db,f.uid,f.sid,{sectionId:f.section,month:'1'}),ranking);assert.deepEqual(f.db.prepare('SELECT * FROM monthly_marks').all(),saved);
+  assert.equal(certificatePreview(f.db,f.uid,f.sid,input).certificates[0].ranking,'الأول');assert.deepEqual(monthlyRanking(f.db,f.uid,f.sid,{sectionId:f.section,month:'2'}),ranking);assert.deepEqual(f.db.prepare('SELECT * FROM monthly_marks').all(),saved);
   assert.throws(()=>certificatePreview(f.db,f.uid,f.sid,{...input,kind:'final',hideRanking:true}));
  });
  const manager=createUser(f.db,f.uid,{schoolId:f.sid,branchId:f.bid,name:'مراجع',role:'branch_manager'});
