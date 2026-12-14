@@ -49,3 +49,17 @@ test('cancel keeps the old student and marks, unregistered or inactive students 
  s.$('monthly-month').value='';await s.academicChoose(next);
  assert.equal(s.loads.length,0);assert.equal(s.$('monthly-month').disabled,false);
 });
+
+test('month one never displays a rank and changing months removes any previous label',()=>{
+ const summary={textContent:'old'};
+ const state={monthlyStudentMode:true,monthlySelection:{month:'2'},monthlyData:{rows:[{}],ranking:{label:'الثالث'}},
+  $(id){assert.equal(id,'monthly-summary');return summary;}};
+ runInNewContext(app.slice(app.indexOf('function monthlyRankVisible('),app.indexOf('\n}',app.indexOf('function updateMonthlyRanks()'))+2),state);
+ for(const month of [2,'3','4','5','6']){
+  state.monthlySelection.month=month;state.updateMonthlyRanks();
+  assert.equal(summary.textContent,'ترتيب الشهر: الثالث');
+ }
+ for(const month of ['1',1,'',undefined]){
+  state.monthlySelection.month=month;state.updateMonthlyRanks();assert.equal(summary.textContent,'');
+ }
+});

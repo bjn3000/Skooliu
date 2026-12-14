@@ -38,6 +38,8 @@
   }
   document.addEventListener('pointerdown',e=>{if(active&&e.target!==active&&!panel.contains(e.target))close();});
   window.addEventListener('resize',position);document.addEventListener('scroll',e=>{if(active&&!panel.contains(e.target))position();},true);
-  new MutationObserver(()=>{if(active&&(active.disabled||$('monthly-dialog').hidden))close();}).observe($('monthly-dialog'),{attributes:true,subtree:true,attributeFilter:['disabled','hidden']});
+  const observer=new MutationObserver(()=>{if(active&&(active.disabled||$('monthly-dialog').hidden))close();});
+  observer.observe($('monthly-dialog'),{attributes:true,attributeFilter:['hidden']});
+  for(const id of ids)observer.observe($(id),{attributes:true,attributeFilter:['disabled','hidden']});
 })();
 
