@@ -98,3 +98,25 @@ test('new student form numbers use an independent sequence and accept repeated m
   assert.equal(studentNumberSuggestions(f.db,'other-school',f.p.id).nextFormNumber,'1');
  });}finally{f.db.close();}
 });
+
+test('imported previous files are scoped to the selected year and independent of annual enrollment',()=>{
+ const f=fixture();
+ try{
+  const {db,uid,sid,student,context}=f;
+  const read=()=>studentDirectory(db,uid,sid).students;
+  const enrollments=()=>db.prepare('SELECT * FROM student_enrollments').all();
+  const original=enrollments();
+  const other=workspaceScope.run(context,()=>saveStudentForm(db,uid,sid,{name:'طالب غير مقيد',branchId:f.bid}));
+  const add=db.prepare('INSERT INTO student_previous_files(student_id,period_id,previous_file_number) VALUES(?,?,?)');
+  add.run(student,f.p.id,'0050');add.run(other,f.p.id,'100');
+  assert.throws(()=>add.run(student,f.p.id,'999'),/UNIQUE/);
+  workspaceScope.run(context,()=>{
+   const list=read();
+   assert.equal(list.find(s=>s.id===student).previous_file_number,'0050');
+   assert.equal(list.find(s=>s.id===other).previous_file_number,'100');
+   assert.equal(studentDirectory(db,uid,sid).nextFileNumber,'2');
+  });
+  workspaceScope.run({...context,periodId:'unrelated'},()=>assert.ok(read().every(s=>!s.previous_file_number)));
+  assert.deepEqual(enrollments(),original);
+ }finally{f.db.close();}
+});

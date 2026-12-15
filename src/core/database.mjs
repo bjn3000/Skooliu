@@ -4,7 +4,7 @@ export function openDatabase(path=':memory:') {
  const db=new DatabaseSync(path);
  db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
  const {user_version:version}=db.prepare('PRAGMA user_version').get();
- if(version>62){db.close();throw new Error('Unsupported database version');}
+ if(version>63){db.close();throw new Error('Unsupported database version');}
  if(version===0){db.exec('BEGIN IMMEDIATE');try{db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));db.exec('PRAGMA user_version=1; COMMIT');}catch(e){db.exec('ROLLBACK');db.close();throw e;}}
  if(version<2){db.exec('BEGIN IMMEDIATE');try{db.exec("ALTER TABLE users ADD COLUMN can_manage_branch_users INTEGER NOT NULL DEFAULT 0 CHECK(can_manage_branch_users IN (0,1)); PRAGMA user_version=2; COMMIT");}catch(e){db.exec('ROLLBACK');db.close();throw e;}}
  if(version<3){db.exec('BEGIN IMMEDIATE');try{db.exec(`ALTER TABLE schools ADD COLUMN name_en TEXT NOT NULL DEFAULT ''; ALTER TABLE schools ADD COLUMN profile_json TEXT NOT NULL DEFAULT '{}';
@@ -192,6 +192,16 @@ PRAGMA user_version=51;COMMIT`);}catch(e){db.exec('ROLLBACK');db.close();throw e
    }
    db.exec('PRAGMA user_version=62;COMMIT');
   }catch(error){db.exec('ROLLBACK');db.close();throw error;}
+ }
+ if(version<63){
+  // Historical file references can exist without an enrollment for the selected year.
+  transaction(db,()=>db.exec(`CREATE TABLE IF NOT EXISTS student_previous_files(
+  student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  period_id TEXT NOT NULL REFERENCES school_periods(id) ON DELETE CASCADE,
+  previous_file_number TEXT NOT NULL CHECK(length(trim(previous_file_number)) BETWEEN 1 AND 50),
+  PRIMARY KEY(period_id,student_id)
+ );
+ PRAGMA user_version=63;`));
  }
  return db;
 }
