@@ -22,12 +22,18 @@ test('review alert counts only submitted pending requests, across the list limit
   assert.equal(run(()=>pendingGradeRequests(f.db,f.uid,f.sid)).count,1);assert.deepEqual(run(()=>gradeRequests(f.db,f.uid,f.sid,null,true)).rows.map(r=>r.id),[request.id]);
   assert.equal(workspaceScope.run({...f.context,branchId:randomUUID()},()=>pendingGradeRequests(f.db,f.uid,f.sid)).count,0);
   assert.throws(()=>workspaceScope.run({...f.context,schoolId:randomUUID()},()=>pendingGradeRequests(f.db,f.uid,f.sid)));
+  // The bell must still find unposted requests older than the most recent 300.
+  const draft={...original,id:randomUUID(),number:307,submitted_at:null};
+  insert.run(...columns.map(k=>draft[k]));
+  const unposted=()=>gradeRequests(f.db,f.uid,f.sid,null,false,false,{draftOnly:true}).rows;
+  assert.deepEqual(run(unposted).map(row=>row.id),[draft.id,request.id]);
+  assert.equal(workspaceScope.run({...f.context,branchId:randomUUID()},unposted).length,0);
   const uid=createUser(f.db,f.uid,{schoolId:f.sid,branchId:f.bid,name:'قارئ درجات تجريبي',role:'branch_manager'}),role=saveAccessRole(f.db,f.uid,f.sid,{name:'قراءة فقط',baseRole:'branch_manager',permissions:['grades.read'],reason:'اختبار التنبيه'}),user=accessOverview(f.db,f.uid,f.sid).users.find(u=>u.id===uid);
   assignAccessRole(f.db,f.uid,f.sid,{userId:uid,userToken:user.token,roleId:role.id,roleToken:role.token,branchId:f.bid,reason:'اختبار المنع'});
   assert.throws(()=>workspaceScope.run({...f.context,userId:uid},()=>pendingGradeRequests(f.db,uid,f.sid)),e=>e.code==='FORBIDDEN');
   assert.throws(()=>workspaceScope.run({...f.context,userId:uid},()=>pendingGradeRequests(f.db,uid,f.sid,true)),e=>e.code==='FORBIDDEN');
   const teacher=createUser(f.db,f.uid,{schoolId:f.sid,branchId:f.bid,name:'معلم تجريبي',role:'teacher'});assert.throws(()=>workspaceScope.run({...f.context,userId:teacher},()=>pendingGradeRequests(f.db,teacher,f.sid)),e=>e.code==='FORBIDDEN');
-  for(const status of ['posted','cancelled','reverted']){f.db.prepare('UPDATE grade_change_requests SET status=? WHERE id=?').run(status,request.id);assert.equal(run(()=>pendingGradeRequests(f.db,f.uid,f.sid)).count,0);assert.equal(run(()=>pendingGradeRequests(f.db,f.uid,f.sid,true)).count,306);}
+  for(const status of ['posted','cancelled','reverted']){f.db.prepare('UPDATE grade_change_requests SET status=? WHERE id=?').run(status,request.id);assert.equal(run(()=>pendingGradeRequests(f.db,f.uid,f.sid)).count,0);assert.equal(run(()=>pendingGradeRequests(f.db,f.uid,f.sid,true)).count,307);assert.deepEqual(run(unposted).map(row=>row.id),[draft.id]);}
   assert.equal(f.db.prepare('SELECT COUNT(*) n FROM monthly_marks').get().n,0);
  }finally{f.db.close();}
 });

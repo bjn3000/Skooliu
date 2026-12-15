@@ -7,7 +7,7 @@
  const badge=button.querySelector('span'),status=make('span',undefined,'grade-alert-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  const panel=make('section',undefined,'grade-updates-menu');panel.id='grade-updates-menu';panel.hidden=true;panel.dir='rtl';panel.setAttribute('aria-label','مستجدات طلبات الدرجات');button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-expanded','false');
  const heading=make('strong','مستجدات طلبات الدرجات'),note=make('p','يشمل الجديد والتعديلات في جميع الحالات. الاطلاع لا يعتمد الطلب.','grade-updates-note');
- const actions=make('div',undefined,'grade-updates-actions'),readAll=make('button','تحديد المعروض كمقروء'),all=make('button','عرض جميع الطلبات'),retry=make('button','تحديث');for(const b of [readAll,all,retry])b.type='button';readAll.id='grade-updates-read';all.id='grade-updates-all';actions.append(readAll,all,retry);
+ const actions=make('div',undefined,'grade-updates-actions'),readAll=make('button','تحديد المعروض كمقروء'),unposted=make('button','عرض غير المرحّل'),retry=make('button','تحديث');for(const b of [readAll,unposted,retry])b.type='button';readAll.id='grade-updates-read';unposted.id='grade-updates-all';actions.append(readAll,unposted,retry);
  const list=make('div',undefined,'grade-updates-list');list.id='grade-updates-list';panel.append(heading,note,list,actions);host.append(button,panel);help.after(host,status);
  let key='',generation=0,inFlight='',lastCheck=0,snapshot=null,error='',working=false;
  const scope=()=>actor&&['school_admin','branch_manager'].includes(actor.role)&&accessAllowed('grades.read')&&accessAllowed('grades.approve')&&shellEffective('academics')&&workspaceContext?.branchId&&workspaceContext?.periodId?[actor.id,actor.schoolId,workspaceContext.branchId,workspaceContext.periodId].join('|'):'';
@@ -17,10 +17,10 @@
  function label(text){button.title=text;button.setAttribute('aria-label',text);if(status.textContent!==text)status.textContent=text;}
  function clear(){badge.hidden=true;badge.textContent='';button.removeAttribute('data-count');snapshot=null;error='';list.replaceChildren();}
  function render(){
-  if(panel.hidden)return;list.replaceChildren();readAll.disabled=working||!snapshot?.rows.length;all.disabled=working;retry.disabled=working;
+  if(panel.hidden)return;list.replaceChildren();readAll.disabled=working||!snapshot?.rows.length;unposted.disabled=working;retry.disabled=working;
   if(error){list.append(make('p',error));return;}
   if(!snapshot){list.append(make('p','جارٍ تحميل المستجدات…'));return;}
-  if(!snapshot.rows.length){list.append(make('p','لا توجد مستجدات غير مقروءة. يمكنك عرض جميع الطلبات من الزر أدناه.'));return;}
+  if(!snapshot.rows.length){list.append(make('p','لا توجد مستجدات غير مقروءة. يمكنك عرض الطلبات غير المرحّلة من الزر أدناه.'));return;}
   for(const row of snapshot.rows){
    const item=make('button',undefined,'grade-update-item');item.type='button';item.dataset.requestId=row.id;item.disabled=working;
    const line=make('span',undefined,'grade-update-title');line.append(make('strong','طلب رقم '+row.number),make('span',row.createdByName||'—','grade-update-user'));
@@ -48,7 +48,7 @@
  }
  button.onclick=async()=>{if(!scope())return;if(!panel.hidden){close();return;}await refresh(true);if(!scope())return;panel.hidden=false;button.setAttribute('aria-expanded','true');render();position();};
  readAll.onclick=()=>mark((snapshot?.rows||[]).map(({id,revision})=>({id,revision})));
- all.onclick=async()=>{close();await openGradeRequests(null,'');};retry.onclick=()=>refresh(true);
+ unposted.onclick=async()=>{close();await openGradeRequests(null,'draft');};retry.onclick=()=>refresh(true);
  document.addEventListener('pointerdown',e=>{if(!host.contains(e.target))close();});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.preventDefault();close(true);}});window.addEventListener('resize',position);
  const originalApi=api;api=async function(url,options={}){const data=await originalApi(url,options);if(options.method&&options.method!=='GET'&&/\/grade-requests(?:\/|$)/.test(url)&&!url.endsWith('/notifications/read'))setTimeout(()=>{generation++;inFlight='';void refresh(true);},0);return data;};
  const originalIdentity=renderSchoolIdentity;renderSchoolIdentity=function(...args){const result=originalIdentity.apply(this,args);queueMicrotask(()=>refresh());return result;};

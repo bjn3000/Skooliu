@@ -96,10 +96,11 @@ async function openGradeRequests(id=null,status='draft'){
  await navigateSchool('grade-requests');if(schoolPage!=='grade-requests')return;
  gradeRequestCurrent=null;$('grade-request-detail').hidden=true;$('grade-request-list-view').hidden=false;$('grade-request-message').textContent='';
  $('grade-request-status').value=status;$('grade-request-search').value='';
+ gradeRequestRows=[];$('grade-requests-list').replaceChildren();
  await refreshGradeRequests();if(id)await loadGradeRequest(id);document.querySelector('#workspace>main').scrollTop=0;
 }
 let gradeRequestListSequence=0;
-async function refreshGradeRequests(){const sequence=++gradeRequestListSequence,status=$('grade-request-status').value,scope=JSON.stringify([actor?.id,workspaceContext]);try{const data=await api(directoryPath('grade-requests')+(status==='review'?'?status=review':status===''?'?status=all':''));if(sequence!==gradeRequestListSequence||status!==$('grade-request-status').value||scope!==JSON.stringify([actor?.id,workspaceContext]))return;gradeRequestRows=data.rows;renderGradeRequestList();}catch(e){if(sequence===gradeRequestListSequence)$('grade-request-message').textContent=e.message;}}
+async function refreshGradeRequests(){const sequence=++gradeRequestListSequence,status=$('grade-request-status').value,scope=JSON.stringify([actor?.id,workspaceContext]);try{const data=await api(directoryPath('grade-requests')+(status==='review'?'?status=review':status===''?'?status=all':status==='draft'||status==='unsubmitted'?'?status=draft':''));if(sequence!==gradeRequestListSequence||status!==$('grade-request-status').value||scope!==JSON.stringify([actor?.id,workspaceContext]))return;gradeRequestRows=data.rows;renderGradeRequestList();}catch(e){if(sequence===gradeRequestListSequence)$('grade-request-message').textContent=e.message;}}
 function renderGradeRequestList(){
  const status=$('grade-request-status').value,q=$('grade-request-search').value.trim().toLocaleLowerCase();
  const rows=gradeRequestRows.filter(r=>gradeRequestMatchesStatus(r,status)&&(!q||[r.number,r.createdByName,r.reason].join(' ').toLocaleLowerCase().includes(q)));
