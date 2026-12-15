@@ -367,7 +367,7 @@ function setupStudentAnnual(row,current){
   const field=$(id);
   field.readOnly=!!current||!allowed;
   field.tabIndex=field.readOnly?-1:0;
-  const hint=!row&&!field.readOnly?(id==='student-current-file'?directory.nextFileNumber:directory.nextFormNumber):null;
+  const hint=!field.readOnly?(id==='student-current-file'?directory.nextFileNumber:directory.nextFormNumber):null;
   field.placeholder=field.readOnly?'ضمن التسجيل السنوي':hint||(id==='student-current-file'?'أدخل رقم الملف':'أدخل رقم الاستمارة');
   field.toggleAttribute(id==='student-current-file'?'data-file-hint':'data-form-hint',!!hint);
   field.title=hint?(id==='student-current-form'?'اترك الخانة فارغة لاعتماد الرقم المقترح أو اكتب رقم استمارة، حتى لو كان مستخدمًا.':'اترك الخانة فارغة للترقيم التلقائي أو اكتب رقم ملف غير مستخدم في هذه السنة.'):'';
@@ -381,8 +381,12 @@ function readStudentAnnual(){
  const current=studentAnnualCurrent,sectionId=$('student-annual-section').value,classification=$('student-annual-classification').value,fileNumber=$('student-current-file').value.trim(),formNumber=$('student-current-form').value.trim();
  if(current&&sectionId===current.section_id&&classification===(current.classification||''))return undefined;
  if(!current&&!$('student-annual-grade').value&&!sectionId&&!classification&&!fileNumber&&!formNumber)return undefined;
- const autoFormNumber=!studentEditing&&!formNumber&&$('student-current-form').hasAttribute('data-form-hint');
- const autoFileNumber=!studentEditing&&!fileNumber&&$('student-current-file').hasAttribute('data-file-hint');
+ if(!current&&$('student-active').value!=='true'){
+  $('student-error').dataset.field='student-active';$('student-active').focus();
+  throw new Error('التسجيل السنوي يتطلب طالبًا نشطًا. يمكنك ترك حقول التسجيل فارغة لحفظ بيانات الطالب فقط.');
+ }
+ const autoFormNumber=!current&&!formNumber&&$('student-current-form').hasAttribute('data-form-hint');
+ const autoFileNumber=!current&&!fileNumber&&$('student-current-file').hasAttribute('data-file-hint');
  for(const [id,label] of [['student-current-file','رقم الملف الحالي'],['student-current-form','رقم الاستمارة'],['student-annual-grade','الصف'],['student-annual-section','الشعبة'],['student-annual-classification','حالة التسجيل']]){
   const field=$(id);
   if((id==='student-current-file'&&autoFileNumber)||(id==='student-current-form'&&autoFormNumber))continue;
@@ -404,7 +408,7 @@ $('student-form').addEventListener('input',event=>{
   error.textContent='';delete error.dataset.field;
  }
 });
-$('student-form').onsubmit=async e=>{e.preventDefault();delete $('student-error').dataset.field;$('student-save').disabled=true;$('student-error').textContent='جارٍ حفظ التعديلات…';try{const result=await api(directoryPath('students'),{method:'POST',body:{...Object.fromEntries(['address','phone','phone2','nationality','religion','external_school_number','birth_place'].map(key=>[key,$('student-contact-'+key).value])),id:studentEditing?.id,guardianAccount:readStudentGuardianAccount(),annualEnrollment:readStudentAnnual(),reason:$('student-correction-reason')?.value||'',nameParts:studentEditing&&!studentEditing.name_parts&&![0,1,2,3,4].some(i=>$('student-part-'+i).value.trim())?undefined:[0,1,2,3,4].map(i=>$('student-part-'+i).value),name:$('student-name').value,fatherName:$('student-father').value,gender:$('student-gender').value,birthDate:studentBirthDate($('student-birth').value),branchId:$('student-branch').value||null,guardianId:$('student-guardian').value,relationship:$('student-relationship').value,active:$('student-active').value==='true'}});await loadDirectory();const saved=directory.students.find(s=>s.id===result.id);const expected=$('student-name').value;if(!saved||saved.name!==expected)throw new Error('لم يظهر التعديل في البيانات المحفوظة؛ أبقِ النافذة مفتوحة وأعد المحاولة.');const assigned=!studentEditing&&directory.enrollments.find(e=>e.student_id===result.id&&e.period_id===workspaceContext.periodId);
+$('student-form').onsubmit=async e=>{e.preventDefault();delete $('student-error').dataset.field;$('student-save').disabled=true;$('student-error').textContent='جارٍ حفظ التعديلات…';try{const result=await api(directoryPath('students'),{method:'POST',body:{...Object.fromEntries(['address','phone','phone2','nationality','religion','external_school_number','birth_place'].map(key=>[key,$('student-contact-'+key).value])),id:studentEditing?.id,guardianAccount:readStudentGuardianAccount(),annualEnrollment:readStudentAnnual(),reason:$('student-correction-reason')?.value||'',nameParts:studentEditing&&!studentEditing.name_parts&&![0,1,2,3,4].some(i=>$('student-part-'+i).value.trim())?undefined:[0,1,2,3,4].map(i=>$('student-part-'+i).value),name:$('student-name').value,fatherName:$('student-father').value,gender:$('student-gender').value,birthDate:studentBirthDate($('student-birth').value),branchId:$('student-branch').value||null,guardianId:$('student-guardian').value,relationship:$('student-relationship').value,active:$('student-active').value==='true'}});await loadDirectory();const saved=directory.students.find(s=>s.id===result.id);const expected=$('student-name').value;if(!saved||saved.name!==expected)throw new Error('لم يظهر التعديل في البيانات المحفوظة؛ أبقِ النافذة مفتوحة وأعد المحاولة.');const assigned=!studentAnnualCurrent&&directory.enrollments.find(e=>e.student_id===result.id&&e.period_id===workspaceContext.periodId);
  $('student-dialog').close();message(assigned?'تم حفظ بيانات الطالب · رقم الملف: '+assigned.file_number+' · رقم الاستمارة: '+assigned.form_number:'تم حفظ بيانات الطالب وتحديث القائمة');}catch(e){$('student-error').textContent=e.message;
   const conflict=e.message.includes('رقم الملف مستخدم')?'student-current-file':null;
   if(conflict&&!$(conflict).readOnly){$('student-error').dataset.field=conflict;$(conflict).focus();$(conflict).select();}

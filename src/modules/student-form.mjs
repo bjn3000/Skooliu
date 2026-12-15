@@ -28,7 +28,7 @@ export function saveStudentForm(db,uid,sid,input){return transaction(db,()=>{
   else{
    let {fileNumber,formNumber}=annual;
    // A suggestion is never reserved. Recheck both sequences under the same write lock.
-   if(!input.id&&(annual.autoFileNumber===true||annual.autoFormNumber===true)){
+   if(annual.autoFileNumber===true||annual.autoFormNumber===true){
     const numbers=studentNumberSuggestions(db,sid,annual.periodId);
     if(annual.autoFileNumber===true&&(fileNumber==null||typeof fileNumber==='string'&&!fileNumber.trim())){
      fileNumber=numbers.nextFileNumber;

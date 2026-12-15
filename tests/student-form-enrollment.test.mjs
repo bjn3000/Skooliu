@@ -120,3 +120,29 @@ test('imported previous files are scoped to the selected year and independent of
   assert.deepEqual(enrollments(),original);
  }finally{f.db.close();}
 });
+
+test('existing students get file and form suggestions on first annual registration only',()=>{
+ const f=fixture();
+ try{workspaceScope.run(f.context,()=>{
+  const args=[f.db,f.uid,f.sid],annual={periodId:f.p.id,sectionId:f.section,classification:'promoted',
+   fileNumber:'',formNumber:'',autoFileNumber:true,autoFormNumber:true};
+  const make=name=>saveStudentForm(...args,{branchId:f.bid,name});
+  const id=make('طالب سابق'),second=make('طالب ثان');
+  const number=()=>f.db.prepare('SELECT number FROM students WHERE id=?').get(id).number;
+  const original=number();
+  const read=student=>f.db.prepare('SELECT file_number,form_number FROM student_enrollments WHERE student_id=? AND period_id=?').get(student,f.p.id);
+  f.db.prepare('INSERT INTO student_previous_files VALUES(?,?,?)').run(id,f.p.id,'0090');
+  const save=(student,annualEnrollment)=>saveStudentForm(...args,{id:student,name:'طالب سابق',active:true,annualEnrollment});
+  save(id,undefined);assert.equal(read(id),undefined);
+  assert.throws(()=>save(id,{...annual,fileNumber:'001'}),/رقم الملف مستخدم/);
+  assert.equal(read(id),undefined);
+  save(second,{...annual,formNumber:'1'});
+  assert.deepEqual({...read(second)},{file_number:'2',form_number:'1'});
+  save(id,annual);
+  assert.deepEqual({...read(id)},{file_number:'3',form_number:'2'});
+  assert.equal(number(),original);
+  assert.equal(studentDirectory(...args).students.find(s=>s.id===id).previous_file_number,'0090');
+  assert.throws(()=>save(id,annual),/مسجل في هذه السنة/);
+  assert.deepEqual({...read(id)},{file_number:'3',form_number:'2'});
+ });}finally{f.db.close();}
+});
