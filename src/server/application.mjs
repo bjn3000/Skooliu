@@ -19,7 +19,7 @@ import {schoolResetPreview,resetSchoolData} from '../modules/school-reset.mjs';
 import {consumeRegistrationLogin,publicContact,savePublicContact,registerSchool,signupThrottle,registrationSlug,subscriptionStatus,requireSubscription,listSubscriptions,saveSubscription} from '../modules/subscriptions.mjs';
 import {schoolApplications,saveSchoolApplication,schoolDashboard,requireApplication,applicationForRoute} from '../modules/applications.mjs';
 import {gradeRequestUpdates,markGradeRequestUpdatesRead} from '../modules/grade-request-notifications.mjs';
-import {pendingGradeRequests,gradeRequests,saveGradeRequest,transitionGradeRequest,legacyGradeDraft} from '../modules/grade-requests.mjs';
+import {pendingGradeRequests,gradeRequests,saveGradeRequest,transitionGradeRequest,postReviewedGradeRequests,legacyGradeDraft} from '../modules/grade-requests.mjs';
 import {resolveTenantHost,tenantSettings,saveTenantSettings,checkTenantActor} from '../modules/tenants.mjs';
 import {examRoomReport,examSeatPreview,examSeatCards,saveExamSeats,examRooms,saveExamRoom,deleteExamRoom,assignExamRoom,clearExamAssignments} from '../modules/monthly-marks.mjs';
 import {academicRatingSettings,saveAcademicRatingSettings} from '../modules/monthly-marks.mjs';
@@ -136,6 +136,8 @@ export function createApplication({db,origin,setupToken,onSetup=()=>{},baseDomai
   if(teacherAccessPath){const [,sid,resource]=teacherAccessPath;if(resource==='teacher-assignments'){if(req.method==='GET'){send(200,teacherAssignmentOptions(db,session.actor.id,sid));return;}if(req.method==='POST'){send(200,saveTeacherAssignments(db,session.actor.id,sid,await body(req)));return;}}else {if(req.method==='GET'){send(200,teacherOptions(db,session.actor.id,sid));return;}if(req.method==='POST'){send(200,teacherRoster(db,session.actor.id,sid,await body(req)));return;}}}
   const notificationPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/grade-requests\/notifications(?:\/(read))?$/);
   if(notificationPath){const [,sid,read]=notificationPath;if(req.method==='GET'&&!read){send(200,gradeRequestUpdates(db,session.actor.id,sid));return;}if(req.method==='POST'&&read){send(200,markGradeRequestUpdatesRead(db,session.actor.id,sid,await body(req)));return;}}
+  const batchPost=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/grade-requests\/batch\/post$/);
+  if(batchPost&&req.method==='POST'){const input=await body(req);send(200,postReviewedGradeRequests(db,session.actor.id,batchPost[1],input));return;}
   const changesPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/grade-requests(?:\/([a-f0-9-]{36})(?:\/(post|revert|cancel|submit))?)?$/);
   if(changesPath){const [,sid,id,action]=changesPath;if(req.method==='GET'&&!action){send(200,!id&&['pending','all'].includes(url.searchParams.get('summary'))?pendingGradeRequests(db,session.actor.id,sid,url.searchParams.get('summary')==='all'):gradeRequests(db,session.actor.id,sid,id,!id&&url.searchParams.get('status')==='review',!id&&url.searchParams.get('status')==='all',{draftOnly:!id&&url.searchParams.get('status')==='draft'}));return;}if(req.method==='POST'){const input=await body(req);send(200,action?transitionGradeRequest(db,session.actor.id,sid,id,action,input):saveGradeRequest(db,session.actor.id,sid,{...input,...(id?{id}:{})}));return;}}
   const portalPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/academic-portal$/);

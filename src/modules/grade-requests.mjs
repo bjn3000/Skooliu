@@ -20,3 +20,33 @@ function writeMark(db,uid,sid,request,row,values,revision){if(request.kind==='mo
 export function transitionGradeRequest(db,uid,sid,id,action,input){return transaction(db,()=>{checkProfilePermission(db,actorFor(db,uid),({post:'grades.approve',revert:'grades.revert',cancel:'grades.cancel',submit:'grades.submit'}[action]||'!'));const {actor,scope}=context(db,uid,sid),request=gradeRequests(db,uid,sid,id);if(request.revision!==input.revision)fail('تغير الطلب؛ أعد فتحه');if(!['post','revert','cancel','submit'].includes(action))fail('إجراء غير صحيح');if(action==='submit'){if(actor.role!=='teacher'||request.created_by!==uid||request.status!=='draft'||request.submitted_at)fail('الطلب غير متاح للإرسال');if(!request.rows.some(r=>JSON.stringify(r.before)!==JSON.stringify(r.after)))fail('لا توجد درجات جديدة أو تعديلات لإرسالها');for(const row of request.rows)currentMark(db,uid,sid,request.kind,request.period_key,row);db.prepare('UPDATE grade_change_requests SET submitted_at=?,revision=revision+1,updated_by=?,updated_at=? WHERE id=?').run(new Date().toISOString(),uid,new Date().toISOString(),id);event(db,uid,sid,scope.branchId,id,'grades.request.submitted',{});return gradeRequests(db,uid,sid,id);}if(action==='cancel'){if(request.status!=='draft')fail('يمكن إلغاء المسودة فقط؛ الطلب المرحّل يحتاج تراجعًا');if(request.created_by!==uid&&!['school_admin','branch_manager'].includes(actor.role))fail('لا يمكنك إلغاء طلب مستخدم آخر');db.prepare("UPDATE grade_change_requests SET status='cancelled',revision=revision+1,updated_by=?,updated_at=? WHERE id=?").run(uid,new Date().toISOString(),id);event(db,uid,sid,scope.branchId,id,'grades.request.cancelled',{});return gradeRequests(db,uid,sid,id);}requireRole(actor,['school_admin','branch_manager']);if(request.request_origin==='teacher'&&action==='post'&&!request.submitted_at)fail('المعلم لم يرسل الطلب للمراجعة بعد');if(request.request_origin==='teacher'&&action==='post'){workspaceScope.run({...scope,userId:request.created_by},()=>{for(const row of request.rows)requireTeacherSubject(db,request.created_by,sid,row.sectionId,row.subjectName);});}if(request.status!==(action==='post'?'draft':'posted'))fail('حالة الطلب لا تسمح بهذا الإجراء');const reason=String(input.reason||'').trim();if(action==='revert'&&(!reason||reason.length>500))fail('أدخل سبب التراجع');const changed=request.rows.filter(r=>JSON.stringify(r.before)!==JSON.stringify(r.after));if(!changed.length)fail('لا توجد تغييرات لترحيلها');for(const row of changed){const current=currentMark(db,uid,sid,request.kind,request.period_key,row);const expectedRevision=action==='post'?row.baseRevision:row.postedRevision,expectedValues=action==='post'?row.before:row.after;if(current.revision!==expectedRevision||JSON.stringify(current.values)!==JSON.stringify(expectedValues))fail('تعارض في درجة '+row.name+' / '+row.subjectName+'؛ توجد تغييرات أحدث، لم يتم تطبيق أي تغيير');}for(const row of changed){const current=currentMark(db,uid,sid,request.kind,request.period_key,row);writeMark(db,uid,sid,request,row,action==='post'?row.after:row.before,current.revision);if(action==='post')row.postedRevision=current.revision+1;}const now=new Date().toISOString();if(action==='post')db.prepare("UPDATE grade_change_requests SET status='posted',rows_json=?,posted_by=?,posted_at=?,revision=revision+1,updated_by=?,updated_at=? WHERE id=?").run(JSON.stringify(request.rows),uid,now,uid,now,id);else db.prepare("UPDATE grade_change_requests SET status='reverted',reverted_by=?,reverted_at=?,reversal_reason=?,revision=revision+1,updated_by=?,updated_at=? WHERE id=?").run(uid,now,reason,uid,now,id);event(db,uid,sid,scope.branchId,id,action==='post'?'grades.request.posted':'grades.request.reverted',{number:request.number,count:changed.length,reason});return gradeRequests(db,uid,sid,id);});}
 
 export function legacyGradeDraft(db,uid,sid,type,input){const monthly=type.includes('monthly'),student=type.startsWith('student');const rows=(input.rows||[]).map(row=>({enrollmentId:student?input.enrollmentId:row.enrollmentId,subjectName:student?row.subjectName:input.subjectName,revision:row.revision,values:monthly?row.values:[row.mark]}));const request=saveGradeRequest(db,uid,sid,{kind:monthly?'monthly':'term',month:input.month,term:input.term,reason:input.reason||'إدخال أو تعديل درجات من شاشة الرصد',rows});const current=(monthly?(student?studentMonthlyRoster:monthlyRoster):(student?studentTermExams:classTermExams))(db,uid,sid,input);return {...current,gradeRequest:{id:request.id,number:request.number,status:request.status}};}
+
+// All selected requests post together or roll back together, including their audit events.
+export function postReviewedGradeRequests(db,uid,sid,input){
+ return transaction(db,()=>{
+  const {actor}=context(db,uid,sid);
+  requireRole(actor,['school_admin']);
+  checkProfilePermission(db,actor,'grades.read');
+  checkProfilePermission(db,actor,'grades.approve');
+  const selections=input?.requests;
+  if(!Array.isArray(selections)||!selections.length)fail('حدد طلبًا واحدًا على الأقل بانتظار الاعتماد.');
+  const ids=new Set();
+  for(const item of selections){
+   if(typeof item?.id!=='string'||!item.id||!Number.isSafeInteger(item.revision)||item.revision<1)fail('بيانات التحديد غير صحيحة.');
+   if(ids.has(item.id))fail('تكرر طلب في التحديد.');
+   ids.add(item.id);
+  }
+  for(const {id,revision} of selections){
+   const request=gradeRequests(db,uid,sid,id);
+   if(request.revision!==revision)fail('تغير الطلب رقم '+request.number+'، حدّث القائمة وراجع التحديد.');
+   if(!request.awaitingReview)fail('الطلب رقم '+request.number+' ليس بانتظار الاعتماد.');
+   try{
+    transitionGradeRequest(db,uid,sid,id,'post',{revision});
+   }catch(error){
+    if(error instanceof DomainError&&error.code==='INVALID_INPUT')fail('الطلب رقم '+request.number+' — '+error.message);
+    throw error;
+   }
+  }
+  return {posted:ids.size};
+ });
+}

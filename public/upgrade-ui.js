@@ -99,21 +99,109 @@ async function openGradeRequests(id=null,status='draft'){
  gradeRequestRows=[];$('grade-requests-list').replaceChildren();
  await refreshGradeRequests();if(id)await loadGradeRequest(id);document.querySelector('#workspace>main').scrollTop=0;
 }
-let gradeRequestListSequence=0;
-async function refreshGradeRequests(){const sequence=++gradeRequestListSequence,status=$('grade-request-status').value,scope=JSON.stringify([actor?.id,workspaceContext]);try{const data=await api(directoryPath('grade-requests')+(status==='review'?'?status=review':status===''?'?status=all':status==='draft'||status==='unsubmitted'?'?status=draft':''));if(sequence!==gradeRequestListSequence||status!==$('grade-request-status').value||scope!==JSON.stringify([actor?.id,workspaceContext]))return;gradeRequestRows=data.rows;renderGradeRequestList();}catch(e){if(sequence===gradeRequestListSequence)$('grade-request-message').textContent=e.message;}}
+let gradeRequestListSequence=0,gradeListLoading=false;
+const gradeListScope=()=>JSON.stringify([actor?.id,actor?.schoolId,workspaceContext?.branchId,workspaceContext?.periodId]);
+function canPostGradeBatch(){
+ return actor?.role==='school_admin'&&accessAllowed('grades.read')&&accessAllowed('grades.approve');
+}
+function gradeBatchBoxes(){
+ return [...$('grade-requests-list').querySelectorAll('tbody input.grade-batch-check')];
+}
+function gradeBatchEligible(row){return row.status==='draft'&&row.awaitingReview===true;}
+function showGradeBatch(){
+ return canPostGradeBatch()&&['draft','review',''].includes($('grade-request-status').value);
+}
+function syncGradeBatch(){
+ const boxes=gradeBatchBoxes(),count=boxes.filter(box=>box.checked).length;
+ const all=$('grade-batch-all'),post=$('grade-batch-post');
+ if(all){
+  all.disabled=gradeRequestBusy||!boxes.length;
+  all.checked=count>0&&count===boxes.length;
+  all.indeterminate=count>0&&count<boxes.length;
+ }
+ post.hidden=!showGradeBatch();
+ post.disabled=gradeListLoading||gradeRequestBusy||!count;
+ post.textContent=count?'ترحيل المحدد ('+count+')':'ترحيل المحدد';
+}
+async function refreshGradeRequests(){
+ const sequence=++gradeRequestListSequence,status=$('grade-request-status').value,scope=gradeListScope();
+ gradeRequestRows=[];gradeListLoading=true;
+ if(!gradeRequestBusy)$('grade-batch-message').textContent='';
+ $('grade-requests-list').replaceChildren();syncGradeBatch();
+ const query=status==='review'?'?status=review':status===''?'?status=all':status==='draft'||status==='unsubmitted'?'?status=draft':'';
+ try{
+  const data=await api(directoryPath('grade-requests')+query);
+  if(sequence!==gradeRequestListSequence||status!==$('grade-request-status').value||scope!==gradeListScope())return;
+  gradeRequestRows=data.rows;renderGradeRequestList();
+ }catch(e){
+  if(sequence===gradeRequestListSequence&&scope===gradeListScope())$('grade-request-message').textContent=e.message;
+ }finally{
+  if(sequence===gradeRequestListSequence){gradeListLoading=false;syncGradeBatch();}
+ }
+}
+function gradeBatchCheckbox(label){
+ const box=document.createElement('input');
+ box.type='checkbox';box.className='grade-batch-check';box.setAttribute('aria-label',label);
+ return box;
+}
+$('grade-requests-list').addEventListener('change',event=>{
+ const box=event.target;
+ if(!box.matches('.grade-batch-check'))return;
+ if(box.id==='grade-batch-all')for(const item of gradeBatchBoxes())item.checked=box.checked;
+ syncGradeBatch();
+});
+$('grade-batch-post').onclick=async()=>{
+ if(gradeRequestBusy||gradeListLoading||!showGradeBatch())return;
+ const selected=new Set(gradeBatchBoxes().filter(b=>b.checked).map(b=>b.value));
+ const rows=gradeRequestRows.filter(r=>selected.has(r.id)&&gradeBatchEligible(r));
+ if(!rows.length||rows.length!==selected.size)return;
+ const changes=rows.reduce((sum,row)=>sum+Number(row.count),0);
+ const numbers=rows.slice(0,12).map(r=>r.number).join('، ')+(rows.length>12?' …':'');
+ if(!confirm('هل تريد ترحيل الطلبات المحددة واعتماد درجاتها رسميًا؟\nعدد الطلبات: '+rows.length+' · عدد التغييرات: '+changes+'\nأرقام الطلبات: '+numbers))return;
+ const scope=gradeListScope(),list=$('grade-requests-list'),message=$('grade-batch-message');
+ const controls=[$('grade-request-status'),$('grade-request-search'),$('grade-requests-refresh')];
+ gradeRequestBusy=true;list.inert=true;for(const el of controls)el.disabled=true;
+ syncGradeBatch();message.textContent='جارٍ ترحيل الطلبات المحددة…';
+ try{
+  const result=await api(directoryPath('grade-requests')+'/batch/post',{method:'POST',body:{requests:rows.map(({id,revision})=>({id,revision}))}});
+  if(scope!==gradeListScope())return;
+  if(selected.has(monthlyRequest?.id))monthlyRequest=null;
+  if(selected.has(termRequest?.id))termRequest=null;
+  message.textContent='تم ترحيل '+result.posted+' من الطلبات واعتماد الدرجات.';
+  await refreshGradeRequests();
+ }catch(e){
+  if(scope===gradeListScope())message.textContent=e.message+' حدّث القائمة للتحقق من حالات الطلبات قبل إعادة المحاولة.';
+ }finally{
+  gradeRequestBusy=false;list.inert=false;for(const el of controls)el.disabled=false;
+  syncGradeBatch();
+ }
+};
+
 function renderGradeRequestList(){
  const status=$('grade-request-status').value,q=$('grade-request-search').value.trim().toLocaleLowerCase();
  const rows=gradeRequestRows.filter(r=>gradeRequestMatchesStatus(r,status)&&(!q||[r.number,r.createdByName,r.reason].join(' ').toLocaleLowerCase().includes(q)));
  const table=document.createElement('table');table.className='accounts-table';const header=table.createTHead().insertRow();
+ const batch=showGradeBatch();
+ if(batch){
+  const th=document.createElement('th'),label=document.createElement('label'),all=gradeBatchCheckbox('تحديد كل الطلبات الظاهرة بانتظار الاعتماد');
+  th.className='grade-batch-cell';th.scope='col';all.id='grade-batch-all';
+  label.append(all,document.createTextNode('الكل'));th.append(label);header.append(th);
+ }
  for(const label of ['الطلب','الموظف','تاريخ الحفظ','الصف والشعبة','النوع / الفترة','رقم المادة','الحالة','السبب','التغييرات','التفاصيل']){const th=document.createElement('th');th.textContent=label;header.append(th);}
  const body=table.createTBody();
  for(const row of rows){const tr=body.insertRow();tr.dataset.requestId=row.id;
   for(const value of [row.number,row.createdByName,new Date(row.updated_at).toLocaleString('ar'),(row.sections||[]).map(gradeReviewSection).filter(Boolean).join('، ')||'—',(row.kind==='monthly'?'شهري ':'فصلي ')+row.period_key,(row.subjects||[]).map(subject=>subject.number??'—').join('، ')||'—',gradeRequestStatusLabel(row),row.reason,row.count])tr.insertCell().textContent=value;
   tr.cells[3].title=(row.sections||[]).map(section=>[classLabels.grade(section.grade),classLabels.section(section.section)].filter(Boolean).join(' / ')).join('، ');
   tr.cells[5].title=(row.subjects||[]).map(subject=>(subject.number??'—')+' — '+subject.name).join('، ');
+  if(batch){
+   const cell=tr.insertCell(0);cell.className='grade-batch-cell';
+   if(gradeBatchEligible(row)){
+    const box=gradeBatchCheckbox('تحديد الطلب رقم '+row.number+' للترحيل');box.value=row.id;cell.append(box);
+   }else cell.textContent='—';
+  }
   const button=document.createElement('button');button.type='button';button.textContent=row.status==='posted'?'عرض المرحّل':row.status==='draft'?(gradeRequestNeedsReview(row)?'مراجعة واعتماد':'استكمال المسودة'):'عرض التفاصيل';button.onclick=()=>loadGradeRequest(row.id);tr.insertCell().append(button);
  }
- $('grade-requests-list').replaceChildren(table);if(!rows.length){const empty=document.createElement('p');empty.textContent='لا توجد طلبات مطابقة.';$('grade-requests-list').append(empty);}
+ $('grade-requests-list').replaceChildren(table);syncGradeBatch();if(!rows.length){const empty=document.createElement('p');empty.textContent='لا توجد طلبات مطابقة.';$('grade-requests-list').append(empty);}
 }
 async function loadGradeRequest(id){try{if(!(await gradeRequestCanLeave()))return;const request=await api(directoryPath('grade-requests')+'/'+id);gradeRequestCurrent=request;$('grade-request-list-view').hidden=true;$('grade-request-message').textContent='';renderGradeRequest();document.querySelector('#workspace>main').scrollTop=0;}catch(e){$('grade-request-message').textContent=e.message;}}
 function gradeReviewSection(row){return [classLabels.grade(row.grade),classLabels.section(row.section)].filter(Boolean).join(' ');}

@@ -813,3 +813,13 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
  }
  #workspace #academic-portal .academic-actions :is(#academic-monthly-student,#academic-class,#academic-term1,#academic-term-class1) svg{color:inherit}
 }
+
+#grade-requests-panel #grade-batch-post{min-height:36px;padding:6px 14px;border:1px solid #08613e;border-radius:8px;background:#087443;color:white;font-weight:600;cursor:pointer}
+#grade-requests-panel #grade-batch-post:disabled{background:#e7efec;color:#536860;border-color:#d3dfda;cursor:not-allowed}
+#grade-requests-panel #grade-batch-post[hidden]{display:none!important}
+#grade-requests-panel #grade-requests-list .grade-batch-cell{width:65px;text-align:center;vertical-align:middle}
+#grade-requests-panel .grade-batch-cell label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;margin:0;cursor:pointer}
+#grade-requests-panel input.grade-batch-check{width:17px;height:17px;min-width:0;min-height:0;vertical-align:middle;accent-color:#087443;cursor:pointer;margin:0}
+#grade-requests-panel #grade-requests-list tr:has(td input.grade-batch-check:checked) td{background:#e0f5eb}
+#grade-batch-message:empty{display:none}
+#grade-batch-message{margin:5px 0 10px;color:#16495a}
