@@ -1,5 +1,5 @@
 import {linkGuardianAccount} from './guardian-accounts.mjs';
-import {saveStudent,saveEnrollment,nextStudentFileNumber} from './students.mjs';
+import {saveStudent,saveEnrollment,studentNumberSuggestions} from './students.mjs';
 import {correctEnrollment} from './student-corrections.mjs';
 import {transaction} from '../core/database.mjs';
 import {actorFor} from '../core/access.mjs';
@@ -26,13 +26,20 @@ export function saveStudentForm(db,uid,sid,input){return transaction(db,()=>{
  if(annual){
   if(annual.id)correctEnrollment(db,uid,sid,{...annual,reason:input.reason});
   else{
-   let fileNumber=annual.fileNumber;
-   // Allocate under the form's write transaction, never reserve a number on open.
-   if(!input.id&&annual.autoFileNumber===true&&(fileNumber==null||typeof fileNumber==='string'&&!fileNumber.trim())){
-    fileNumber=nextStudentFileNumber(db,sid,annual.periodId);
-    if(!fileNumber)fail('تعذر اقتراح رقم ملف جديد. أدخل رقم الملف يدويًا.');
+   let {fileNumber,formNumber}=annual;
+   // A suggestion is never reserved. Recheck both sequences under the same write lock.
+   if(!input.id){
+    const numbers=studentNumberSuggestions(db,sid,annual.periodId,formNumber);
+    if(annual.autoFileNumber===true&&(fileNumber==null||typeof fileNumber==='string'&&!fileNumber.trim())){
+     fileNumber=numbers.nextFileNumber;
+     if(!fileNumber)fail('تعذر اقتراح رقم ملف جديد. أدخل رقم الملف يدويًا.');
+    }
+    if(annual.autoFormNumber===true&&(formNumber==null||typeof formNumber==='string'&&!formNumber.trim())){
+     formNumber=numbers.nextFormNumber;
+     if(!formNumber)fail('تعذر اقتراح رقم استمارة جديد. أدخل رقم الاستمارة يدويًا.');
+    }
    }
-   saveEnrollment(db,uid,sid,{...annual,fileNumber,studentId:id});
+   saveEnrollment(db,uid,sid,{...annual,fileNumber,formNumber,studentId:id});
   }
  }
  if(link!==undefined){const student=db.prepare('SELECT guardian_id FROM students WHERE id=? AND school_id=?').get(id,sid);if(!student?.guardian_id)fail('اختر ولي الأمر قبل ربط الحساب المالي');linkGuardianAccount(db,uid,sid,{guardianId:student.guardian_id,accountId:link.accountId||undefined});}

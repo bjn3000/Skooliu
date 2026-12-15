@@ -572,7 +572,8 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
 
 #exam-room-form label[hidden]{display:none!important}
 #exam-room-form #exam-room-number{width:80px}
-#student-form #student-current-file[data-file-hint]::placeholder{color:#8a97a1;opacity:1;font-weight:400}
+#student-form #student-current-file[data-file-hint]::placeholder,
+#student-form #student-current-form[data-form-hint]::placeholder{color:#8a97a1;opacity:1;font-weight:400}
 #exam-room-form #exam-room-number::placeholder{color:#8a97a1;opacity:1;font-weight:400}
 #exam-room-form #exam-room-department{width:126px}
 #exam-room-form #exam-room-name{width:min(164px,80vw)}

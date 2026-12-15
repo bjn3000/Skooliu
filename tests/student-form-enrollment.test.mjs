@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {fixture} from './monthly-marks.test.mjs';import {workspaceScope} from '../src/core/workspace-scope.mjs';
-import {saveStudentForm} from '../src/modules/student-form.mjs';import {saveAcademicSection,studentDirectory,nextStudentFileNumber} from '../src/modules/students.mjs';import {enrollmentCorrectionToken} from '../src/modules/student-corrections.mjs';import {saveMonthlyMarks} from '../src/modules/monthly-marks.mjs';
+import {saveStudentForm} from '../src/modules/student-form.mjs';import {saveAcademicSection,studentDirectory,nextStudentFileNumber,studentNumberSuggestions} from '../src/modules/students.mjs';import {enrollmentCorrectionToken} from '../src/modules/student-corrections.mjs';import {saveMonthlyMarks} from '../src/modules/monthly-marks.mjs';
 test('student form enrollment is atomic, scoped, conflict checked and preserves marks on section changes',()=>{const f=fixture();try{workspaceScope.run(f.context,()=>{
  const b=saveAcademicSection(f.db,f.uid,f.sid,{branchId:f.bid,periodId:f.p.id,gradeCode:'2',gradeName:'الثاني',sectionName:'ب'}),third=saveAcademicSection(f.db,f.uid,f.sid,{branchId:f.bid,periodId:f.p.id,gradeCode:'3',gradeName:'الثالث',sectionName:'أ'});
  const current=()=>f.db.prepare('SELECT * FROM student_enrollments WHERE id=?').get(f.eid),annual=()=>{const e=current();return {id:e.id,token:enrollmentCorrectionToken(e),periodId:f.p.id,sectionId:e.section_id,classification:e.classification||'new',fileNumber:e.file_number,formNumber:e.form_number};};
@@ -62,5 +62,38 @@ test('new student file suggestion is scoped, optional and allocated only on succ
   create('ملف كبير','37','10000000000000000001');
   assert.equal(hint(),'10000000000000000002');
   assert.equal(studentDirectory(...args,{viewBranch:'all'}).nextFileNumber,null);
+ });}finally{f.db.close();}
+});
+
+test('new student form numbers use an independent sequence and reject equivalent manual numbers',()=>{
+ const f=fixture();
+ try{workspaceScope.run(f.context,()=>{
+  const args=[f.db,f.uid,f.sid];
+  const hint=()=>studentDirectory(...args).nextFormNumber;
+  const create=(name,formNumber='',fileNumber='')=>saveStudentForm(...args,{name,branchId:f.bid,
+   annualEnrollment:{periodId:f.p.id,sectionId:f.section,classification:'new',formNumber,fileNumber,autoFileNumber:true,autoFormNumber:true}
+  });
+  const read=id=>f.db.prepare('SELECT form_number,file_number FROM student_enrollments WHERE student_id=?').get(id);
+  assert.equal(hint(),'2');
+  assert.equal(studentDirectory(...args,{viewBranch:'all'}).nextFormNumber,null);
+  assert.equal(read(create('يدوي','۰۰۴۹','300')).form_number,'۰۰۴۹');
+  const first=hint(),second=hint();
+  assert.equal(first,'0050');assert.equal(second,first);
+  const a=read(create('أول')),b=read(create('ثان'));
+  assert.equal(a.form_number,first);assert.equal(b.form_number,'0051');
+  assert.equal(a.file_number,'301');assert.equal(b.file_number,'302');
+  const count=()=>f.db.prepare('SELECT COUNT(*) n FROM students').get().n;
+  const previous=count();
+  for(const duplicate of ['0050','50','٠٥٠',' ۰۰۵۰ ','49'])assert.throws(()=>create('مكرر',duplicate),/رقم الاستمارة مستخدم/);
+  assert.throws(()=>create('ملف مكرر','','302'),/رقم الملف مستخدم/);
+  assert.equal(count(),previous);assert.equal(hint(),'0052');
+  assert.equal(read(create('مرجع نصي','A-999')).form_number,'A-999');
+  assert.equal(hint(),'0052');
+  assert.throws(()=>create('مرجع مكرر','A-999'),/رقم الاستمارة مستخدم/);
+  assert.equal(read(create('ملف يدوي','','601')).form_number,'0052');
+  create('تسلسل كبير','10000000000000000001');
+  assert.equal(hint(),'10000000000000000002');
+  assert.equal(studentNumberSuggestions(f.db,f.sid,'other-year').nextFormNumber,'1');
+  assert.equal(studentNumberSuggestions(f.db,'other-school',f.p.id).nextFormNumber,'1');
  });}finally{f.db.close();}
 });
