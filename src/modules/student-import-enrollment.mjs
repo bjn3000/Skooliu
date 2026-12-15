@@ -1,3 +1,4 @@
+import {fileNumberKey} from '../core/student-file-number.mjs';
 import {createHash} from 'node:crypto';
 import {DomainError} from '../core/errors.mjs';
 import {saveEnrollment} from './students.mjs';
@@ -52,7 +53,11 @@ export function planAnnualImport(db,sid,ctx,cells,student){
  const file=supplied['رقم الملف']||current?.file_number,form=supplied['رقم الاستمارة']||current?.form_number;
  if(!file||!form||file.length>50||form.length>50)fail('رقم الملف ورقم الاستمارة مطلوبان للقيد، وبحد أقصى 50 حرفًا');
  if(current&&((section&&current.section_id!==section.id)||current.file_number!==file||current.form_number!==form))fail('القيد السنوي موجود بقيم مختلفة؛ صححه من شاشة القيد قبل الاستيراد');
- if(db.prepare('SELECT id FROM student_enrollments WHERE school_id=? AND period_id=? AND file_number=? AND id<>?').get(sid,ctx.periodId,file,current?.id||''))fail('رقم الملف مستخدم لطالب آخر في السنة');
+ if(!current){
+  // This context is local to one preview. Build the year's lookup once for all rows.
+  ctx.fileKeys??=new Set(db.prepare('SELECT file_number FROM student_enrollments WHERE school_id=? AND period_id=?').all(sid,ctx.periodId).map(r=>fileNumberKey(r.file_number)));
+  if(ctx.fileKeys.has(fileNumberKey(file)))fail('رقم الملف مستخدم لطالب آخر في السنة');
+ }
  const number=supplied['رقم الجلوس']?Number(digits(supplied['رقم الجلوس'])):null;
  if(number!==null&&(!/^[0-9]+$/.test(digits(supplied['رقم الجلوس']))||!Number.isSafeInteger(number)||number<1||number>999999999))fail('رقم الجلوس عدد صحيح من 1 إلى 999999999');
  if(number!==null&&db.prepare('SELECT enrollment_id FROM exam_seats WHERE school_id=? AND branch_id=? AND period_id=? AND seat_number=? AND enrollment_id<>?').get(sid,ctx.branchId,ctx.periodId,number,current?.id||''))fail('رقم الجلوس مستخدم لطالب آخر في الفرع والسنة');

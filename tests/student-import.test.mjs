@@ -21,6 +21,10 @@ test('form references may repeat within a batch and across imports; file numbers
  assert.equal(f.db.prepare("SELECT count(*) n FROM student_enrollments WHERE form_number='shared-form'").get().n,3);
  assert.equal(f.preview([{...annualRow(204),'رقم الملف':'F201'}]).summary.error,1);
  const dup=f.preview([{...annualRow(205),'رقم الملف':'same'},{...annualRow(206),'رقم الملف':'same'}]);assert.equal(dup.summary.error,2);
+ assert.equal(f.preview([{...annualRow(205),'رقم الملف':'0050'},{...annualRow(206),'رقم الملف':'٥٠'}]).summary.error,2);
+ f.commit(f.preview([{...annualRow(207),'رقم الملف':'0050'}]));
+ assert.equal(f.preview([{...annualRow(208),'رقم الملف':'٥٠'}]).summary.error,1);
+ assert.equal(f.preview([{...annualRow(205),'رقم الاستمارة':'R201'},{...annualRow(206),'رقم الاستمارة':'R201'}]).summary.error,0);
  assert.deepEqual(f.db.prepare('PRAGMA foreign_key_check').all(),[]);
 });
 

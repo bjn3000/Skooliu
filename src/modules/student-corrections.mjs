@@ -1,3 +1,4 @@
+import {fileNumberInUse} from '../core/student-file-number.mjs';
 import {checkProfilePermission} from '../core/permission-policy.mjs';
 import {randomUUID,createHash} from 'node:crypto';
 import {actorFor,requireRole,requireSchool,requireBranch} from '../core/access.mjs';
@@ -24,7 +25,7 @@ export function correctEnrollment(db,uid,sid,input){return transaction(db,()=>{c
   if(marked||requests)fail('للطالب درجات أو طلبات تعديل مرتبطة بصفه الحالي؛ يلزم مراجعة مطابقة المواد قبل تغيير الصف. يمكن تغيير الشعبة داخل الصف نفسه.');
  }
  const file=String(input.fileNumber??'').trim(),form=String(input.formNumber??'').trim();if(!file||!form||file.length>50||form.length>50)fail('رقم الملف والاستمارة مطلوبان وبحد أقصى 50 حرفًا');
- if(db.prepare('SELECT id FROM student_enrollments WHERE school_id=? AND period_id=? AND file_number=? AND id<>?').get(sid,old.period_id,file,old.id))fail('رقم الملف مستخدم لطالب آخر');
+ if(file!==old.file_number&&fileNumberInUse(db,sid,old.period_id,file,old.id))fail('رقم الملف مستخدم لطالب آخر');
  if(!['','new','promoted','repeating'].includes(input.classification??''))fail('تصنيف القيد غير صحيح');
  db.prepare('UPDATE student_enrollments SET section_id=?,file_number=?,form_number=?,classification=? WHERE id=?').run(section.id,file,form,input.classification||null,old.id);
  if(gradeChanged){db.prepare('DELETE FROM enrollment_subjects WHERE enrollment_id=?').run(old.id);for(const s of db.prepare('SELECT subject_name,kind FROM subject_plans WHERE school_id=? AND period_id=? AND grade_code=? AND kind IN(1,2)').all(sid,old.period_id,section.grade_code))db.prepare('INSERT INTO enrollment_subjects(enrollment_id,subject_name,kind,subject_number) VALUES(?,?,?,?)').run(old.id,s.subject_name,s.kind,db.prepare('SELECT number FROM subject_catalog WHERE school_id=? AND name=?').get(sid,s.subject_name)?.number??null);}

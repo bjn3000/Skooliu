@@ -10,6 +10,7 @@ test('student form enrollment is atomic, scoped, conflict checked and preserves 
  assert.throws(()=>saveStudentForm(f.db,f.uid,f.sid,{id:f.student,name:'لا يحفظ',reason:'نقل صف مختلف',annualEnrollment:{...annual(),sectionId:third}}),/درجات أو طلبات/);
  assert.throws(()=>saveStudentForm(f.db,f.uid,f.sid,{name:'طالب خاطئ',branchId:f.bid,annualEnrollment:{...annual()}}),/القيد لا يخص/);
  const id=saveStudentForm(f.db,f.uid,f.sid,{name:'طالب جديد',branchId:f.bid,annualEnrollment:{periodId:f.p.id,sectionId:b,classification:'new',fileNumber:'0042',formNumber:'0043'}});const e=f.db.prepare('SELECT * FROM student_enrollments WHERE student_id=?').get(id);assert.equal(e.section_id,b);assert.equal(e.file_number,'0042');
+ assert.throws(()=>saveStudentForm(f.db,f.uid,f.sid,{id:f.student,name:before.name,reason:'تجربة تكرار الملف',annualEnrollment:{...annual(),fileNumber:'٤٢'}}),/رقم الملف مستخدم/);
  const n=f.db.prepare('SELECT COUNT(*) n FROM students').get().n;assert.throws(()=>saveStudentForm(f.db,f.uid,f.sid,{name:'مكرر',branchId:f.bid,annualEnrollment:{periodId:f.p.id,sectionId:b,classification:'new',fileNumber:'0042',formNumber:'9'}}));assert.equal(f.db.prepare('SELECT COUNT(*) n FROM students').get().n,n);
  });}finally{f.db.close();}});
 
@@ -65,7 +66,7 @@ test('new student file suggestion is scoped, optional and allocated only on succ
  });}finally{f.db.close();}
 });
 
-test('new student form numbers use an independent sequence and reject equivalent manual numbers',()=>{
+test('new student form numbers use an independent sequence and accept repeated manual numbers without reusing file numbers',()=>{
  const f=fixture();
  try{workspaceScope.run(f.context,()=>{
   const args=[f.db,f.uid,f.sid];
@@ -84,12 +85,12 @@ test('new student form numbers use an independent sequence and reject equivalent
   assert.equal(a.file_number,'301');assert.equal(b.file_number,'302');
   const count=()=>f.db.prepare('SELECT COUNT(*) n FROM students').get().n;
   const previous=count();
-  for(const duplicate of ['0050','50','٠٥٠',' ۰۰۵۰ ','49'])assert.throws(()=>create('مكرر',duplicate),/رقم الاستمارة مستخدم/);
-  assert.throws(()=>create('ملف مكرر','','302'),/رقم الملف مستخدم/);
-  assert.equal(count(),previous);assert.equal(hint(),'0052');
+  for(const duplicate of ['0050','50','٠٥٠',' ۰۰۵۰ ','49'])assert.equal(read(create('مكرر',duplicate)).form_number,duplicate.trim());
+  for(const file of ['302','00302','٣٠٢','۰۰۳۰۲'])assert.throws(()=>create('ملف مكرر','0050',file),/رقم الملف مستخدم/);
+  assert.equal(count(),previous+5);assert.equal(hint(),'0052');
   assert.equal(read(create('مرجع نصي','A-999')).form_number,'A-999');
   assert.equal(hint(),'0052');
-  assert.throws(()=>create('مرجع مكرر','A-999'),/رقم الاستمارة مستخدم/);
+  assert.equal(read(create('مرجع مكرر','A-999')).form_number,'A-999');
   assert.equal(read(create('ملف يدوي','','601')).form_number,'0052');
   create('تسلسل كبير','10000000000000000001');
   assert.equal(hint(),'10000000000000000002');
