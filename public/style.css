@@ -599,7 +599,6 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
 #exam-control-panel :is(#room-door-tab,#room-report-tab,label[for="seat-format"])[hidden]{display:none!important}
 /* Keep the search, student card and monthly editor in one workspace. */
 #academic-portal.academic-monthly-active :is(.academic-subject-heading,#academic-subjects,#academic-report-print){display:none!important}
-#academic-portal #academic-monthly-student[aria-pressed=true]{color:white;background:#126679;border-color:#126679;box-shadow:0 2px 6px #12667926}
 #workspace #academic-portal .academic-layout{grid-template-columns:minmax(0,1fr)}
 #academic-portal .academic-layout>div:first-child,#academic-monthly-slot{min-width:0;max-width:100%}
 #workspace #academic-portal .academic-strip{display:flex;align-items:center;gap:5px;margin:0 0 10px;min-width:0;container-type:inline-size}
@@ -613,8 +612,6 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
 #workspace #academic-portal .academic-scroll{flex:none;width:29px;height:36px;padding:0;border-radius:8px;background:white;border:1px solid #cbdde5;color:#176477;font:24px/1 Arial;cursor:pointer}
 #workspace #academic-portal .academic-scroll:disabled{opacity:.45;cursor:default}
 #workspace #academic-portal .academic-strip :focus-visible{outline:2px solid #118c8c;outline-offset:1px}
-#workspace #academic-portal .academic-actions button.primary{background:white!important;border-color:#cbdde5!important;color:#31586c!important}
-#workspace #academic-portal .academic-actions button.primary:hover{background:#eff8f7!important;border-color:#118c8c!important}
 @container (max-width:1150px){
  #workspace #academic-portal .academic-actions button{padding-inline:5px;font-size:12px}
  #workspace #academic-portal .academic-actions button>.design-icon{width:15px;height:15px}
@@ -727,14 +724,9 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
    display:flex;align-items:center;flex:none;justify-content:flex-start;gap:9px;padding:8px 10px;min-height:46px;border-radius:9px;text-align:start;
    font:600 15px/1.6 var(--ui-body,Tahoma);white-space:normal;border:1px solid transparent;background:#fff;box-shadow:none;color:#254c63;
   }
-  #workspace #academic-portal .academic-actions button.primary{border-color:transparent!important}
   #workspace #academic-portal .academic-actions button svg{display:block;flex:none;width:18px;height:18px;color:#447084}
   #workspace #academic-portal .academic-actions button:disabled{opacity:.59}
   #workspace #academic-portal .academic-actions button:hover:not(:disabled){background:#eff8f7;border-color:#b2d8d6}
-  #workspace #academic-portal .academic-actions #academic-monthly-student[aria-pressed=true]{
-   background:linear-gradient(105deg,#0a7d7f,#056571);color:white;box-shadow:0 3px 7px #064e5817;
-  }
-  #workspace #academic-portal #academic-monthly-student[aria-pressed=true] svg{color:inherit}
   #workspace #academic-portal .academic-search,#workspace #academic-portal.academic-monthly-active .academic-student-line,#workspace #academic-portal #monthly-dialog{
    background:white;border:1px solid #d6e3eb;box-shadow:0 3px 10px #19324204;border-radius:13px;padding:14px 15px;margin:0 0 12px;
   }
@@ -799,4 +791,24 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
   #workspace #academic-portal #monthly-dialog>.dialog-body{padding:8px}
   #workspace #academic-portal #monthly-table .monthly-grid :is(td,th){padding-inline:3px!important}
  }
+ /* Keep the same color cues in the sidebar and the compact toolbar. */
+ #workspace #academic-portal .academic-actions #academic-monthly-student{
+  color:#105838;background:#dcf8e6;border-color:#8fd9ac;
+ }
+ #workspace #academic-portal .academic-actions #academic-monthly-student:is([aria-pressed=true],:hover:not(:disabled)){
+  color:#084b2c;background:#b6f0cc;border-color:#39a469;
+ }
+ #workspace #academic-portal .academic-actions #academic-monthly-student[aria-pressed=true]{box-shadow:inset -4px 0 #14814a}
+ #workspace #academic-portal .academic-actions #academic-class:not(:disabled){
+  background:#087443!important;border-color:#09663d!important;color:white!important;
+ }
+ #workspace #academic-portal .academic-actions #academic-class:hover:not(:disabled){background:#065f37!important}
+ #workspace #academic-portal .academic-actions :is(#academic-term1,#academic-term-class1):not(:disabled){
+  color:white;background:#0b523a;border-color:#0b523a;
+ }
+ #workspace #academic-portal .academic-actions :is(#academic-term1,#academic-term-class1):hover:not(:disabled){background:#073d2a}
+ #workspace #academic-portal .academic-actions :is(#academic-monthly-student,#academic-class,#academic-term1,#academic-term-class1):disabled{
+  color:#566d64!important;background:#eff4f1!important;border-color:#d4e0d9!important;opacity:1;box-shadow:none;
+ }
+ #workspace #academic-portal .academic-actions :is(#academic-monthly-student,#academic-class,#academic-term1,#academic-term-class1) svg{color:inherit}
 }
