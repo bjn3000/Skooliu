@@ -148,8 +148,11 @@
   .design-school .shell-links button:hover{background:#eaf7f4;border-color:#8dc7bd}
   .design-school .shell-collections>div{background:#f6fafb;border:1px solid #e1ebef;border-radius:10px;padding:18px}
   .design-school .shell-collections strong{font-family:var(--ui-heading);font-weight:800;color:#126f75}
-  .design-school #school-apps-menu{border:1px solid #d8e5eb;border-radius:14px;box-shadow:0 18px 45px #163b5126;padding:10px;background:#fff}
-  .design-school #school-apps-menu button{border-radius:9px;gap:6px;font-family:var(--ui-body)}
+  .design-school #school-apps-menu{border:1px solid #d6e3ea;border-radius:10px;box-shadow:0 8px 24px #163b5121;padding:5px;background:#fff}
+  .design-school #school-apps-menu button{border-radius:6px;gap:9px;font-family:var(--ui-body,Tahoma)}
+  .design-school #school-apps-menu button>.design-icon{width:17px;height:17px;color:#107668}
+  .design-school #school-apps-menu button:is(:hover,:focus-visible,.selected){background:#e5f5f1;color:#075b52}
+  .design-school #school-apps-menu button:focus-visible{outline:2px solid #14786b;outline-offset:-2px}
   .design-school #workspace .primary{background:#087e7d;border-color:#087e7d;color:white;box-shadow:0 3px 8px #087e7d14}
   .design-school #workspace .primary:hover{background:#076b6b}
   .design-school #platform-nav{margin-top:15px}

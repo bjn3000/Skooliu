@@ -30,6 +30,7 @@
     document.querySelectorAll('#schools .card-footer button').forEach(button=>{const action=schoolActions[button.textContent.trim()];if(action){button.classList.add(action[0]);icon(button,action[1]);}});
     icon(document.querySelector('#platform-nav a.nav-item'),'School');
     for(const [key,name] of Object.entries(names))icon(document.getElementById('workspace-group-'+key),name);
+    icon(document.getElementById('school-app-menu-button'),'Download');
     icon(document.getElementById('school-home-nav'),'House');
     icon(document.getElementById('shell-dashboard-refresh'),'RefreshCw');
     document.querySelectorAll('#shell-dashboard-content [data-shell-action]').forEach(el=>icon(el,actions[el.dataset.shellAction]||'ArrowUpRight'));
@@ -73,6 +74,6 @@
     decorate();
     // Observe only navigation and action containers, never grade rows or input values.
     let pending=false;const observer=new MutationObserver(()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;decorate();});});
-    for(const selector of ['#workspace-groups-nav','#applications-panel','#shell-dashboard-content','#school-help-toggle','#school-apps-toggle','#schools','#school-students>.toolbar','#school-students .sheet-heading','#academic-portal .academic-actions','#monthly-dialog>.dialog-header','#term-entry>.dialog-header','#grade-requests-panel>.dialog-header','.grade-request-actions']){const el=document.querySelector(selector);if(el)observer.observe(el,{childList:true,subtree:true});}
+    for(const selector of ['#workspace-groups-nav','#applications-panel','#shell-dashboard-content','#school-help-toggle','#school-apps-toggle','#school-apps-menu','#schools','#school-students>.toolbar','#school-students .sheet-heading','#academic-portal .academic-actions','#monthly-dialog>.dialog-header','#term-entry>.dialog-header','#grade-requests-panel>.dialog-header','.grade-request-actions']){const el=document.querySelector(selector);if(el)observer.observe(el,{childList:true,subtree:true});}
   }
 })();

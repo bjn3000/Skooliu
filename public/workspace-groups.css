@@ -46,7 +46,8 @@
  #student-columns-menu #student-columns-reset{background:transparent;border:0;padding:0;min-height:24px;font-weight:500;text-decoration:underline;text-underline-offset:3px}
  @media(max-width:700px){#school-students .sheet-filters>#sheet-columns{justify-self:center}#student-columns-menu .student-column-choice{gap:3px}#student-columns-menu .student-column-choice label{font-size:13px}}
 }
-#school-apps-menu{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:280px;max-width:calc(100vw - 32px)}
+#school-apps-menu{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;width:200px;max-width:calc(100vw - 32px);box-sizing:border-box;top:calc(50% + 26px)}
+@media(max-width:640px){#school-apps-menu{left:auto;right:0}}
 #school-apps-menu[hidden]{display:none!important}
 @media screen {
  #school-students #sheet-columns{display:none!important}
@@ -85,7 +86,8 @@
  #student-guardian-link{width:18px;height:18px;min-height:18px;flex:0 0 18px;margin:0;accent-color:#187967}
  #student-guardian-account-panel small{line-height:1.6;color:#51676a}
 }
-#school-apps-menu button{height:62px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;border:1px solid #dce7ed;background:#f8fbfc;color:#193c4b;padding:8px;font-size:13px}
+#school-apps-menu button{min-height:35px;margin:0;display:flex;align-items:center;justify-content:flex-start;text-align:start;font-weight:600;border:0;background:white;color:#193c4b;padding:5px 9px;font-size:13px;line-height:1.5}
+@media(max-width:640px),(pointer:coarse){#school-apps-menu button{min-height:42px}}
 #school-apps-menu button[hidden]{display:none!important}
 @media screen{
  .guardian-sheet tbody td:not(:last-child){cursor:pointer}
