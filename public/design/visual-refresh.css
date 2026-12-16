@@ -752,6 +752,46 @@
  .design-school #school-app-dialog #school-app-connection{font-weight:bold}
  .design-school #school-app-dialog #school-app-help{background:#eef7f6;border-radius:7px;padding:6px 9px;font-size:13px}
  .design-school #school-app-dialog .school-app-actions{margin-top:10px;gap:6px}
+ /* Let each column follow its widest value. Keep overflow on the sheet, not the page. */
+ .design-school #workspace #system-overview #teacher-assignment-table,
+ .design-school #workspace #basic-inputs-dialog :is(#subject-matrix,#fees-table,#buses-table,#section-catalog-table,.rating-settings-grid section>div){
+  width:fit-content;max-width:100%;overflow:auto;box-sizing:border-box
+ }
+ .design-school #workspace #system-overview .system-sheet table,.design-school #workspace #teacher-assignment-table table{
+  table-layout:auto;width:max-content;min-width:0;max-width:none
+ }
+ .design-school #workspace #system-overview :is(.system-sheet,#teacher-assignment-table) :is(th,td){
+  min-width:5em;max-width:36em;white-space:normal;overflow-wrap:break-word;line-height:1.55;height:auto
+ }
+ .design-school #workspace #system-overview :is(.system-sheet,#teacher-assignment-table) th{white-space:nowrap}
+ .design-school #workspace:has(#workspace-group-system.selected) #system-overview:has(.system-sheet){width:fit-content;min-width:min(360px,100%);max-width:100%}
+ .design-school #workspace #system-overview .sheet-scroll.system-sheet{width:100%;box-sizing:border-box;overflow:auto}
+ .design-school #workspace #system-overview .system-sheet table{min-width:100%}
+ .design-school #workspace #system-overview .system-sheet td{max-width:min(30em,65vw)}
+ .design-school #workspace #system-overview .role-toolbar select{width:auto;min-width:min(190px,55vw);max-width:min(410px,66vw)}
+ .design-school #workspace #basic-inputs-dialog .rating-settings-grid{display:flex;flex-wrap:wrap;max-width:100%;gap:8px 15px}
+ .design-school #workspace #basic-inputs-dialog .rating-settings-grid section{min-width:0;max-width:100%}
+ @supports (field-sizing:content){
+  .design-school #workspace #basic-inputs-dialog :is(#subject-matrix,#fees-table,#buses-table,#section-catalog-table,.rating-settings-grid) table{
+   table-layout:auto;width:max-content;min-width:0;max-width:none
+  }
+  .design-school #workspace #basic-inputs-dialog :is(#subject-matrix,#fees-table,#buses-table,#section-catalog-table,.rating-settings-grid) :is(th,td){
+   width:auto;white-space:nowrap;padding-inline:4px
+  }
+  .design-school #workspace #basic-inputs-dialog :is(#subject-matrix,#fees-table,#buses-table,#section-catalog-table,.rating-settings-grid) td{padding-inline:0}
+  .design-school #workspace #basic-inputs-dialog :is(#subject-matrix,#fees-table,#buses-table,#section-catalog-table,.rating-settings-grid) input,
+  .design-school #workspace #grade-catalog-table td input{
+   field-sizing:content;width:100%;min-width:86px;max-width:36em;box-sizing:border-box
+  }
+  .design-school #workspace #basic-inputs-dialog :is(#subject-matrix input,[data-field=ownerName],.rating-settings-grid input[type=text]),
+  .design-school #workspace #grade-catalog-table td input{min-width:150px}
+  .design-school #workspace #basic-inputs-dialog #buses-table :is([data-field=routeName],[data-field=phone]){min-width:120px}
+  .design-school #workspace #basic-inputs-dialog #buses-table [data-field=routeCount]{min-width:54px}
+  .design-school #workspace #basic-inputs-dialog #subject-matrix select{min-width:36px}
+  .design-school #workspace #basic-inputs-dialog #subject-matrix th:nth-last-child(-n+4){min-width:53px}
+  .design-school #workspace #basic-inputs-dialog #buses-table select{min-width:74px}
+  .design-school #workspace #basic-inputs-dialog #section-catalog-table select{min-width:104px}
+ }
  @media (max-width:680px){
   .design-school #workspace #basic-inputs-dialog .coursework-setting-row label{font-size:12px;gap:4px}
   .design-school #workspace #basic-inputs-dialog .coursework-setting-row select{width:50px}
