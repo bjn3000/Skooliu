@@ -499,17 +499,21 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
 
 #certificate-month-controls{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 12px;flex:0 1 auto;max-width:100%}
 #certificate-month-controls:not(:has(>label:not([hidden]))),#certificate-month-controls [hidden]{display:none!important}
-#certificate-month-controls #roster-month-label{display:grid;grid-template-rows:20px 34px 20px;gap:3px;margin:0;width:74px;min-height:80px}
-#certificate-month-controls #roster-month{margin:0;align-self:start;box-sizing:border-box}
+#academic-reports-panel .roster-filters{min-height:0}
+#academic-reports-panel .roster-filters>label:not(:has(small:not(:empty))),
+#certificate-month-controls #roster-month-label{display:grid;grid-template-rows:20px 34px;gap:3px;min-height:0;margin:0}
+#academic-reports-panel .roster-filters>label>small:empty{display:none}
+#certificate-month-controls #roster-month-label{width:76px}
+#certificate-month-controls #roster-month{margin:0;align-self:start;box-sizing:border-box;width:100%!important;padding-inline:4px!important;font-size:13px}
 :is(#certificate-hide-ranking-label,#certificate-exclude-blank-label):not([hidden]){display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin:23px 0 0;height:34px;white-space:nowrap;font-size:13px;color:#173e43;cursor:pointer}
 #academic-reports-panel :is(#certificate-hide-ranking,#certificate-exclude-blank){width:16px;height:16px;min-height:16px;max-height:16px;padding:0;margin:0;flex:none;accent-color:#1e656a;cursor:pointer}
 
 @media(max-width:600px){
  #certificate-month-controls:has(#roster-month-label:not([hidden])):has(#certificate-exclude-blank-label:not([hidden])){
-  display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:repeat(2,40px);align-items:center
+  display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:repeat(2,29px);align-items:center
  }
  #certificate-month-controls #roster-month-label{grid-row:1 / span 2}
- #certificate-month-controls :is(#certificate-hide-ranking-label,#certificate-exclude-blank-label):not([hidden]){margin:0;font-size:12px}
+ #certificate-month-controls :is(#certificate-hide-ranking-label,#certificate-exclude-blank-label):not([hidden]){margin:0;height:29px;font-size:12px}
  #certificate-month-controls:has(#certificate-hide-ranking-label[hidden]) #certificate-exclude-blank-label:not([hidden]){grid-row:1 / span 2}
 }
 
