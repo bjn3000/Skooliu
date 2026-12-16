@@ -34,7 +34,8 @@ globalThis.studentCellEdit=null;
 let studentColumnCatalog=[];
 const studentColumnKey=()=>['student-columns-v1',actor?.schoolId,actor?.id,globalThis.studentSheetMode].join(':');
 const studentColumnLayoutKey=()=>['student-column-layout-v2',actor?.schoolId,actor?.id,globalThis.studentSheetMode].join(':');
-const studentColumnDefaults=()=>['year','branch_name','father_name','guardian_phone'];
+const columnSheetRoot=()=>$(globalThis.studentSheetMode==='guardians'?'guardian-list':'student-list');
+const studentColumnDefaults=()=>globalThis.studentSheetMode==='guardians'?[]:['year','branch_name','father_name','guardian_phone'];
 let studentColumnDraft=null,studentColumnDragKey=null;
 function studentColumnLayout(){
  const keys=studentColumnCatalog.map(c=>c[0]);let hidden=studentColumnDefaults(),order=[],widths={};
@@ -45,7 +46,7 @@ function studentColumnLayout(){
 }
 function studentHiddenColumns(){return new Set(studentColumnLayout().hidden);}
 function visibleStudentColumns(columns){studentColumnCatalog=columns;const {order,hidden,widths}=studentColumnLayout();return order.filter(k=>!hidden.includes(k)).map(k=>{const c=columns.find(c=>c[0]===k);return [c[0],c[1],widths[k]||c[2]];});}
-function closeStudentColumns(focus=false){const menu=$('student-columns-menu');menu.hidden=true;studentColumnDraft=null;studentColumnDragKey=null;$('sheet-columns').setAttribute('aria-expanded','false');if(focus)$('student-list').focus();}
+function closeStudentColumns(focus=false){const menu=$('student-columns-menu');menu.hidden=true;studentColumnDraft=null;studentColumnDragKey=null;$('sheet-columns').setAttribute('aria-expanded','false');if(focus)columnSheetRoot().focus({preventScroll:true});}
 function moveStudentColumn(key,to,focusAction){
  if(!studentColumnDraft||studentColumnDraft.scope!==studentColumnLayoutKey())return;
  const order=studentColumnDraft.order,from=order.indexOf(key);if(from<0)return;
@@ -94,11 +95,11 @@ function saveStudentColumns(){
  if(!studentColumnDraft||studentColumnDraft.scope!==studentColumnLayoutKey()){closeStudentColumns();return;}
  if(studentCellEdit||studentSheetEdit||studentSheetSaving){$('student-columns-status').textContent='أكمل تعديل الطالب قبل حفظ تنسيق الجدول.';return;}
  try{localStorage.setItem(studentColumnLayoutKey(),JSON.stringify({order:studentColumnDraft.order,hidden:studentColumnDraft.hidden,widths:studentColumnDraft.widths}));}catch{$('student-columns-status').textContent='تعذر حفظ التنسيق في هذا المتصفح؛ لم يُطبّق التغيير.';return;}
- const root=$('student-list'),position={top:root.scrollTop,left:root.scrollLeft};closeStudentColumns();renderDirectory();sheetRestorePosition(position);$('student-list').focus();message('تم حفظ تنسيق الأعمدة لهذا المستخدم على هذا المتصفح');
+ const root=columnSheetRoot(),position={top:root.scrollTop,left:root.scrollLeft};closeStudentColumns();renderDirectory();root.scrollTop=position.top;root.scrollLeft=position.left;root.focus({preventScroll:true});message('تم حفظ تنسيق الأعمدة لهذا المستخدم على هذا المتصفح');
 }
-function positionStudentColumns(x,y){const menu=$('student-columns-menu');if(menu.hidden)return;const rect=$('student-list').getBoundingClientRect();menu.style.left=Math.max(8,Math.min(x??rect.right-menu.offsetWidth,innerWidth-menu.offsetWidth-8))+'px';menu.style.top=Math.max(8,Math.min(y??rect.bottom+6,innerHeight-menu.offsetHeight-8))+'px';}
+function positionStudentColumns(x,y){const menu=$('student-columns-menu');if(menu.hidden)return;const rect=columnSheetRoot().getBoundingClientRect();menu.style.left=Math.max(8,Math.min(x??rect.right-menu.offsetWidth,innerWidth-menu.offsetWidth-8))+'px';menu.style.top=Math.max(8,Math.min(y??rect.bottom+6,innerHeight-menu.offsetHeight-8))+'px';}
 function openStudentColumns(x,y){
- if(['guardians','sections'].includes(globalThis.studentSheetMode))return;
+ if(globalThis.studentSheetMode==='sections')return;
  if(studentCellEdit||studentSheetEdit||studentSheetSaving){message('أكمل تعديل الطالب قبل تنسيق الأعمدة',true);return;}
  studentColumnDraft={...studentColumnLayout(),scope:studentColumnLayoutKey()};
  const menu=$('student-columns-menu');menu.innerHTML='<div class="student-columns-heading"><strong id="student-columns-title">إظهار وإخفاء الأعمدة</strong><p class="column-help-desktop">اسحب العمود أو غيّر موضعه من اليمين، ثم احفظ التنسيق.</p><p class="column-help-mobile">حدّد الأعمدة المطلوبة. يبدأ الترتيب من اليمين.</p><div class="column-help-mobile column-headings" aria-hidden="true"><span>العمود</span><span>الترتيب</span><span>العرض</span><span>تحريك</span></div></div><div id="student-column-choices" role="list" aria-label="ترتيب أعمدة الجدول"></div><div class="student-columns-footer"><p id="student-columns-status" role="status" aria-live="polite">يُحفظ لحسابك على هذا المتصفح فقط.</p><button type="button" id="student-columns-reset">استعادة الافتراضي</button><div><button type="button" id="student-columns-save">حفظ التنسيق</button><button type="button" id="student-columns-cancel">إلغاء</button></div></div>';
