@@ -883,3 +883,23 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
  .ahmed-suggestions [role=option]:is(:hover,[aria-selected=true]){background:#e2f3ef;color:#075d57}
 }
 @media print{.ahmed-suggestions{display:none!important}}
+
+#academic-portal[data-report-view=student-summary] #academic-subjects{max-height:none;overflow:visible}
+#academic-portal[data-report-view=student-summary] :is(.academic-subject-heading,#academic-edit,#academic-monthly-picker){display:none!important}
+#academic-portal .transfer-controls{display:grid;gap:8px;padding:10px;min-width:0;color:#183e4c}
+#academic-portal .transfer-controls>div{display:flex;gap:7px 12px;flex-wrap:wrap;align-items:center}
+#workspace #academic-portal .transfer-controls label{display:flex;align-items:center;gap:5px;font-size:13px;margin:0;white-space:nowrap}
+#workspace #academic-portal .transfer-controls label.transfer-check{flex-direction:row;min-height:32px;cursor:pointer}
+#workspace #academic-portal .transfer-controls input[name=remarks]{width:100%}
+#workspace #academic-portal .transfer-controls input[name=office]{width:210px}
+@media(max-width:600px){#workspace #academic-portal .transfer-controls label:not(.transfer-check){width:100%;flex-direction:row;justify-content:space-between}#workspace #academic-portal .transfer-controls input[name=office]{width:55%}}
+#academic-portal .transfer-controls input[type=text]{width:148px;min-height:32px;padding:3px 7px;margin:0}
+#academic-portal .transfer-controls .short input[type=text]{width:62px}
+#academic-portal .transfer-controls .remarks{flex:1;max-width:480px}
+#academic-portal .transfer-controls .remarks input[type=text]{flex:1;min-width:100px}
+#academic-portal .transfer-controls input[type=checkbox]{margin:0;width:16px;height:16px;min-height:16px;accent-color:#046d67}
+#academic-portal .transfer-controls button{background:#046d67;color:white;padding:5px 14px;border-radius:7px;min-height:34px}
+#academic-portal .transfer-controls small{font-size:12px;color:#42616b}
+#academic-portal .transfer-controls p{color:#9f3524;margin:0;font-weight:600}
+#academic-portal .transfer-controls iframe{width:100%;height: min(825px,74vh);border:1px solid #9eb6bd;border-radius:6px}
+#academic-portal .transfer-controls iframe[hidden],#academic-portal .transfer-controls p:empty{display:none}

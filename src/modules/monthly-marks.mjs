@@ -138,6 +138,92 @@ export function courseworkSettings(db,uid,sid){const {divisor}=courseworkContext
 
 export function monthlyReviewRoster(db,uid,sid,input){return baseMonthlyRoster(db,uid,sid,input);}
 
+
+// Read the posted marks only. No new enrollment, grade, or certificate-print baseline.
+export function studentTransferCertificate(db,uid,sid,input){
+ const {enrollmentId,periods,details}=input||{};
+ if(typeof enrollmentId!=='string'||!enrollmentId)fail('اختر الطالب أولًا.');
+ const {a,c,p}=scope(db,uid,sid);
+ checkProfilePermission(db,a,'certificates.print');
+ const {student,scheme,rows}=baseStudentMonthlyRoster(db,uid,sid,{enrollmentId,month:'1'});
+ const {section,divisor}=courseworkContext(db,uid,sid,student.section_id);
+ if(section.grade_code==='0')fail('شهادة النقل متاحة من الأول إلى الثالث الثانوي.');
+ const early=scheme.maximum===50;
+ const monthsPerTerm=early||divisor===6?3:2;
+ const school=db.prepare('SELECT name,profile_json FROM schools WHERE id=?').get(sid);
+ const profile=JSON.parse(school.profile_json||'{}');
+ const teacher=db.prepare('SELECT teacher_name FROM certificate_teachers WHERE section_id=?').get(section.id);
+ const available=['1','2',...(monthsPerTerm===3?['3']:[]),...(early?[]:['mid']),'4','5',...(monthsPerTerm===3?['6']:[])];
+ const defaults={teacher:teacher?.teacher_name||'',principal:profile.principalName||'',
+  office:profile.educationOffice||'',governorate:profile.governorate||''};
+ if(periods===undefined)return {available,defaults,early};
+ if(!Array.isArray(periods)||!periods.length||new Set(periods).size!==periods.length||periods.some(key=>!available.includes(key)))fail('حدد الأشهر أو الاختبار الفصلي المتاح للطالب.');
+ const selected=available.filter(key=>periods.includes(key));
+ const names=['','الأول','الثاني','الثالث','الرابع','الخامس','السادس'];
+ const labels=selected.map(key=>key==='mid'?'اختبار الفصل الأول':'الشهر '+names[Number(key)]);
+ const marks=db.prepare('SELECT subject_name,month,values_json,maximum FROM monthly_marks WHERE enrollment_id=?').all(enrollmentId);
+ const exams=new Map(db.prepare('SELECT subject_name,mark FROM term_exam_marks WHERE enrollment_id=? AND term=1').all(enrollmentId).map(r=>[r.subject_name,r.mark]));
+ const bySubject=new Map();
+ for(const mark of marks){
+  const m=Number(mark.month)-1;
+  if(m<0||m>5||m%3>=monthsPerTerm||mark.maximum!==scheme.maximum)continue;
+  const values=JSON.parse(mark.values_json);
+  if(!Array.isArray(values)||values.length!==4||!values.every((v,i)=>Number.isInteger(v)&&v>=0&&v<=scheme.limits[i]))continue;
+  if(!bySubject.has(mark.subject_name))bySubject.set(mark.subject_name,Array(6).fill(null));
+  // Keep half marks when converting a 40-point month to the 20-point printed scale.
+  bySubject.get(mark.subject_name)[m]=values.reduce((s,v)=>s+v,0)/(early?1:2);
+ }
+ const missing=[];
+ const subjects=rows.filter(r=>r.kind===1).map(({name})=>{
+  const values=selected.map((key,i)=>{
+   const score=key==='mid'?exams.get(name):bySubject.get(name)?.[Number(key)-1];
+   if(!Number.isFinite(score)||score<0||score>(key==='mid'?30:early?50:20))missing.push(name+' — '+labels[i]);
+   return score;
+  });
+  return {name,values};
+ });
+ if(!subjects.length)fail('لا توجد مواد أساسية مسجلة لهذا الطالب.');
+ if(subjects.some(r=>!r.name?.trim()))fail('أكمل أسماء المواد الدراسية.');
+ if(missing.length)fail('استكمل الدرجات قبل طباعة شهادة النقل. '+missing.join('، '));
+ if(![student.name,school.name,section.grade_name,section.section_name,p.name].every(v=>v?.trim())||
+    !['morning','evening'].includes(section.study_shift))fail('أكمل بيانات الطالب والصف والشعبة والفترة والمدرسة أولًا.');
+ const fields={reference:'رقم الصادر',teacher:'اسم المرشد',principal:'اسم المدير',office:'مكتب التربية والتعليم',governorate:'المحافظة',remarks:'ملاحظات المرشد'};
+ const info={};
+ for(const [key,label] of Object.entries(fields)){
+  const value=defaults[key]?.trim()||details?.[key];
+  if(typeof value!=='string'||!value.trim()||value.length>200)fail('أكمل '+label+' قبل الطباعة.');
+  info[key]=value.trim();
+ }
+ const {days,present,excused}=details||{};
+ if(![days,present,excused].every(v=>Number.isInteger(v)&&v>=0&&v<=366)||days<1||present>days||excused>days-present)
+  fail('تحقق من أيام الدراسة والحضور والغياب بعذر قبل الطباعة.');
+ const columns=[];
+ function addTerm(term){
+  const indexes=selected.map((key,i)=>key!=='mid'&&Math.ceil(Number(key)/3)===term?i:-1).filter(i=>i!==-1);
+  if(!indexes.length)return;
+  const max=early?50:20;
+  for(const i of indexes)columns.push({label:labels[i],type:'month',max,index:i});
+  columns.push({label:term===1?'المحصلة الأولى':'المحصلة الثانية',type:'avg',max,indexes});
+ }
+ addTerm(1);
+ if(selected.includes('mid'))columns.push({label:'امتحان الفصل الأول',type:'exam',max:30,index:selected.indexOf('mid')});
+ addTerm(2);
+ const maximum=columns.reduce((sum,col)=>sum+(col.type==='month'?0:col.max),0);
+ const output=subjects.map(({name,values})=>{
+  let total=0;
+  const scores=columns.map(col=>{
+   const score=col.type==='avg'?Math.round(col.indexes.reduce((s,i)=>s+values[i],0)/col.indexes.length):values[col.index];
+   if(col.type!=='month')total+=score;
+   return score;
+  });
+  return {name,scores:[...scores,total]};
+ });
+ return {...info,days,present,absent:days-present,excused,columns,maximum,early,rows:output,period:p.name,
+  school:school.name,student:student.name,gradeCode:section.grade_code,shift:section.study_shift,
+  country:profile.country||'الجمهورية اليمنية',district:profile.district||'',
+  date:new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Aden'}).format(new Date())};
+}
+
 export function studentGradeSummary(db,uid,sid,enrollmentId){const first=studentMonthlyRoster(db,uid,sid,{enrollmentId,month:'1'}),second=studentMonthlyRoster(db,uid,sid,{enrollmentId,month:'4'});const {c,p}=scope(db,uid,sid);const early=first.scheme.maximum===50;const calculate=(row,info)=>{const valid=row.values.every(v=>Number.isInteger(v));const count=row.coursework.otherCount+(valid?1:0);const raw=(row.coursework.otherTotal+(valid?row.values.reduce((a,b)=>a+b,0):0))/info.divisor;return {value:count?Math.round(raw):null,provisional:count*first.scheme.maximum/info.divisor<info.maximum,over:raw>info.maximum,count};};return {school:db.prepare('SELECT name FROM schools WHERE id=?').get(sid).name,period:p.name,branch:db.prepare('SELECT name FROM branches WHERE id=?').get(c.branchId).name,early,maximum:first.coursework.maximum,rows:first.rows.map((r,i)=>{const a=calculate(r,first.coursework),b=calculate(second.rows[i],second.coursework);const exams=db.prepare('SELECT term,mark FROM term_exam_marks WHERE enrollment_id=? AND subject_name=?').all(enrollmentId,r.name);const midExam=early?null:exams.find(x=>x.term===1)?.mark??null,finalExam=early?null:exams.find(x=>x.term===2)?.mark??null;const term1=r.kind===1?(early?a.value:a.value!==null&&midExam!==null?a.value+midExam:null):null,term2=r.kind===1?(early?b.value:b.value!==null&&finalExam!==null?b.value+finalExam:null):null;return {number:r.number,name:r.name,kind:r.kind,first:a,second:b,midExam,finalExam,term1,term2,total:term1!==null&&term2!==null?term1+term2:null};})};}
 
 export function studentTermExams(db,uid,sid,input){const term=Number(input.term);if(![1,2].includes(term))fail('اختر الفصل الدراسي');const roster=studentMonthlyRoster(db,uid,sid,{enrollmentId:input.enrollmentId,month:term===1?'1':'4'});if(roster.scheme.maximum===50)fail('الصفوف 1 و2 و3 تعتمد المحصلات الشهرية؛ أدخل درجاتها من الدرجات الشهرية دون اختبار فصلي منفصل');const summary=studentGradeSummary(db,uid,sid,input.enrollmentId);return {term,student:roster.student,rows:summary.rows.filter(r=>r.kind===1).map(r=>{const saved=db.prepare('SELECT mark,revision FROM term_exam_marks WHERE enrollment_id=? AND subject_name=? AND term=?').get(input.enrollmentId,r.name,term);return {...r,coursework:term===1?r.first:r.second,mark:saved?.mark??null,revision:saved?.revision||0};})};}

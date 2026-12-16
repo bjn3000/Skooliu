@@ -66,6 +66,7 @@ test('student-affairs grade read permission permits results but denies every sav
   const session=issueSession(f.db,uid);selectWorkspace(f.db,session.token,uid,{branchId:f.bid,periodId:f.p.id});
   const call=async(method,tail,body)=>{const response=await fetch(origin+'/api/schools/'+f.sid+'/'+tail,{method,headers:{Cookie:'myschools_session='+session.token,Origin:origin,'X-CSRF-Token':session.csrf,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});return {status:response.status,data:await response.json()};};
   for(const tail of ['academic-portal','monthly-marks','grade-requests','student-grade-summary?enrollmentId='+f.eid])assert.equal((await call('GET',tail)).status,200,tail);
+  for(const method of ['GET','POST'])assert.equal((await call(method,'student-transfer-certificate')).status,403);
   for(const tail of ['grade-requests','grade-requests/'+request.id,'grade-requests/'+request.id+'/cancel','grade-requests/'+request.id+'/post','grade-requests/'+request.id+'/revert','monthly-marks','student-monthly-marks','class-term-exams','student-term-exams','monthly-fill/commit','monthly-copy/commit'])assert.equal((await call('POST',tail,{revision:request.revision,approveImmediately:true})).status,403,tail);
   assert.throws(()=>run(()=>saveGradeRequest(f.db,uid,f.sid,{id:request.id})),e=>e.code==='FORBIDDEN');
   assert.throws(()=>run(()=>transitionGradeRequest(f.db,uid,f.sid,request.id,'cancel',{revision:request.revision})),e=>e.code==='FORBIDDEN');

@@ -107,7 +107,7 @@ export function routePermission(method,path){
  if(['academic-portal','student-grade-summary'].includes(resource)&&read)return 'grades.read';
  if(['coursework-settings','academic-rating-settings','certificate-teachers'].includes(resource))return read?'grades.read':'grades.settings';
  if(resource==='monthly-fill')return 'grades.draft';
- if(['certificate-preview','academic-roster-report'].includes(resource))return 'certificates.print';
+ if(['certificate-preview','student-transfer-certificate','academic-roster-report'].includes(resource))return 'certificates.print';
  if(resource==='certificate-archive')return read?'archive.read':'!';
  if(resource==='certificate-requirements'&&read)return 'archive.read';
  if(resource==='exam-secrets')return 'exams.secrets';

@@ -53,7 +53,7 @@ const workspaceGroups=[
   {key:'academic-reports',label:'طباعة كشوفات الرصد',description:'كشوف الصفوف والشعب حسب المادة والفترة.',reportCategory:'academic',page:'academic',action:'academic-reports',allowed:()=>shellGrade()&&shellEffective('academics')},
   {key:'certificates',label:'طباعة الشهادات',description:'الشهادات الشهرية والفصلية والنهائية.',reportCategory:'academic',page:'academic',action:'certificates',allowed:()=>shellGrade()&&shellEffective('academics')},
   {key:'archive',label:'شهادات الأرشيف',description:'عرض وطباعة الشهادات المحفوظة.',reportCategory:'academic',page:'certificate-archive',action:'certificate-archive',allowed:()=>shellGrade()&&shellEffective('academics')},
-  {key:'student-summary',label:'كشف متابعة درجات طالب',description:'ابحث عن الطالب لعرض درجاته وطباعة الكشف.',reportCategory:'academic',page:'academic',action:'academic',allowed:()=>shellGrade()&&shellEffective('academics')},
+  {key:'student-summary',label:'طباعة شهادة نقل طالب',description:'ابحث بالاسم أو رقم الملف لمعاينة استمارة درجات أعمال السنة وطباعتها.',reportCategory:'academic',page:'academic',action:'academic',allowed:()=>shellGrade()&&shellEffective('academics')},
   {key:'student-contacts',label:'كشف عناوين الطلاب وأرقام التواصل',description:'أسماء الطلاب وصفوفهم وعناوينهم وهواتفهم.',reportCategory:'academic',page:'system-overview',system:'student-contacts',allowed:shellStudy},
   {key:'documents',label:'نواقص الوثائق والتسليم',description:'متابعة ملفات الطلاب وتسليم الكتب والزي.',reportCategory:'academic',page:'student-records',action:'student-records',allowed:groupRecords},
   {key:'account-statement',label:'كشف حساب',description:'حركة حساب العميل أو الحساب المختار وأرصدته.',reportCategory:'financial',page:'reports',action:'report-account-statement',allowed:()=>shellFinance()&&shellEffective('finance')},
@@ -172,7 +172,9 @@ function refreshWorkspaceGroups(){
  $('student-records-panel').classList.toggle('report-records',documents);
  if(documents)$('report-records-count').textContent=$('records-count')?.textContent||'';
  if(reportDetail){$('report-context-title').textContent=printingCertificates?'التقارير الأكاديمية / '+activeTab.label:activeTab.label;$('report-context-back').textContent=activeTab.reportCategory==='financial'?'رجوع للتقارير المالية':'رجوع للتقارير الأكاديمية';}
- $('academic-portal').dataset.reportView=reportDetail&&workspaceTab==='student-summary'?'student-summary':'';
+ const transferView=reportDetail&&workspaceTab==='student-summary';
+ $('academic-portal').dataset.reportView=transferView?'student-summary':'';
+ if(transferView&&$('academic-message').textContent==='اختر طالبًا، أو افتح الشهرية حسب الطالب أو حسب الصف.')$('academic-message').textContent='ابحث برقم الملف أو الاسم لاختيار الطالب.';
  root.onkeydown=workspaceTabKeydown;
  if(schoolPage==='system-overview'){$('workspace-title').textContent=group.title;for(const id of ['schools','platform-summary','platform-toolbar','empty','no-results'])$(id).hidden=true;}
  $('school-finance').dataset.groupFinanceTab=schoolPage==='finance'&&workspaceGroup==='finance'?workspaceTab:'chart';

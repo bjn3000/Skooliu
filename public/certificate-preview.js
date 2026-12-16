@@ -7,11 +7,15 @@ globalThis.filterBlankCertificates=function(data,exclude){
  return {...data,certificates};
 };
 
-globalThis.buildCertificatePreview=function(data){
-const e=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+globalThis.certificateScoreWords=(()=>{
 const ones=['صفر','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'];
 const tens=['','','عشرون','ثلاثون','أربعون','خمسون','ستون','سبعون','ثمانون','تسعون'];
 function words(n){if(!Number.isInteger(n)||n<0||n>9999)return '—';if(n<20)return ones[n];if(n<100)return (n%10?ones[n%10]+' و':'')+tens[Math.floor(n/10)];if(n<1000){const h=['','مائة','مائتان','ثلاثمائة','أربعمائة','خمسمائة','ستمائة','سبعمائة','ثمانمائة','تسعمائة'];return h[Math.floor(n/100)]+(n%100?' و'+words(n%100):'');}const t=Math.floor(n/1000);return (t===1?'ألف':t===2?'ألفان':ones[t]+' آلاف')+(n%1000?' و'+words(n%1000):'');}
+return words;
+})();
+globalThis.buildCertificatePreview=function(data){
+const e=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const words=globalThis.certificateScoreWords;
 const branding=data.branding||{ar:'سكوليو — منصة إدارة المدارس السحابية',en:'Skooliu — Cloud School Management Platform'};
 const profile=data.school.profile||{},monthNames=['','الشهر الأول','الشهر الثاني','الشهر الثالث','الشهر الرابع','الشهر الخامس','الشهر السادس'];
 const monthly=data.kind==='monthly';
@@ -34,17 +38,17 @@ return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><li
 };
 
 // Print the already prepared certificates as a top-level document, retaining their stylesheet and page size.
-globalThis.printCertificateDocument=async function(frame,onPrinted){
+globalThis.printCertificateDocument=async function(frame,onPrinted,popup){
  const source=frame?.contentDocument;
  if(!source?.querySelector('.certificate-sheet'))throw Error('اعرض الشهادات أولًا قبل الطباعة.');
- const printWindow=window.open('','_blank');
+ const printWindow=popup||window.open('','_blank');
  if(!printWindow)throw Error('تعذر فتح صفحة الطباعة. اسمح بالنوافذ المنبثقة لهذا الموقع ثم اضغط طباعة مجددًا.');
  try{
   const doc=new DOMParser().parseFromString('<!doctype html>'+source.documentElement.outerHTML,'text/html');
   doc.querySelectorAll('script,base').forEach(el=>el.remove());
   doc.querySelectorAll('[data-designer-selected]').forEach(el=>{el.style.outline='none';el.removeAttribute('data-designer-selected');});
-  const base=doc.createElement('base');base.href=location.origin+'/';doc.head.prepend(base);
-  doc.title='الشهادات — A4 بالعرض';
+  if(!source.querySelector('.transfer-sheet')){const base=doc.createElement('base');base.href=location.origin+'/';doc.head.prepend(base);}
+  doc.title=source.querySelector('.transfer-sheet')?'شهادة نقل طالب':'الشهادات — A4 بالعرض';
   printWindow.document.open();
   const loaded=new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('تأخر تجهيز صفحة الطباعة؛ أعد المحاولة.')),45000);printWindow.addEventListener('load',()=>{clearTimeout(timer);resolve();},{once:true});});
   printWindow.document.write('<!doctype html>'+doc.documentElement.outerHTML);printWindow.document.close();
