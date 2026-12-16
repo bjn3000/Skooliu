@@ -47,19 +47,12 @@ const workspaceGroups=[
  {key:'reports',title:'التقارير والطباعة',tabs:[
   {key:'center',label:'تقارير أكاديمية',reportHub:'academic',page:'report-center',action:'report-center:academic',allowed:()=>true},
   {key:'financial',label:'تقارير مالية',reportHub:'financial',page:'report-center',action:'report-center:financial',allowed:()=>true},
-  {key:'academic-reports',label:'طباعة التقارير الأكاديمية وكشوف الرصد',description:'كشوف الصفوف والشعب حسب المادة والفترة.',reportCategory:'academic',page:'academic',action:'academic-reports',allowed:()=>shellGrade()&&shellEffective('academics')},
+  {key:'academic-reports',label:'طباعة كشوفات الرصد',description:'كشوف الصفوف والشعب حسب المادة والفترة.',reportCategory:'academic',page:'academic',action:'academic-reports',allowed:()=>shellGrade()&&shellEffective('academics')},
   {key:'certificates',label:'طباعة الشهادات',description:'الشهادات الشهرية والفصلية والنهائية.',reportCategory:'academic',page:'academic',action:'certificates',allowed:()=>shellGrade()&&shellEffective('academics')},
   {key:'archive',label:'شهادات الأرشيف',description:'عرض وطباعة الشهادات المحفوظة.',reportCategory:'academic',page:'certificate-archive',action:'certificate-archive',allowed:()=>shellGrade()&&shellEffective('academics')},
   {key:'student-summary',label:'كشف متابعة درجات طالب',description:'ابحث عن الطالب لعرض درجاته وطباعة الكشف.',reportCategory:'academic',page:'academic',action:'academic',allowed:()=>shellGrade()&&shellEffective('academics')},
   {key:'student-contacts',label:'كشف عناوين الطلاب وأرقام التواصل',description:'أسماء الطلاب وصفوفهم وعناوينهم وهواتفهم.',reportCategory:'academic',page:'system-overview',system:'student-contacts',allowed:shellStudy},
-  {key:'student-list',label:'كشوف الطلاب وأولياء الأمور',description:'البحث والتصفية وتصدير بيانات الكشف.',reportCategory:'academic',page:'students',mode:'query',allowed:shellStudy},
   {key:'documents',label:'نواقص الوثائق والتسليم',description:'متابعة ملفات الطلاب وتسليم الكتب والزي.',reportCategory:'academic',page:'student-records',action:'student-records',allowed:groupRecords},
-  {key:'door-lists',label:'كشف القاعات',description:'قائمة مستقلة لكل باب بأسماء الطلاب وأرقام الجلوس.',reportCategory:'academic',page:'academic',action:'report-doors',allowed:()=>shellGrade()&&shellEffective('exams')},
-  {key:'rooms',label:'كشف توزيع لجان الكنترول',description:'الطلاب وأرقام الجلوس والمواد حسب القاعات.',reportCategory:'academic',page:'academic',action:'report-rooms',allowed:()=>shellGrade()&&shellEffective('exams')},
-  {key:'seats',label:'بطاقات أرقام الجلوس',description:'معاينة وطباعة بطاقات الطلاب.',reportCategory:'academic',page:'academic',action:'report-cards',allowed:()=>shellGrade()&&shellEffective('exams')},
-  {key:'seat-labels',label:'لاصق أرقام الجلوس',description:'لواصق للمقاعد من أرقام الجلوس المحفوظة.',reportCategory:'academic',page:'academic',action:'report-labels',allowed:()=>shellGrade()&&shellEffective('exams')},
-  {key:'secrets',label:'كشوف الأرقام السرية',description:'كشف المطابقة بالأسماء وكشف التصحيح دون أسماء.',reportCategory:'academic',page:'exam-secrets',action:'exam-secrets',allowed:()=>['school_admin','branch_manager'].includes(actor?.role)&&shellEffective('exams')},
-  {key:'transport',label:'كشوف اشتراكات النقل',description:'الطلاب وخطوط النقل والرسوم المسجلة.',reportCategory:'academic',page:'transport',action:'transport',allowed:()=>shellStudy()&&shellEffective('transport')},
   {key:'account-statement',label:'كشف حساب',description:'حركة حساب العميل أو الحساب المختار وأرصدته.',reportCategory:'financial',page:'reports',action:'report-account-statement',allowed:()=>shellFinance()&&shellEffective('finance')},
   {key:'trial-balance',label:'ميزان المراجعة',description:'أرصدة أول المدة والحركة وأرصدة آخر المدة.',reportCategory:'financial',page:'reports',action:'report-trial-balance',allowed:()=>shellFinance()&&shellEffective('finance')}
  ]}
@@ -83,7 +76,11 @@ function refreshWorkspaceGroups(){
  const reportDetail=workspaceGroup==='reports'&&!!activeTab?.reportCategory&&schoolPage!=='home';
  $('report-context-bar').hidden=!reportDetail;
  const printingCertificates=reportDetail&&activeTab.key==='certificates';
- $('academic-reports-close').closest('.dialog-header').hidden=printingCertificates;
+ $('academic-reports-close').closest('.dialog-header').hidden=printingCertificates||reportDetail&&activeTab.key==='academic-reports';
+ const documents=reportDetail&&activeTab.key==='documents'&&schoolPage==='student-records';
+ $('report-records-count').hidden=!documents;
+ $('student-records-panel').classList.toggle('report-records',documents);
+ if(documents)$('report-records-count').textContent=$('records-count')?.textContent||'';
  if(reportDetail){$('report-context-title').textContent=printingCertificates?'التقارير الأكاديمية / '+activeTab.label:activeTab.label;$('report-context-back').textContent=activeTab.reportCategory==='financial'?'رجوع للتقارير المالية':'رجوع للتقارير الأكاديمية';}
  $('academic-portal').dataset.reportView=reportDetail&&workspaceTab==='student-summary'?'student-summary':'';
  root.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)||e.target.getAttribute('role')!=='tab')return;e.preventDefault();const bs=[...root.querySelectorAll('button')],i=bs.indexOf(e.target);bs[e.key==='Home'?0:e.key==='End'?bs.length-1:(i+(e.key==='ArrowLeft'?1:-1)+bs.length)%bs.length].focus();};
@@ -111,7 +108,7 @@ function installWorkspaceGroups(){
  const old=document.createElement('div');old.id='workspace-legacy-nav';const nav=$('school-nav'),home=$('school-home-nav');for(const node of [...nav.children])if(node!==home)old.append(node);nav.append(old);
  const grouped=document.createElement('div');grouped.id='workspace-groups-nav';for(const group of workspaceGroups){const b=document.createElement('button');b.type='button';b.id='workspace-group-'+group.key;b.className='nav-item';b.textContent=group.title;b.onclick=()=>{const tabs=allowedWorkspaceTabs(group).filter(t=>!t.reportCategory);if(tabs.length){const current=group.tabs.find(t=>t.key===workspaceTab),preferred=group.key==='reports'&&workspaceGroup==='reports'?tabs.find(t=>t.reportHub===current?.reportCategory)?.key:null;openWorkspaceTab(group.key,preferred||(workspaceGroup===group.key&&tabs.some(t=>t.key===workspaceTab)?workspaceTab:tabs[0].key)).catch(e=>message(e.message,true));}};grouped.append(b);}nav.append(grouped);
  const tabs=document.createElement('nav');tabs.id='workspace-section-tabs';tabs.setAttribute('role','tablist');tabs.hidden=true;$('workspace-footer').after(tabs);
- const reportBar=document.createElement('div');reportBar.id='report-context-bar';reportBar.hidden=true;const reportBack=document.createElement('button');reportBack.id='report-context-back';reportBack.type='button';reportBack.onclick=()=>openWorkspaceTab('reports',workspaceGroups.find(g=>g.key==='reports').tabs.find(t=>t.key===workspaceTab)?.reportCategory==='financial'?'financial':'center').catch(e=>message(e.message,true));const reportTitle=document.createElement('strong');reportTitle.id='report-context-title';reportBar.append(reportTitle,reportBack);tabs.after(reportBar);
+ const reportBar=document.createElement('div');reportBar.id='report-context-bar';reportBar.hidden=true;const reportBack=document.createElement('button');reportBack.id='report-context-back';reportBack.type='button';reportBack.onclick=()=>openWorkspaceTab('reports',workspaceGroups.find(g=>g.key==='reports').tabs.find(t=>t.key===workspaceTab)?.reportCategory==='financial'?'financial':'center').catch(e=>message(e.message,true));const reportTitle=document.createElement('strong');reportTitle.id='report-context-title';const count=document.createElement('span');count.id='report-records-count';count.hidden=true;reportBar.append(reportTitle,count,reportBack);tabs.after(reportBar);
  for(const id of ['academic-reports-close','exam-control-close']){const button=$(id),previous=button.onclick;button.onclick=event=>workspaceGroup==='reports'?reportBack.onclick():previous?.call(button,event);}
  const panel=document.createElement('section');panel.id='system-overview';panel.hidden=true;document.querySelector('#workspace > main').append(panel);
  const legacyMenu=document.createElement('div');legacyMenu.id='workspace-menu-legacy';legacyMenu.hidden=true;document.body.append(legacyMenu);const menu=$('school-apps-menu');legacyMenu.append(...menu.children);menu.append($('workspace-group-system'),$('workspace-group-basic'));

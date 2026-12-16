@@ -519,24 +519,24 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
 }
 
 /* Compact class-and-section dropdown with a shared select-all checkbox. */
-#academic-reports-panel .roster-filters>[hidden],#certificate-section-field[hidden],#certificate-section-picker[hidden]{display:none!important}
+#academic-reports-panel .roster-filters>[hidden],:is(#certificate-section-field,#contact-section-field)[hidden],:is(#certificate-section-picker,#contact-section-picker)[hidden]{display:none!important}
 #academic-reports-panel .roster-filters.certificate-section-mode{flex-wrap:wrap;overflow:visible}
-#certificate-section-field{flex:0 1 auto;width:max-content;min-width:200px;max-width:100%;margin:0;color:#173e43}
-#certificate-section-field>span{display:block;height:20px;margin-bottom:3px;font-size:12px}
-#certificate-section-field .certificate-section-row{display:flex;align-items:center;gap:10px}
-#certificate-section-picker{position:relative;flex:1;min-width:0;border:1px solid #b6cbc9;border-radius:4px;background:#fff}
-#certificate-section-picker summary{padding:6px 9px;cursor:pointer;font-weight:600;height:34px;box-sizing:border-box;white-space:nowrap;font-size:13px;line-height:20px}
-#certificate-section-picker .certificate-section-panel{position:absolute;inset-inline-start:0;top:calc(100% + 4px);width:340px;max-width:calc(100vw - 64px);box-sizing:border-box;z-index:20;padding:8px;background:#fff;border:1px solid #b6cbc9;border-radius:5px;box-shadow:0 8px 22px #173e4324}
-#certificate-section-picker input[type=search]{width:100%;margin:0 0 6px;min-height:34px;height:34px}
-#certificate-section-options{max-height:260px;overflow:auto;display:grid;gap:2px;align-content:start;grid-auto-rows:max-content}
-#academic-reports-panel #certificate-section-options label,#academic-reports-panel #certificate-section-all-label{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;min-height:0;width:auto;margin:0;cursor:pointer;text-align:start;line-height:20px;font-size:13px}
-#academic-reports-panel #certificate-section-options label{padding:6px;white-space:normal}
-#academic-reports-panel #certificate-section-all-label{padding:6px;margin-bottom:4px;border-bottom:1px solid #d6e2df;white-space:nowrap;flex:none}
-#academic-reports-panel #certificate-section-field input[type=checkbox]{width:16px;height:16px;min-height:16px;max-height:16px;padding:0;margin:0;flex:none;accent-color:#1e656a}
-#certificate-section-options label:hover{background:#edf5f3}
-@media(max-width:600px){#certificate-section-field{min-width:0;max-width:100%}}
+:is(#certificate-section-field,#contact-section-field){flex:0 1 auto;width:max-content;min-width:200px;max-width:100%;margin:0;color:#173e43}
+:is(#certificate-section-field,#contact-section-field)>span{display:block;height:20px;margin-bottom:3px;font-size:12px}
+:is(#certificate-section-field,#contact-section-field) .certificate-section-row{display:flex;align-items:center;gap:10px}
+:is(#certificate-section-picker,#contact-section-picker){position:relative;flex:1;min-width:0;border:1px solid #b6cbc9;border-radius:4px;background:#fff}
+:is(#certificate-section-picker,#contact-section-picker) summary{padding:6px 9px;cursor:pointer;font-weight:600;height:34px;box-sizing:border-box;white-space:nowrap;font-size:13px;line-height:20px}
+:is(#certificate-section-picker,#contact-section-picker) .certificate-section-panel{position:absolute;inset-inline-start:0;top:calc(100% + 4px);width:340px;max-width:calc(100vw - 64px);box-sizing:border-box;z-index:20;padding:8px;background:#fff;border:1px solid #b6cbc9;border-radius:5px;box-shadow:0 8px 22px #173e4324}
+:is(#certificate-section-picker,#contact-section-picker) input[type=search]{width:100%;margin:0 0 6px;min-height:34px;height:34px}
+:is(#certificate-section-options,#contact-section-options){max-height:260px;overflow:auto;display:grid;gap:2px;align-content:start;grid-auto-rows:max-content}
+:is(#academic-reports-panel,#system-overview) :is(#certificate-section-options,#contact-section-options) label,:is(#academic-reports-panel,#system-overview) :is(#certificate-section-all-label,#contact-section-all-label){display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;min-height:0;width:auto;margin:0;cursor:pointer;text-align:start;line-height:20px;font-size:13px}
+:is(#academic-reports-panel,#system-overview) :is(#certificate-section-options,#contact-section-options) label{padding:6px;white-space:normal}
+:is(#academic-reports-panel,#system-overview) :is(#certificate-section-all-label,#contact-section-all-label){padding:6px;margin-bottom:4px;border-bottom:1px solid #d6e2df;white-space:nowrap;flex:none}
+:is(#academic-reports-panel,#system-overview) :is(#certificate-section-field,#contact-section-field) input[type=checkbox]{width:16px;height:16px;min-height:16px;max-height:16px;padding:0;margin:0;flex:none;accent-color:#1e656a}
+:is(#certificate-section-options,#contact-section-options) label:hover{background:#edf5f3}
+@media(max-width:600px){:is(#certificate-section-field,#contact-section-field){min-width:0;max-width:100%}}
 
-#certificate-section-picker .certificate-section-panel[popover]{overflow:hidden;color:#173e43}
+:is(#certificate-section-picker,#contact-section-picker) .certificate-section-panel[popover]{overflow:hidden;color:#173e43}
 
 /* Checkbox class/section filter for monthly grade entry. */
 #monthly-dialog .monthly-filters>label[hidden],#monthly-section-picker-field[hidden]{display:none!important}
@@ -842,3 +842,33 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
 #grade-requests-panel #grade-requests-list tr:has(td input.grade-batch-check:checked) td{background:#e0f5eb}
 #grade-batch-message:empty{display:none}
 #grade-batch-message{margin:5px 0 10px;color:#16495a}
+
+/* Compact controls for blank mark sheets and the student contact list. */
+#academic-reports-panel .roster-filters.mark-sheet-filters,.contact-report-filters{
+ display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;padding:10px 12px;
+ background:#f7fbfb;border:1px solid #d2e3e3;border-radius:8px
+}
+.contact-report-filters>label{display:grid;gap:3px;grid-template-rows:20px 36px;font-size:12px;margin:0}
+#contact-status{min-width:140px;height:36px;margin:0;padding:4px 9px}
+.report-section-field summary{overflow:hidden;text-overflow:ellipsis}
+.report-inline-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-inline-start:auto}
+.report-inline-buttons button{white-space:nowrap;margin:0;min-height:36px;padding:6px 14px}
+:is(#academic-reports-panel,#system-overview) .report-inline-buttons button{
+ height:36px;box-sizing:border-box;border:1px solid #b6cbc9;border-radius:5px;
+ background:#fff;color:#14585b;font:600 13px/1.4 var(--ui-body,Tahoma,sans-serif)
+}
+:is(#academic-reports-panel,#system-overview) .report-inline-buttons button:first-child{background:#17686a;color:white;border-color:#17686a}
+:is(#academic-reports-panel,#system-overview) .report-inline-buttons button:enabled:hover{border-color:#104d51;background:#104d51;color:white}
+:is(#academic-reports-panel,#system-overview) .report-inline-buttons button:disabled{background:#f0f5f5;color:#667c80;opacity:1;cursor:not-allowed}
+:is(.mark-sheet-filters,.contact-report-filters) select{border:1px solid #b6cbc9;border-radius:4px;background-color:white;color:#173e43}
+#academic-reports-panel .mark-sheet-filters>label:has(#roster-kind),
+#academic-reports-panel .mark-sheet-filters #roster-month-label{grid-template-rows:20px 36px}
+#academic-reports-panel .mark-sheet-filters :is(#roster-kind,#roster-month){height:36px}
+#student-records-panel.report-records .records-title-row,#report-records-count[hidden]{display:none!important}
+#report-records-count{margin-inline-start:auto;font-size:13px;color:#285a6c;font-weight:600}
+#report-context-bar:has(#report-records-count:not([hidden])){flex-wrap:wrap;row-gap:6px}
+@media(max-width:600px){
+ .report-inline-buttons{margin-inline-start:0;width:100%}
+ .report-inline-buttons button{flex:1 1 auto}
+ .contact-report-filters .report-section-field,.mark-sheet-filters .report-section-field{flex:1 1 180px}
+}
