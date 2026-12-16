@@ -6,10 +6,28 @@
  <div class="control-committee"><b>رقم اللجنة [ ${esc(room.number)} ] · ${esc(room.numberWords)}</b><strong>عدد الطلاب [ ${esc(room.studentCount)} ]</strong></div>
 </header><table><colgroup><col class="control-number"><col class="control-number"><col class="control-name">${subjects.map(()=>'<col>').join('')}</colgroup><thead><tr><th class="vertical"><span>رقم الجلوس</span></th><th class="vertical"><span>الرقم السري</span></th><th>اسم الطالب</th>${subjects.map(s=>'<th class="vertical"><span>'+esc(s)+'</span></th>').join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.seatNumber)}</td><td>${esc(r.secretNumber)}</td><td class="student"><span class="student-class">${esc(r.gradeCode)} / ${esc(classLabels.section(r.section))}</span><div class="roster-name"><span>${esc(r.name)}</span></div></td>${subjects.map(s=>r.subjects.includes(s)?'<td></td>':'<td class="not-assigned">—</td>').join('')}</tr>`).join('')}</tbody></table><footer>موقع القاعة: ${esc(room.sectionId?classLabels.group(room.name):room.name)}${room.floor!=null?" · الدور "+esc(room.floor):""} <span>الطلاب ${offset+1}–${offset+rows.length} من ${room.studentCount}</span></footer></section>`);}}}return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف توزيع لجان الكنترول</title><link rel="stylesheet" href="/design/fonts.css"><link rel="stylesheet" href="/exam-room-report.css"></head><body class="control-print">'+pages.join('')+'</body></html>';};
  // Door copies deliberately omit secret numbers, files and marks.
- globalThis.buildRoomDoorReport=function(data){
+ const compareText=new Intl.Collator('ar',{numeric:true,sensitivity:'base'}).compare;
+ function doorOrder(sort){
+  return (a,b)=>{
+   if(sort==='grade'||sort==='section'){
+    const grade=compareText(a.gradeCode??'',b.gradeCode??'');
+    if(grade)return grade;
+    if(sort==='section'){
+     const section=compareText(classLabels.section(a.section),classLabels.section(b.section));
+     if(section)return section;
+    }
+   }
+   if(sort==='name'){
+    const name=compareText(a.name,b.name);
+    if(name)return name;
+   }
+   return (a.seatNumber??Infinity)-(b.seatNumber??Infinity)||0;
+  };
+ }
+ globalThis.buildRoomDoorReport=function(data,sort='seat'){
   const pages=[],limit=30;
   for(const room of data.rooms){
-   const students=[...room.rows].sort((a,b)=>(a.seatNumber??Infinity)-(b.seatNumber??Infinity));
+   const students=[...room.rows].sort(doorOrder(sort));
    for(let offset=0;offset<students.length;offset+=limit){
     const group=students.slice(offset,offset+limit);
     const section=room.department==='girls'?'البنات':'البنين';
@@ -35,6 +53,11 @@
  const shiftLabel=document.createElement('label');shiftLabel.textContent='فترة الدوام';const shift=document.createElement('select');shift.id='seat-shift';shift.append(new Option('جميع الفترات',''),new Option('صباحية','morning'),new Option('مسائية','evening'));shiftLabel.append(shift);$('seat-department').closest('label').after(shiftLabel);shift.onchange=()=>loadSeatPreview(false);
  const tab=document.createElement('button');tab.type='button';tab.id='room-report-tab';tab.textContent='كشف الكنترول';$('room-tab').after(tab);
  const panel=document.createElement('section');panel.id='room-report-panel';panel.hidden=true;panel.innerHTML='<h2>كشف توزيع لجان الكنترول</h2><div class="control-tools"><label>الفصل الدراسي<select id="room-report-term"><option value="1">الأول</option><option value="2">الثاني</option></select></label><label>القسم<select id="room-report-department"><option value="">بنين/بنات</option><option value="boys">بنين</option><option value="girls">بنات</option></select></label><label>الفترة<select id="room-report-shift"><option value="">جميع الفترات</option><option value="morning">صباحية</option><option value="evening">مسائية</option></select></label><label>القاعة<select id="room-report-room"><option value="">جميع القاعات</option></select></label><button id="room-report-show" type="button">عرض الكشف</button><button id="room-report-print" type="button" disabled>طباعة / حفظ PDF بالعرض</button></div><p id="room-report-message" role="status"></p><iframe id="room-report-frame" title="معاينة كشف الكنترول" hidden></iframe>';$('exam-control-panel').append(panel);
+ const sortLabel=document.createElement('label'),sort=document.createElement('select');
+ sortLabel.hidden=true;sortLabel.textContent='ترتيب الكشف';
+ sort.id='room-door-sort';
+ sort.append(new Option('فرز','seat'),new Option('حسب الصف','grade'),new Option('حسب الصف والشعبة','section'),new Option('حسب الاسم','name'));
+ sortLabel.append(sort);$('room-report-show').before(sortLabel);
  const doorTab=document.createElement('button');
  doorTab.id='room-door-tab';doorTab.type='button';doorTab.textContent='كشف القاعات';tab.after(doorTab);
  const previous=showExamTab;
@@ -55,10 +78,14 @@
   $('room-report-message').textContent='';
  };
  for(const select of panel.querySelectorAll('select'))select.onchange=invalidate;
+ sort.onchange=()=>{
+  if(doors&&!$('room-report-frame').hidden&&!$('room-report-show').disabled)$('room-report-show').click();
+  else invalidate();
+ };
  async function openReport(useDoors){
   if(seatBusy||seatChangesPending()||!accessAllowed('exams.print'))return;
   const resetFilters=doors!==useDoors;
-  doors=useDoors;
+  doors=useDoors;sortLabel.hidden=!doors;sort.value='seat';
   if(resetFilters){$('room-report-department').value='';$('room-report-shift').value='';}
   showExamTab(doors?'doors':'report');invalidate();
   const request=version;
@@ -88,14 +115,15 @@
    if(!data.rooms.length)throw Error('لا يوجد طلاب موزعون على القاعات ضمن الاختيار.');
    const frame=$('room-report-frame');
    const ready=new Promise(resolve=>frame.onload=resolve);
-   frame.srcdoc=platformPrintDocument(doors?buildRoomDoorReport(data):buildExamRoomReport(data));
+   frame.srcdoc=platformPrintDocument(doors?buildRoomDoorReport(data,sort.value):buildExamRoomReport(data));
    frame.hidden=false;await ready;await frame.contentDocument.fonts.ready;
    if(request!==version)return;
    const names=Array.from(frame.contentDocument.querySelectorAll('.roster-name span'),el=>[el,el.parentElement.clientWidth/Math.max(el.offsetWidth,1)]);
    for(const [el,ratio] of names)if(ratio>0&&ratio<1)el.style.transform='scaleX('+ratio+')';
    const missing=doors?data.rooms.flatMap(r=>r.rows).filter(r=>!r.seatNumber).length:0;
    $('room-report-print').disabled=false;
-   $('room-report-message').textContent=data.total+' طالب · '+data.rooms.length+' قاعة'+(doors?(missing?' · بدون رقم جلوس: '+missing:''):' · خانات المواد مخصصة للرصد اليدوي.');
+   const sorting=doors&&sort.value!=='seat'?' · '+sort.selectedOptions[0].textContent:'';
+   $('room-report-message').textContent=data.total+' طالب · '+data.rooms.length+' قاعة'+sorting+(doors?(missing?' · بدون رقم جلوس: '+missing:''):' · خانات المواد مخصصة للرصد اليدوي.');
   }catch(e){if(request===version)$('room-report-message').textContent=e.message;}
   finally{button.disabled=false;}
  };

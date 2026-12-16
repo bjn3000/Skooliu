@@ -61,3 +61,29 @@ test('Large labels use saved numbers and gender, eight per page',()=>{
  assert.match(html,/&lt;تجريبية&gt;/);
  assert.doesNotMatch(html,/77001|88001|<تجريبي>|<تجريبية>/);
 });
+
+test('Door sorting groups mixed grades within each room, then uses the assigned seat',()=>{
+ const {buildRoomDoorReport}=renderer('exam-room-report');
+ const mixed=[['10','أ',1,'سالم'],['7','ب',2,'أحمد'],['7','أ',5,'محمد'],['7','أ',3,'جمال'],['7','ب',null,'خالد']];
+ const room={number:1,rows:mixed.map(([gradeCode,section,seatNumber,name])=>({gradeCode,section,seatNumber,name}))};
+ const data={rooms:[room,{...room,number:2,rows:[{...room.rows[0],gradeCode:'1',name:'علي'}]}]};
+ function names(sort){
+  const html=buildRoomDoorReport(data,sort);
+  return html.split('<section class="control-sheet door-sheet">').slice(1).map(page=>
+   [...page.matchAll(/class="roster-name"><span>([^<]+)/g)].map(match=>match[1]));
+ }
+ assert.deepEqual(names('grade'),[['أحمد','جمال','محمد','خالد','سالم'],['علي']]);
+ assert.deepEqual(names('section'),[['جمال','محمد','أحمد','خالد','سالم'],['علي']]);
+ assert.deepEqual(names('name'),[['أحمد','جمال','خالد','سالم','محمد'],['علي']]);
+ assert.deepEqual(names(),[['سالم','أحمد','جمال','محمد','خالد'],['علي']]);
+ assert.deepEqual(room.rows.map(r=>r.seatNumber),[1,2,5,3,null]);
+});
+
+test('Door lists sort the entire room before pagination without exposing private data',()=>{
+ const {buildRoomDoorReport}=renderer('exam-room-report');
+ const room={number:3,rows:rows.map((r,i)=>({...r,gradeCode:i===0?'12S':'9'}))};
+ const pages=buildRoomDoorReport({rooms:[room]},'grade').split('<section class="control-sheet door-sheet">').slice(1);
+ assert.equal(pages.length,2);
+ assert.ok(pages[0].includes('>131</td>')&&pages[1].includes('>101</td>'));
+ assert.doesNotMatch(pages.join(''),/77001|88001|subject-test|الرقم السري/);
+});
