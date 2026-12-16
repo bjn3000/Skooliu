@@ -72,6 +72,8 @@ function refreshWorkspaceGroups(){
  for(const group of workspaceGroups){const button=$('workspace-group-'+group.key);button.hidden=!allowedWorkspaceTabs(group).length;const on=workspaceGroup===group.key&&schoolPage!=='home';button.classList.toggle('selected',on);button.toggleAttribute('aria-current',on);}
  const group=workspaceGroups.find(g=>g.key===workspaceGroup),tabs=allowedWorkspaceTabs(group),root=$('workspace-section-tabs');if(schoolPage!=='home')$('workspace-title').textContent=group.title;root.setAttribute('aria-label',group.title);root.replaceChildren();
  const activeTab=group.tabs.find(t=>t.key===workspaceTab);
+ // Report data can load before navigation commits the requested tab.
+ if(schoolPage==='reports'&&!workspaceGroupBusy)reportAccountPicker.setMode(workspaceTab==='account-statement');
  for(const tab of tabs.filter(t=>!t.reportCategory)){const button=document.createElement('button');button.type='button';button.dataset.workspaceTab=tab.key;button.textContent=tab.label;button.setAttribute('role','tab');button.setAttribute('aria-selected',String(workspaceTab===tab.key||!!tab.reportHub&&tab.reportHub===activeTab?.reportCategory));button.onclick=()=>openWorkspaceTab(group.key,tab.key).catch(e=>message(e.message,true));root.append(button);}
  const reportDetail=workspaceGroup==='reports'&&!!activeTab?.reportCategory&&schoolPage!=='home';
  $('report-context-bar').hidden=!reportDetail;
@@ -117,7 +119,6 @@ const groupedOriginalView=applyWorkspaceView;applyWorkspaceView=function(){group
 const groupedOriginalNavigation=applyShellNavigation;applyShellNavigation=function(){groupedOriginalNavigation();if($('workspace-section-tabs'))refreshWorkspaceGroups();};
 const groupedOriginalBasic=selectBasicTab;selectBasicTab=async function(which){await groupedOriginalBasic(which);if(schoolPage==='basic'&&!workspaceGroupBusy){workspaceGroup='basic';workspaceTab=which;refreshWorkspaceGroups();}};
 const groupedOriginalVoucher=selectVoucherTab;selectVoucherTab=function(which){groupedOriginalVoucher(which);if(schoolPage==='vouchers'&&!workspaceGroupBusy){workspaceGroup='finance';workspaceTab=which;refreshWorkspaceGroups();}};
-const groupedOriginalPrepareReports=prepareReports;prepareReports=async function(){await groupedOriginalPrepareReports();const select=$('report-account');select.required=workspaceGroup==='reports'&&workspaceTab==='account-statement';if(select.options[0])select.options[0].textContent=select.required?'اختر الحساب لعرض كشفه':'ميزان المراجعة — جميع الحسابات';};
 async function renderSystemOverview(tab){
  if(tab==='annual-closings')return renderAnnualClosings();
  if(tab==='study-shifts')return renderStudyShifts();

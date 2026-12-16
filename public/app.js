@@ -157,13 +157,16 @@ $('daily-new').onclick=()=>openDaily();$('daily-close').onclick=()=>$('daily-dia
 
 
 $('school-reports-nav').onclick=()=>navigateSchool('reports');
-let reportPeriodData=[];
-async function prepareReports(){if(typeof accessAllowed==='function'&&!accessAllowed('finance.reports')){$('report-result').replaceChildren();return;}reportPeriodData=(await api('/api/schools/'+actor.schoolId+'/financial-report')).periods;receiptOptions('report-period',reportPeriodData);receiptOptions('report-branch',[...(!chartData.branchId?[{id:'',name:'جميع الفروع والنطاق العام'}]:[]),...chartData.branches]);receiptOptions('report-account',[{id:'',name:'ميزان المراجعة — جميع الحسابات'},...chartData.accounts.map(a=>({id:a.id,name:a.code+' — '+a.name}))]);reportDates();$('report-result').replaceChildren();}
+let reportPeriodData=[],reportRequest=0;
+async function prepareReports(){if(typeof accessAllowed==='function'&&!accessAllowed('finance.reports')){$('report-result').replaceChildren();return;}reportPeriodData=(await api('/api/schools/'+actor.schoolId+'/financial-report')).periods;receiptOptions('report-period',reportPeriodData);receiptOptions('report-branch',[...(!chartData.branchId?[{id:'',name:'جميع الفروع والنطاق العام'}]:[]),...chartData.branches]);receiptOptions('report-account',[{id:'',name:'ميزان المراجعة — جميع الحسابات'},...chartData.accounts.map(a=>({id:a.id,name:a.code+' — '+a.name}))]);reportDates();reportAccountPicker.reload();}
 function reportDates(){const p=reportPeriodData.find(p=>p.id===$('report-period').value);$('report-from').value=displayDate(p?.start_date||'');$('report-to').value=displayDate(p?.end_date||'');}
 $('report-period').onchange=reportDates;
 function reportTable(headers,rows){const table=document.createElement('table');table.className='accounts-table';const head=document.createElement('tr');for(const text of headers){const th=document.createElement('th');th.textContent=text;head.append(th);}table.append(head);for(const values of rows){const tr=document.createElement('tr');for(const text of values){const td=document.createElement('td');td.textContent=text;tr.append(td);}table.append(tr);}return table;}
 const balanceText=n=>money(Math.abs(n))+(n>0?' مدين':n<0?' دائن':'');
-$('report-form').onsubmit=async e=>{e.preventDefault();$('report-error').textContent='';$('report-result').replaceChildren();try{const data=await api('/api/schools/'+actor.schoolId+'/financial-report',{method:'POST',body:{periodId:$('report-period').value,branchId:$('report-branch').value||null,accountId:$('report-account').value||null,from:storageDate($('report-from').value),to:storageDate($('report-to').value)}});const root=$('report-result'),summary=document.createElement('p');summary.textContent='العملة: '+data.currency;root.append(summary);if(data.statement){const st=data.statement;const native=document.createElement('p');native.textContent='الأرصدة الأصلية: '+st.currencies.map(c=>c.currency+' '+balanceText(c.balance)).join(' · ');root.append(native);summary.textContent+=' · أول المدة: '+balanceText(st.opening)+' · آخر المدة: '+balanceText(st.closing);root.append(reportTable(['التاريخ','النوع','المرجع','البيان','العملة','سعر الصرف','مدين أصلي','دائن أصلي','مدين أساسي','دائن أساسي','الرصيد الأساسي'],st.rows.map(r=>[displayDate(r.entry_date),r.kind,r.reference,r.memo,r.transaction_currency,r.exchange_rate,r.original_debit??money(r.debit),r.original_credit??money(r.credit),money(r.debit),money(r.credit),balanceText(r.balance)])));}else{const rows=data.trial.map(r=>[r.code,r.name,money(Math.max(r.opening,0)),money(Math.max(-r.opening,0)),money(r.debit),money(r.credit),money(Math.max(r.closing,0)),money(Math.max(-r.closing,0))]);const totals=[0n,0n,0n,0n,0n,0n];for(const r of data.trial){[Math.max(r.opening,0),Math.max(-r.opening,0),r.debit,r.credit,Math.max(r.closing,0),Math.max(-r.closing,0)].forEach((n,i)=>totals[i]+=BigInt(n));}rows.push(['','الإجمالي',...totals.map(n=>{if(n>BigInt(Number.MAX_SAFE_INTEGER))throw Error('الإجمالي أكبر من حد العرض');return money(Number(n));})]);root.append(reportTable(['الرقم','الحساب','أول المدة مدين','أول المدة دائن','الحركة مدين','الحركة دائن','آخر المدة مدين','آخر المدة دائن'],rows));}}catch(e){$('report-error').textContent=e.message;}};
+$('report-form').onsubmit=async e=>{e.preventDefault();$('report-error').textContent='';$('report-result').replaceChildren();
+ const request=++reportRequest,accountId=$('report-account').value;
+ if($('report-account').required&&!accountId){$('report-error').textContent='اختر الحساب من نتائج البحث';return;}
+ try{const data=await api('/api/schools/'+actor.schoolId+'/financial-report',{method:'POST',body:{periodId:$('report-period').value,branchId:$('report-branch').value||null,accountId:accountId||null,from:storageDate($('report-from').value),to:storageDate($('report-to').value)}});if(request!==reportRequest)return;const root=$('report-result'),summary=document.createElement('p');summary.textContent='العملة: '+data.currency;root.append(summary);if(data.statement){const st=data.statement;const native=document.createElement('p');native.textContent='الأرصدة الأصلية: '+st.currencies.map(c=>c.currency+' '+balanceText(c.balance)).join(' · ');root.append(native);summary.textContent+=' · أول المدة: '+balanceText(st.opening)+' · آخر المدة: '+balanceText(st.closing);root.append(reportTable(['التاريخ','النوع','المرجع','البيان','العملة','سعر الصرف','مدين أصلي','دائن أصلي','مدين أساسي','دائن أساسي','الرصيد الأساسي'],st.rows.map(r=>[displayDate(r.entry_date),r.kind,r.reference,r.memo,r.transaction_currency,r.exchange_rate,r.original_debit??money(r.debit),r.original_credit??money(r.credit),money(r.debit),money(r.credit),balanceText(r.balance)])));}else{const rows=data.trial.map(r=>[r.code,r.name,money(Math.max(r.opening,0)),money(Math.max(-r.opening,0)),money(r.debit),money(r.credit),money(Math.max(r.closing,0)),money(Math.max(-r.closing,0))]);const totals=[0n,0n,0n,0n,0n,0n];for(const r of data.trial){[Math.max(r.opening,0),Math.max(-r.opening,0),r.debit,r.credit,Math.max(r.closing,0),Math.max(-r.closing,0)].forEach((n,i)=>totals[i]+=BigInt(n));}rows.push(['','الإجمالي',...totals.map(n=>{if(n>BigInt(Number.MAX_SAFE_INTEGER))throw Error('الإجمالي أكبر من حد العرض');return money(Number(n));})]);root.append(reportTable(['الرقم','الحساب','أول المدة مدين','أول المدة دائن','الحركة مدين','الحركة دائن','آخر المدة مدين','آخر المدة دائن'],rows));}}catch(e){if(request===reportRequest)$('report-error').textContent=e.message;}};
 
 const currencyPath=()=>'/api/schools/'+actor.schoolId+'/currency';
 async function loadCurrency(){await loadRates();const d=await api(currencyPath());$('base-currency').value=d.currency||'YER';const can=['school_admin','general_accountant'].includes(actor.role);$('base-currency').disabled=d.locked||!can;$('currency-save').disabled=d.locked||!can;$('currency-status').textContent=d.locked?'العملة مثبتة لوجود عمليات معتمدة.':d.currency?'العملة محفوظة. يمكن تغييرها قبل أول اعتماد، مع مراجعة المسودات.':'لم تُحدد العملة بعد. اختر العملة واحفظها قبل اعتماد الأرصدة أو السندات.';}
@@ -1743,11 +1746,11 @@ function applyTenantBranding(){
 
 // Native datalists filter the typed spelling again. Filter the same options ourselves,
 // then dispatch the original label so existing ID checks and form validation still apply.
-function attachAhmedSuggestions(input,values){
+function attachAhmedSuggestions(input,values,picker){
  const source=input?.list||document.getElementById(input?.getAttribute('list'));
- if(!source||!HTMLElement.prototype.showPopover)return;
+ if(!(source||picker)||!HTMLElement.prototype.showPopover)return;
  const popup=document.createElement('div');
- popup.className='ahmed-suggestions';popup.id=source.id+'-suggestions-'+(++ahmedSuggestionId);
+ popup.className='ahmed-suggestions';popup.id=(source||input).id+'-suggestions-'+(++ahmedSuggestionId);
  popup.setAttribute('popover','manual');popup.setAttribute('role','listbox');
  input.removeAttribute('list');input.autocomplete='off';
  input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');
@@ -1760,19 +1763,24 @@ function attachAhmedSuggestions(input,values){
  const select=option=>{
   close();choosing=true;
   try{
-   input.focus({preventScroll:true});input.value=option.textContent;
+   input.focus({preventScroll:true});
+   if(picker){picker.choose(option.dataset.value);return;}
+   input.value=option.textContent;
    for(const type of ['input','change'])input.dispatchEvent(new Event(type,{bubbles:true}));
   }finally{choosing=false;}
  };
  const show=()=>{
   if(choosing||input.disabled||input.readOnly||document.activeElement!==input)return;
   const q=ahmedFilter(input.value);
-  const labels=values?values():Array.from(source.options).filter(o=>!o.disabled).map(o=>o.value);
-  const options=labels.filter(value=>!q||ahmedFilter(value).includes(q));
-  if(!options.length||options.length===1&&options[0]===input.value){close();return;}
+  const options=picker ? picker.matches(q) :
+   (values?values():Array.from(source.options).filter(o=>!o.disabled).map(o=>o.value))
+    .filter(value=>!q||ahmedFilter(value).includes(q));
+  if(!options.length||(!picker&&options.length===1&&options[0]===input.value)){close();return;}
   selected=-1;input.removeAttribute('aria-activedescendant');
   popup.replaceChildren(...options.map((o,i)=>{
-   const item=document.createElement('div');item.textContent=o;item.id=popup.id+'-'+i;
+   const item=document.createElement('div');item.textContent=picker?o.label:o;
+   if(picker)item.dataset.value=o.id;
+   item.id=popup.id+'-'+i;
    item.setAttribute('role','option');item.setAttribute('aria-selected','false');
    item.onpointerdown=e=>e.preventDefault();item.onmousedown=e=>e.preventDefault();item.onclick=()=>select(item);return item;
   }));
@@ -1797,6 +1805,14 @@ function attachAhmedSuggestions(input,values){
   if(!popup.isConnected){if(e.key==='ArrowDown'){e.preventDefault();show();}return;}
   if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();return;}
   if(e.key==='Enter'){
+   if(picker&&selected<0){
+    selected=picker.defaultIndex;
+    if(selected<0&&!picker.hasSelection()){
+     e.preventDefault();e.stopPropagation();
+     $('report-error').textContent='اختر الحساب من النتائج بالأسهم أو بالضغط عليه';
+     return;
+    }
+   }
    if(selected>=0){e.preventDefault();e.stopPropagation();select(popup.children[selected]);}
    else close();
    return;
@@ -1811,3 +1827,68 @@ function attachAhmedSuggestions(input,values){
 }
 let ahmedSuggestionId=0;
 for(const id of ['enrollment-bus-search','exam-room-name','student-relationship'])attachAhmedSuggestions($(id));
+
+/* Keep the original account select as the source of IDs and as the native fallback. */
+const reportAccountPicker=(()=>{
+ const select=$('report-account'),label=select.closest('label');
+ const input=document.createElement('input'),enhanced=!!HTMLElement.prototype.showPopover;
+ input.id='report-account-search';
+ input.placeholder='ابحث باسم الحساب أو رقمه';
+ input.setAttribute('aria-describedby','report-error');
+ input.spellcheck=false;
+ input.hidden=input.disabled=true;
+ select.after(input);
+ const clearResult=()=>{
+  ++reportRequest;
+  $('report-error').textContent='';
+  $('report-result').replaceChildren();
+ };
+ let accounts=[];
+ const sync=()=>{
+  input.value=select.value?select.selectedOptions[0].textContent:'';
+  input.setCustomValidity('');
+ };
+ const picker={
+  defaultIndex:-1,
+  hasSelection:()=>!!select.value,
+  matches(query){
+   const q=select.value?'':query,words=q.split(' ');
+   const matches=q?accounts.filter(a=>words.every(word=>a.code.startsWith(word)||a.name.includes(word))):accounts;
+   const exact=q?matches.findIndex(a=>a.code===q):-1;
+   if(exact>0)matches.unshift(...matches.splice(exact,1));
+   picker.defaultIndex=q&&(matches.length===1||exact>=0)?0:-1;
+   $('report-error').textContent=matches.length?'':'لا توجد حسابات مطابقة';
+   return matches;
+  },
+  choose(id){
+   select.value=id;
+   select.dispatchEvent(new Event('change',{bubbles:true}));
+   input.select();
+  },
+  reload(){
+   accounts=chartData.accounts.map(({id,code,name})=>({
+    id,label:code+' — '+name,code:ahmedFilter(code),name:ahmedFilter(name)
+   }));
+   clearResult();
+   sync();
+  },
+  setMode(statement){
+   const active=statement&&enhanced;
+   select.required=statement;
+   select.disabled=select.hidden=active;
+   input.disabled=input.hidden=!active;
+   input.required=active;
+   label.htmlFor=active?input.id:select.id;
+   if(select.options[0])select.options[0].textContent=statement?'اختر الحساب لعرض كشفه':'ميزان المراجعة — جميع الحسابات';
+  }
+ };
+ select.addEventListener('change',()=>{clearResult();sync();});
+ input.addEventListener('click',()=>{if(select.value)input.select();});
+ input.addEventListener('input',()=>{
+  select.value='';
+  clearResult();
+  input.setCustomValidity('اختر الحساب من نتائج البحث');
+ });
+ attachAhmedSuggestions(input,null,picker);
+ return picker;
+})();
