@@ -43,3 +43,13 @@ globalThis.classLabels=(()=>{
  }
  return Object.freeze({grade,section,group,original,matches});
 })();
+
+// Search only. Keep original student names and IDs for display, saves and linking.
+globalThis.normalizeStudentName = function normalizeStudentName(value) {
+ return String(value ?? '').normalize('NFKD')
+  .replace(/[\u064B-\u065F\u0670\u0640]/g,'')
+  .replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')
+  .replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632))
+  .replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776))
+  .replace(/\s+/g,' ').trim().toLowerCase();
+};

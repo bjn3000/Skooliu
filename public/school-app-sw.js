@@ -2,7 +2,7 @@
 // Cache only public offline screens and assets. Never cache API responses,
 // login HTML, grades or write requests. Each school has its own origin/cache.
 const CACHE_PREFIX = 'skooliu-school-install-';
-const CACHE_NAME = CACHE_PREFIX + 'v5';
+const CACHE_NAME = CACHE_PREFIX + 'v6';
 const PUBLIC_FILES = ['/class-labels.js', '/platform-branding.js', '/platform-branding.css', '/school-offline', '/school-app.css', '/school-offline.js', '/platform-symbol.png', '/school-workbench', '/school-workbench.js', '/school-workbench-store.js', '/school-workbench.css'];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {

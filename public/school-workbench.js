@@ -69,7 +69,10 @@ function filters(){
  options($('subject'),[...subjects.values()].sort((a,b)=>(a.number??999)-(b.number??999)).map(s=>[s.name,(s.number??'—')+' — '+s.name]));
 }
 function makeTable(headings){const table=document.createElement('table'),head=table.createTHead().insertRow();for(const label of headings){const th=document.createElement('th');th.textContent=label;head.append(th);}table.createTBody();return table;}
-function matches(student){const q=$('search').value.trim().toLocaleLowerCase();return !q||student.name.toLocaleLowerCase().includes(q)||String(student.values.file_number).includes(q);}
+function studentFilter(){
+ const q=normalizeStudentName($('search').value);
+ return student=>!q||normalizeStudentName(student.name).includes(q)||normalizeStudentName(student.values.file_number).includes(q);
+}
 function render(){if(!state||locked())return;if(view==='students')renderStudents();else renderGrades();}
 async function queueStudent(id,field,value){
  if(locked())throw new Error('افتح بيانات الجهاز قبل التعديل');
@@ -81,6 +84,7 @@ async function queueStudent(id,field,value){
  });note('حُفظ التعديل على الجهاز؛ سيؤكد الموقع استلامه عند المزامنة.');void synchronize();
 }
 function renderStudents(){
+ const matches=studentFilter();
  const headings=['م','رقم الملف','الاستمارة','الطالب','الصف والشعبة','الجنس','نشط','الهاتف','الهاتف الثاني','تاريخ الميلاد','مكان الميلاد','العنوان'],table=makeTable(headings);
  const rows=projectedStudents().filter(s=>(!$('section').value||s.values.section_id===$('section').value)&&matches(s));
  rows.forEach((student,index)=>{
@@ -111,6 +115,7 @@ function gradeData(){
  return {kind,key,sectionId,subject,section,sheet,existingRequest,doc,problem,queued,rows,limits:kind==='monthly'?(section?.scheme?.limits||[]):[30],labels:kind==='monthly'?(section?.scheme?.labels||[]):['اختبار الفصل']};
 }
 function renderGrades(){
+ const matches=studentFilter();
  const data=gradeData(),table=makeTable(['م','رقم الملف','الطالب','الصف',...data.labels,'المجموع']);
  $('save-grades').disabled=!!data.problem||data.queued||!data.rows.length;
  $('grid-note').textContent=data.problem||(data.queued?'حُفظ طلب الاعتماد على الجهاز؛ ينتظر تأكيد الموقع. راجع التعديلات إذا ظهر تعارض.':'الكتابة تحفظ مسودة على الجهاز. اضغط «حفظ واعتماد» لإرسالها تلقائيًا عند توفر الاتصال.');

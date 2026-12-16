@@ -5,7 +5,8 @@ import {runInNewContext} from 'node:vm';
 
 const app=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
 const ctx={};
-for(const name of ['normalizeAccountSearch','normalizeStudentName','academicFileKey']){
+runInNewContext(readFileSync(new URL('../public/class-labels.js',import.meta.url),'utf8'),ctx);
+for(const name of ['normalizeAccountSearch','academicFileKey']){
  const line=app.split('\n').find(s=>s.startsWith('function '+name+'('));
  runInNewContext(line,ctx);
 }

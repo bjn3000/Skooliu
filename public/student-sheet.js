@@ -49,8 +49,8 @@ renderDirectory=function(){
  const controls=$('student-sheet-toolbar').querySelectorAll('input,select,button');controls.forEach(c=>{if(c.id!=='sheet-year')c.disabled=!!studentSheetEdit||studentSheetSaving;});
 
  if(mode==='guardians'){renderGuardianSheet();return;}
- const all=sheetData().filter(r=>mode!=='sections'||(r.active&&r.enrollment));sheetUpdateFilters(all);const query=normalizeAccountSearch($('directory-search').value);
- const rows=all.filter(r=>(!query||normalizeAccountSearch([r.number,r.name,r.file,r.form,r.external_school_number,r.phone,r.guardian,r.branch_number,r.branch_name].join(' ')).includes(query))&&(mode==='sections'||!$('sheet-grade').value||r.grade===$('sheet-grade').value)&&(mode==='sections'||!$('sheet-section').value||r.section===$('sheet-section').value)&&(mode==='sections'||!$('sheet-state').value||($('sheet-state').value==='unenrolled'?!r.enrollment:$('sheet-state').value==='active'?r.active:!r.active)));
+ const all=sheetData().filter(r=>mode!=='sections'||(r.active&&r.enrollment));sheetUpdateFilters(all);const query=normalizeStudentName($('directory-search').value);
+ const rows=all.filter(r=>(!query||normalizeStudentName([r.number,r.name,r.file,r.form,r.external_school_number,r.phone,r.guardian,r.branch_number,r.branch_name].join(' ')).includes(query))&&(mode==='sections'||!$('sheet-grade').value||r.grade===$('sheet-grade').value)&&(mode==='sections'||!$('sheet-section').value||r.section===$('sheet-section').value)&&(mode==='sections'||!$('sheet-state').value||($('sheet-state').value==='unenrolled'?!r.enrollment:$('sheet-state').value==='active'?r.active:!r.active)));
  rows.sort((a,b)=>compareSheetStudents(a,b,sheetSortModes[mode]||'academic')); 
  const basic=[['number','رقم الطالب',90],['branch_number','الفرع',52],['name','اسم الطالب كاملًا',280],...['اسم الطالب','الأب','الجد','الجد الثاني','اللقب'].map((label,i)=>['name'+i,label,140]),['grade','الصف',54],['section','الشعبة',60],['external_school_number','الرقم المدرسي',115],['file','رقم الملف',100],['form','رقم الاستمارة',110],['classification','التصنيف',100],['genderLabel','الجنس',60],['state','نشط',70],['guardian_number','رقم ولي الأمر',120],['guardian','اسم ولي الأمر',230],['relationship','صلة ولي الأمر',130],['phone','الهاتف الأول',145],['phone2','الهاتف الثاني',145],['guardian_phone','هاتف ولي الأمر',145],['birth_date','تاريخ الميلاد',125],['birth_place','محل الميلاد',150],['nationality','الجنسية',110],['religion','الديانة',100],['address','العنوان',260],['father_name','اسم الأب كاملًا',250],['year','العام الدراسي',125],['branch_name','اسم الفرع',145],['actions','الإجراء',245]];
  const available=mode==='sections'?[['file','رقم الملف',110],['name','اسم الطالب',380],['grade','الصف',100],['section','الشعبة',140]]:basic;
@@ -100,8 +100,8 @@ function renderGuardianSheet(){
  table.append(colgroup);
  const head=table.createTHead().insertRow();
  for(const text of ['رقم ولي الأمر','الاسم','الهاتف','العنوان','الطلاب المرتبطون','الحساب','الحالة','الإجراءات']){const th=document.createElement('th');th.textContent=text;head.append(th);}
- const body=table.createTBody(),query=normalizeAccountSearch($('directory-search').value);
- const guardians=directory.guardians.filter(g=>{const children=directory.students.filter(s=>s.guardian_id===g.id);return !query||normalizeAccountSearch(g.number+' '+g.name+' '+children.map(c=>c.name).join(' ')).includes(query);});
+ const body=table.createTBody(),query=normalizeStudentName($('directory-search').value);
+ const guardians=directory.guardians.filter(g=>{const children=directory.students.filter(s=>s.guardian_id===g.id);return !query||normalizeStudentName(g.number+' '+g.name+' '+children.map(c=>c.name).join(' ')).includes(query);});
  $('student-sheet-notice').textContent='اضغط على اسم ولي الأمر لعرض جميع الطلاب المرتبطين به.';
  guardians.forEach((g,i)=>{
   const children=directory.students.filter(s=>s.guardian_id===g.id),values=[g.number,g.name,g.phone,g.address,children.map(s=>s.name).join('، '),g.account_code||'غير مرتبط',g.active?'نشط':'غير نشط'];
@@ -168,8 +168,8 @@ function installStudentNavigator(){
  }
  function show(value){
   hide();
-  const q=sheetNormalize(value).trim().replace(/\s+/g,' ');
-  matches=q?directoryRows.filter(s=>sheetNormalize(s.name).replace(/\s+/g,' ').includes(q)||sheetNormalize(s.file).includes(q)):rows;
+  const q=normalizeStudentName(value);
+  matches=q?directoryRows.filter(s=>normalizeStudentName(s.name).includes(q)||sheetNormalize(s.file).includes(q)):rows;
   const fragment=document.createDocumentFragment();
   for(const [i,row] of matches.entries()){
    const option=document.createElement('div');option.id='form-student-'+i;option.role='option';
