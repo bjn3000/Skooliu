@@ -718,8 +718,6 @@
  .design-school #workspace #system-overview .access-layout{gap:8px}
  .design-school #workspace #system-overview :is(.access-detail,.access-role-list,.annual-archive-card){padding:9px;gap:5px}
  .design-school #workspace #system-overview :is(.access-detail,.annual-archive-card) h3{margin:2px 0 5px;font-size:15px}
- .design-school #workspace #basic-inputs-dialog .subject-table{width:860px;min-width:860px;max-width:none}
- .design-school #workspace #basic-inputs-dialog .subject-table :is(th,td):nth-last-child(-n+4){width:59px}
  .design-school #workspace #basic-inputs-dialog .coursework-settings{margin-top:9px;padding-top:5px}
  .design-school #workspace #basic-inputs-dialog .coursework-setting-row{gap:6px;align-items:center}
  .design-school #workspace #basic-inputs-dialog .coursework-setting-row label{
@@ -786,8 +784,6 @@
   .design-school #workspace #grade-catalog-table td input{min-width:150px}
   .design-school #workspace #basic-inputs-dialog #buses-table :is([data-field=routeName],[data-field=phone]){min-width:120px}
   .design-school #workspace #basic-inputs-dialog #buses-table [data-field=routeCount]{min-width:54px}
-  .design-school #workspace #basic-inputs-dialog #subject-matrix select{min-width:36px}
-  .design-school #workspace #basic-inputs-dialog #subject-matrix th:nth-last-child(-n+4){min-width:53px}
   .design-school #workspace #basic-inputs-dialog #buses-table select{min-width:74px}
   .design-school #workspace #basic-inputs-dialog #section-catalog-table select{min-width:104px}
  }
@@ -1130,9 +1126,9 @@
  }
  .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog .rating-settings-grid section>div{width:100%}
  .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog .rating-settings-grid table{min-width:100%}
- .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog #subject-matrix{box-sizing:border-box;overflow:auto;width:100%}
+ .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog #subject-matrix{box-sizing:border-box;overflow:auto;width:fit-content}
  .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog #buses-table{scrollbar-gutter:auto}
- .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog :is(#buses-table,#subject-matrix) table{min-width:100%}
+ .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog #buses-table table{min-width:100%}
  .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog #fees-table tr>:first-child{
   position:sticky;inset-inline-start:0;background:#f4fafb;z-index:1;box-shadow:-1px 0 #c1d9db
  }
@@ -1153,5 +1149,65 @@
   .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog #subject-matrix input{min-width:118px;max-width:44vw}
   .design-school #workspace #system-layout[data-group=basic] :is(#basic-inputs-dialog,#system-overview){margin-inline:auto}
   .design-school #workspace #system-layout[data-group=basic] :is(#basic-inputs-dialog,#system-overview) table td :is(input,select){height:34px}
+ }
+}
+
+/* Subject plan: keep the grade codes aligned with their selectors. */
+@media screen {
+ .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog:has(#basic-subjects-panel:not([hidden])){
+  max-width:788px
+ }
+ #basic-subjects-panel{container-type:inline-size}
+ .subject-legend{
+  display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:0 0 6px;
+  color:#214556;font:500 12px/1.55 var(--ui-body,Tahoma)
+ }
+ .subject-legend>div{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  gap:4px 8px;flex:1 1 auto;padding:5px 8px;border:1px solid #cfe4df;border-radius:7px;background:#f6fbfa
+ }
+ .subject-legend span{display:inline-flex;align-items:center;gap:4px}
+ .subject-legend bdi{
+  font:700 12px/19px var(--ui-body,Tahoma);text-align:center;
+  min-width:19px;border-radius:4px;background:#d9efe9;color:#075c51
+ }
+ .subject-legend .subject-tracks{border-color:#d7e3f2;background:#f7faff}
+ .subject-tracks bdi{min-width:28px;background:#e1ebfb;color:#244e80}
+ @container (min-width:665px) and (max-width:763px){
+  .subject-legend{font-size:11.5px;gap:4px}
+  .subject-legend>div{gap:3px 5px;padding-inline:5px}
+  .subject-legend span{gap:3px}
+  .subject-legend bdi{font-size:11px;min-width:16px}
+  .subject-tracks bdi{min-width:24px}
+  .design-school #workspace #system-layout #basic-inputs-dialog #subject-matrix .subject-table input{min-width:120px}
+  .design-school #workspace #system-layout #basic-inputs-dialog #subject-matrix .subject-table{--code-width:34px}
+ }
+ @container (max-width:664px){
+  .subject-legend>div{flex-basis:100%;justify-content:space-evenly}
+ }
+ @container (max-width:490px){
+  .subject-legend .subject-tracks{display:grid;grid-template-columns:repeat(2,1fr)}
+  .subject-legend>div{padding:5px 6px;gap:4px 6px}
+ }
+ .design-school #workspace #system-layout #basic-inputs-dialog #subject-matrix .subject-table{
+  table-layout:auto;width:max-content;min-width:0;max-width:none;border-collapse:separate;border-spacing:0;border:0
+ }
+ .design-school #workspace #system-layout #basic-inputs-dialog #subject-matrix .subject-table :is(th,td){
+  width:auto;min-width:0;height:26px;padding:0;border-width:0 0 1px 1px;font-size:12px
+ }
+ .design-school #workspace #system-layout #basic-inputs-dialog #subject-matrix .subject-table th{height:28px}
+ .design-school #workspace #system-layout #basic-inputs-dialog #subject-matrix .subject-table :is(th,td):first-child{min-width:35px}
+ .design-school #workspace #system-layout #basic-inputs-dialog #subject-matrix .subject-table :is(th,td):nth-child(2){padding-inline:2px}
+ .design-school #workspace #system-layout #basic-inputs-dialog #subject-matrix .subject-table :is(th,td):nth-child(n+3){
+  width:var(--code-width,38px);min-width:var(--code-width,38px);max-width:var(--code-width,38px);text-align:center;box-sizing:border-box
+ }
+ .design-school #workspace #system-layout #basic-inputs-dialog #subject-matrix .subject-table :is(input,select){
+  min-height:25px;height:25px;box-sizing:border-box
+ }
+ .design-school #workspace #system-layout #basic-inputs-dialog #subject-matrix .subject-table select{
+  display:block;width:100%;min-width:0;padding:0;font-size:12px;cursor:pointer
+ }
+ @media(max-width:900px),(pointer:coarse){
+  .design-school #workspace #system-layout #basic-inputs-dialog #subject-matrix .subject-table :is(input,select){height:34px}
  }
 }
