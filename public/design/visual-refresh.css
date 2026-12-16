@@ -1371,3 +1371,104 @@
  .design-school #workspace #school-students[data-sheet-mode=sections] #student-list td.sheet-cell-editing{padding:0}
  .design-school #workspace #school-students[data-sheet-mode=sections] #student-list .student-cell-editor select{padding:0;min-width:0}
 }
+
+/* Ahmed layout: monthly entry by class and subject only. */
+#monthly-columns{display:none}
+@media screen and (max-width:700px),screen and (pointer:coarse){
+ .design-school #workspace #monthly-dialog.monthly-by-class{
+  min-width:0;max-width:100%
+ }
+ .design-school #workspace #monthly-dialog.monthly-by-class>.dialog-header{padding:5px 8px;gap:4px 6px;align-items:center}
+ .design-school #workspace #monthly-dialog.monthly-by-class #monthly-title{
+  flex:1 1 100%;font-size:15px!important;line-height:1.5;margin:0
+ }
+ @media(max-width:370px){
+  .design-school #workspace #monthly-dialog.monthly-by-class #monthly-title{font-size:13px!important}
+  .design-school #workspace #monthly-dialog.monthly-by-class #monthly-request-open{font-size:11px;padding-inline:3px}
+ }
+ #monthly-dialog.monthly-by-class #monthly-summary:empty{display:none}
+ .design-school #workspace #monthly-dialog.monthly-by-class :is(button,select,input:not([type=checkbox])){
+  box-sizing:border-box;min-width:0;font-size:12px;min-height:33px;padding:3px 6px
+ }
+ .design-school #workspace #monthly-dialog.monthly-by-class #monthly-close{margin-inline-start:auto}
+ .design-school #workspace #monthly-dialog.monthly-by-class>.dialog-body{padding:4px 6px 6px}
+ .design-school #workspace #monthly-dialog.monthly-by-class .monthly-navigation-row{
+  display:flex;align-items:center;justify-content:space-between;gap:5px;margin:0
+ }
+ .design-school #workspace #monthly-dialog.monthly-by-class #monthly-columns{
+  display:inline-flex;align-items:center;gap:4px;color:#076455;background:#eef8f6;border:1px solid #acd8d0;border-radius:6px
+ }
+ #monthly-columns svg{height:16px;width:16px}
+ #monthly-columns:disabled{opacity:.55}
+ .design-school #workspace #monthly-dialog.monthly-by-class .monthly-filters{
+  display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.1fr) minmax(0,1.2fr);
+  gap:4px;padding:5px;margin:4px 0;align-items:center
+ }
+ .design-school #workspace #monthly-dialog.monthly-by-class .monthly-filters>label:not([hidden]){
+  display:flex;flex-direction:column;gap:0;min-width:0;width:100%;margin:0;font-size:0
+ }
+ .design-school #workspace #monthly-dialog.monthly-by-class .monthly-filters :is(#monthly-month,#monthly-subject,#monthly-section-picker-field){
+  width:100%;min-width:0;max-width:100%;margin:0;align-self:center
+ }
+ #monthly-dialog.monthly-by-class #monthly-section-picker-field>span{display:none}
+ #monthly-dialog.monthly-by-class .monthly-month-label{position:relative}
+ #monthly-dialog.monthly-by-class .monthly-month-label::before{
+  content:attr(data-compact);pointer-events:none;position:absolute;inset-inline-start:6px;top:50%;transform:translateY(-50%);
+  font-size:12px;color:#214f60;z-index:1
+ }
+ .design-school #workspace #monthly-dialog.monthly-by-class #monthly-month{color:transparent;background:#fff}
+ #monthly-dialog.monthly-by-class #monthly-month option{color:#214f60}
+ #monthly-dialog.monthly-by-class #monthly-section-picker summary::after{content:attr(data-compact);font-size:12px}
+ #monthly-dialog.monthly-by-class #monthly-section-picker summary::before{content:'▾';font-size:11px;margin-inline-end:4px}
+ #monthly-dialog.monthly-by-class #monthly-section-picker summary::marker{content:''}
+ #monthly-dialog.monthly-by-class .monthly-month-label::after{
+  content:'▾';position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);font-size:11px;pointer-events:none;color:#214f60
+ }
+ #monthly-dialog.monthly-by-class #monthly-section-picker summary{
+  height:31px;font-size:0;line-height:25px;overflow:hidden;text-overflow:ellipsis;padding:3px 4px;list-style:none
+ }
+ .design-school #workspace #monthly-dialog.monthly-by-class #monthly-copy-controls{grid-column:1/2;min-width:0;align-items:center;align-self:center}
+ .design-school #workspace #monthly-dialog.monthly-by-class #monthly-copy-controls:has(#monthly-copy-toggle:checked){grid-column:1/-1}
+ #monthly-dialog.monthly-by-class #monthly-copy-source{max-width:120px}
+ .design-school #workspace #monthly-dialog.monthly-by-class #monthly-missing-open{grid-column:2/-1;justify-self:end;margin:0}
+ .design-school #workspace #monthly-dialog.monthly-by-class .grade-draft-note{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:4px 5px;margin:4px 0;gap:2px 4px
+ }
+ .design-school #workspace #monthly-dialog.monthly-by-class #monthly-form .grade-draft-note label{
+  min-width:0;display:flex;align-items:center;flex-direction:row;flex-wrap:nowrap;font-size:11px;white-space:nowrap;gap:4px;margin:0
+ }
+ .design-school #workspace #monthly-dialog.monthly-by-class #monthly-request-reason{min-width:0;width:100%;font-size:11.5px;padding:2px 4px}
+ .design-school #workspace #monthly-dialog.monthly-by-class .grade-draft-note>span{grid-column:1/-1;font-size:11px;line-height:1.5}
+ #monthly-dialog.monthly-by-class #monthly-message:empty{display:none}
+ .design-school #workspace #monthly-dialog.monthly-by-class #monthly-message:not(:empty){
+  padding:4px 6px;margin:3px 0;font-size:12px;min-height:0
+ }
+ #workspace #monthly-table table.monthly-mobile-grid td:has(input){scroll-margin-inline-start:3px}
+ #monthly-dialog.monthly-by-class #monthly-table{scroll-padding-inline-start:var(--monthly-name-offset,0px);overflow:auto;max-width:100%;max-height:62dvh;direction:rtl;isolation:isolate}
+ #workspace #monthly-table table.monthly-mobile-grid{max-width:none;min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0;border:0;margin:0}
+ #workspace #monthly-table table.monthly-mobile-grid :is(th,td){
+  min-width:0;width:auto;max-width:none;padding:1px 3px;text-align:center;box-sizing:border-box;border-width:0 0 1px 1px;
+  font-size:12px;overflow:hidden;text-overflow:ellipsis;line-height:1.35
+ }
+ #workspace #monthly-table table.monthly-mobile-grid [hidden]{display:none!important}
+ #workspace #monthly-table table.monthly-mobile-grid th{
+  position:sticky;top:0;z-index:2;white-space:normal;font-size:11px;height:48px;padding:2px 2px 2px 4px;overflow-wrap:break-word
+ }
+ #workspace #monthly-table table.monthly-mobile-grid th strong{font-size:12px;color:#08746c;margin:0}
+ #monthly-table .monthly-mobile-grid .student-column-resize{width:11px;border-left-color:#8dbdb7}
+ #workspace #monthly-table table.monthly-mobile-grid td{height:35px}
+ #workspace #monthly-table table.monthly-mobile-grid td:has(input){padding:0}
+ .design-school #workspace #monthly-dialog #monthly-table table.monthly-mobile-grid input{
+  min-height:34px;height:34px;width:100%;font-size:16px;padding:1px;text-align:center
+ }
+ #workspace #monthly-table table.monthly-mobile-grid .monthly-name-line{gap:2px;flex-wrap:wrap;line-height:1.4;text-align:right}
+ #workspace #monthly-table table.monthly-mobile-grid .monthly-name-line span{white-space:normal;overflow-wrap:anywhere}
+ #workspace #monthly-table table.monthly-mobile-grid .monthly-row-status{padding:0 4px;font-size:10px}
+ #workspace #monthly-table table.pin-monthly-name .monthly-name{position:sticky;right:0;z-index:1;box-shadow:-1px 0 #abc9d4}
+ #workspace #monthly-table table.pin-monthly-name th.monthly-name{z-index:3}
+ #workspace #monthly-table table.pin-monthly-name td.monthly-name{background:#f4f9fb}
+ #workspace #monthly-table table.pin-monthly-name tr:focus-within td.monthly-name{background:#e0f4ef}
+ #workspace #monthly-table table.monthly-mobile-grid td.monthly-coursework{white-space:normal}
+ #workspace #monthly-table table.monthly-mobile-grid td.monthly-coursework small{font-size:10px;white-space:normal}
+ .design-school #workspace #monthly-dialog.monthly-by-class .monthly-footnote{font-size:11px;margin:5px 0 0;line-height:1.5}
+}

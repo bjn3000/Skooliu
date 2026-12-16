@@ -15,7 +15,7 @@ function markMonthlyDrafts(){
   const key=tr.dataset.enrollment+'|'+(tr.dataset.subject||monthlySelection?.subjectName||'');
   const request=monthlyDraftRows.get(key);tr.classList.toggle('monthly-draft-row',!!request);
   tr._monthlyRequest=request;
-  updateMonthlyRowStatus(tr,[...tr.querySelectorAll('input')].map(input=>input.value));
+  updateMonthlyRowStatus(tr,tr._monthlyInputs.map(input=>input.value));
  }
 }
 $('monthly-table').addEventListener('dblclick',event=>{if(!monthlyDraftReady){event.preventDefault();event.stopImmediatePropagation();}},true);

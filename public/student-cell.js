@@ -20,14 +20,22 @@ function openStudentGuardianCell(td,row){
  cellStatus.textContent='اختر ولي أمر أو اكتب اسمًا جديدًا ثم احفظ؛ Escape للإلغاء';picker.input.focus();
 }
 // Width changes are a per-user browser preference, never a student data update.
-function attachStudentColumnResize(th,index,columns,table,colgroup){
+function attachStudentColumnResize(th,index,columns,table,colgroup,context=null){
  const [key,label]=columns[index],handle=document.createElement('span');
  handle.className='student-column-resize';handle.tabIndex=0;handle.setAttribute('role','separator');handle.setAttribute('aria-orientation','vertical');handle.setAttribute('aria-label','عرض عمود '+label);handle.setAttribute('aria-valuemin','48');handle.setAttribute('aria-valuemax','800');
- const apply=width=>{columns[index][2]=Math.max(48,Math.min(800,Math.round(width)));colgroup.children[index].style.width=columns[index][2]+'px';table.style.width=columns.reduce((sum,c)=>sum+c[2],0)+'px';table.querySelectorAll('.sheet-pin-1').forEach(cell=>cell.style.right=columns[0][2]+'px');handle.setAttribute('aria-valuenow',String(columns[index][2]));handle.title='اسحب لتغيير العرض أو استخدم الأسهم — '+columns[index][2]+' بكسل';};
- const save=before=>{try{const layout=studentColumnLayout();layout.widths[key]=columns[index][2];localStorage.setItem(studentColumnLayoutKey(),JSON.stringify(layout));}catch{apply(before);message('تعذر حفظ عرض العمود في المتصفح',true);}};
- handle.onclick=e=>e.stopPropagation();handle.ondblclick=e=>{e.stopPropagation();const before=columns[index][2];apply(studentColumnCatalog.find(c=>c[0]===key)?.[2]||100);save(before);};
+ const apply=width=>{
+  columns[index][2]=Math.max(48,Math.min(800,Math.round(width)));
+  if(context)context.resize(key,columns[index][2]);
+  else{
+   colgroup.children[index].style.width=columns[index][2]+'px';
+   table.style.width=columns.reduce((sum,c)=>sum+c[2],0)+'px';
+   table.querySelectorAll('.sheet-pin-1').forEach(cell=>cell.style.right=columns[0][2]+'px');
+  }
+  handle.setAttribute('aria-valuenow',String(columns[index][2]));handle.title='اسحب لتغيير العرض أو استخدم الأسهم — '+columns[index][2]+' بكسل';};
+ const save=before=>{try{const layout=studentColumnLayout(context);layout.widths[key]=columns[index][2];localStorage.setItem(columnScope(context),JSON.stringify(layout));}catch{apply(before);message('تعذر حفظ عرض العمود في المتصفح',true);}};
+ handle.onclick=e=>e.stopPropagation();handle.ondblclick=e=>{e.stopPropagation();const before=columns[index][2];apply((context?.catalog||studentColumnCatalog).find(c=>c[0]===key)?.[2]||100);save(before);};
  handle.onpointerdown=e=>{if(e.button!==0||studentCellEdit||studentSheetEdit||studentSheetSaving)return;e.preventDefault();e.stopPropagation();const before=columns[index][2],x=e.clientX;handle.setPointerCapture(e.pointerId);document.body.classList.add('student-column-resizing');handle.onpointermove=move=>apply(before+x-move.clientX);const finish=cancel=>{handle.onpointermove=null;handle.onpointerup=null;handle.onpointercancel=null;handle.onlostpointercapture=null;document.body.classList.remove('student-column-resizing');if(cancel)apply(before);else save(before);};handle.onpointerup=()=>finish(false);handle.onpointercancel=()=>finish(true);handle.onlostpointercapture=()=>finish(true);};
- handle.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home'].includes(e.key))return;e.preventDefault();e.stopPropagation();const before=columns[index][2];apply(e.key==='Home'?(studentColumnCatalog.find(c=>c[0]===key)?.[2]||100):before+(e.key==='ArrowLeft'?10:-10));save(before);};
+ handle.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home'].includes(e.key))return;e.preventDefault();e.stopPropagation();const before=columns[index][2];apply(e.key==='Home'?((context?.catalog||studentColumnCatalog).find(c=>c[0]===key)?.[2]||100):before+(e.key==='ArrowLeft'?10:-10));save(before);};
  apply(columns[index][2]);th.append(handle);
 }
 globalThis.studentCellEdit=null;
@@ -37,26 +45,30 @@ const studentColumnLayoutKey=()=>['student-column-layout-v2',actor?.schoolId,act
 const columnSheetRoot=()=>$(globalThis.studentSheetMode==='guardians'?'guardian-list':'student-list');
 const studentColumnDefaults=()=>['guardians','sections'].includes(globalThis.studentSheetMode)?[]:['year','branch_name','father_name','guardian_phone'];
 let studentColumnDraft=null,studentColumnDragKey=null;
-function studentColumnLayout(){
- const keys=studentColumnCatalog.map(c=>c[0]);let hidden=studentColumnDefaults(),order=[],widths={};
- try{const saved=JSON.parse(localStorage.getItem(studentColumnLayoutKey()));if(saved&&Array.isArray(saved.order)&&Array.isArray(saved.hidden)){order=saved.order;hidden=saved.hidden;widths=saved.widths||{};}else{const legacy=JSON.parse(localStorage.getItem(studentColumnKey()));if(Array.isArray(legacy))hidden=legacy;}}catch{}
+// Other tables may reuse the editor without replacing the student directory's catalog.
+let columnContext=null;
+const columnScope=context=>context?context.key():studentColumnLayoutKey();
+const editorCatalog=()=>columnContext?.catalog||studentColumnCatalog;
+function studentColumnLayout(context=null){
+ const keys=(context?.catalog||studentColumnCatalog).map(c=>c[0]);let hidden=context?[]:studentColumnDefaults(),order=[],widths={};
+ try{const saved=JSON.parse(localStorage.getItem(columnScope(context)));if(saved&&Array.isArray(saved.order)&&Array.isArray(saved.hidden)){order=saved.order;hidden=saved.hidden;widths=saved.widths||{};}else if(!context){const legacy=JSON.parse(localStorage.getItem(studentColumnKey()));if(Array.isArray(legacy))hidden=legacy;}}catch{}
  order=[...new Set([...order.filter(k=>keys.includes(k)),...keys])];hidden=hidden.filter(k=>keys.includes(k));
  if(order.length&&order.every(k=>hidden.includes(k)))hidden=hidden.filter(k=>k!==order[0]);
  widths=Object.fromEntries(keys.filter(k=>Number.isFinite(widths[k])&&widths[k]>=48&&widths[k]<=800).map(k=>[k,widths[k]]));return {order,hidden,widths};
 }
 function studentHiddenColumns(){return new Set(studentColumnLayout().hidden);}
 function visibleStudentColumns(columns){studentColumnCatalog=columns;const {order,hidden,widths}=studentColumnLayout();return order.filter(k=>!hidden.includes(k)).map(k=>{const c=columns.find(c=>c[0]===k);return [c[0],c[1],widths[k]||c[2]];});}
-function closeStudentColumns(focus=false){const menu=$('student-columns-menu');menu.hidden=true;studentColumnDraft=null;studentColumnDragKey=null;$('sheet-columns').setAttribute('aria-expanded','false');if(focus)columnSheetRoot().focus({preventScroll:true});}
+function closeStudentColumns(focus=false){const menu=$('student-columns-menu');menu.hidden=true;studentColumnDraft=null;studentColumnDragKey=null;const button=columnContext?.button||columnsButton;button.setAttribute('aria-expanded','false');if(focus)(columnContext?button:columnSheetRoot()).focus({preventScroll:true});columnContext=null;}
 function moveStudentColumn(key,to,focusAction){
- if(!studentColumnDraft||studentColumnDraft.scope!==studentColumnLayoutKey())return;
+ if(!studentColumnDraft||studentColumnDraft.scope!==columnScope(columnContext))return;
  const order=studentColumnDraft.order,from=order.indexOf(key);if(from<0)return;
  to=Math.max(0,Math.min(to,order.length-1));order.splice(from,1);order.splice(to,0,key);renderStudentColumnChoices(key,focusAction);
  $('student-columns-status').textContent='تغيّر ترتيب الأعمدة؛ اضغط حفظ التنسيق لتطبيقه.';
 }
 function renderStudentColumnChoices(focusKey,focusAction){
  const list=$('student-column-choices'),scroll=list.scrollTop;list.replaceChildren();
- const labels=new Map(studentColumnCatalog.map(c=>[c[0],c[1]]));
- const defaults=new Map(studentColumnCatalog.map(c=>[c[0],c[2]]));
+ const labels=new Map(editorCatalog().map(c=>[c[0],c[1]]));
+ const defaults=new Map(editorCatalog().map(c=>[c[0],c[2]]));
  studentColumnDraft.order.forEach((key,index)=>{
   const row=document.createElement('div');row.className='student-column-choice';row.dataset.columnKey=key;row.setAttribute('role','listitem');
   const drag=document.createElement('button');drag.type='button';drag.className='student-column-drag';drag.textContent='⠿';drag.draggable=true;drag.title='اسحب لتغيير ترتيب '+labels.get(key);drag.setAttribute('aria-label','تحريك '+labels.get(key)+'؛ استخدم Alt مع السهم للأعلى أو للأسفل');drag.dataset.columnAction='drag';
@@ -92,18 +104,20 @@ function renderStudentColumnChoices(focusKey,focusAction){
  if(focusKey){const row=[...list.children].find(el=>el.dataset.columnKey===focusKey),control=row?.querySelector('[data-column-action="'+focusAction+'"]');(control&&!control.disabled?control:row?.querySelector('select'))?.focus({preventScroll:true});row?.scrollIntoView({block:'nearest'});}
 }
 function saveStudentColumns(){
- if(!studentColumnDraft||studentColumnDraft.scope!==studentColumnLayoutKey()){closeStudentColumns();return;}
+ if(!studentColumnDraft||studentColumnDraft.scope!==columnScope(columnContext)){closeStudentColumns();return;}
  if(studentCellEdit||studentSheetEdit||studentSheetSaving){$('student-columns-status').textContent='أكمل تعديل الطالب قبل حفظ تنسيق الجدول.';return;}
- try{localStorage.setItem(studentColumnLayoutKey(),JSON.stringify({order:studentColumnDraft.order,hidden:studentColumnDraft.hidden,widths:studentColumnDraft.widths}));}catch{$('student-columns-status').textContent='تعذر حفظ التنسيق في هذا المتصفح؛ لم يُطبّق التغيير.';return;}
+ try{localStorage.setItem(studentColumnDraft.scope,JSON.stringify({order:studentColumnDraft.order,hidden:studentColumnDraft.hidden,widths:studentColumnDraft.widths}));}catch{$('student-columns-status').textContent='تعذر حفظ التنسيق في هذا المتصفح؛ لم يُطبّق التغيير.';return;}
+ if(columnContext){const context=columnContext;closeStudentColumns(true);context.apply();return;}
  const root=columnSheetRoot(),position={top:root.scrollTop,left:root.scrollLeft};closeStudentColumns();renderDirectory();root.scrollTop=position.top;root.scrollLeft=position.left;root.focus({preventScroll:true});message('تم حفظ تنسيق الأعمدة لهذا المستخدم على هذا المتصفح');
 }
-function positionStudentColumns(x,y){const menu=$('student-columns-menu');if(menu.hidden)return;const rect=columnSheetRoot().getBoundingClientRect();menu.style.left=Math.max(8,Math.min(x??rect.right-menu.offsetWidth,innerWidth-menu.offsetWidth-8))+'px';menu.style.top=Math.max(8,Math.min(y??rect.bottom+6,innerHeight-menu.offsetHeight-8))+'px';}
-function openStudentColumns(x,y){
+function positionStudentColumns(x,y){const menu=$('student-columns-menu');if(menu.hidden)return;const rect=(columnContext?.button||columnSheetRoot()).getBoundingClientRect();menu.style.left=Math.max(8,Math.min(x??rect.right-menu.offsetWidth,innerWidth-menu.offsetWidth-8))+'px';menu.style.top=Math.max(8,Math.min(y??rect.bottom+6,innerHeight-menu.offsetHeight-8))+'px';}
+function openStudentColumns(x,y,context=null){
  if(studentCellEdit||studentSheetEdit||studentSheetSaving){message('أكمل تعديل الطالب قبل تنسيق الأعمدة',true);return;}
- studentColumnDraft={...studentColumnLayout(),scope:studentColumnLayoutKey()};
- const menu=$('student-columns-menu');menu.dataset.sheetMode=globalThis.studentSheetMode;menu.innerHTML='<div class="student-columns-heading"><strong id="student-columns-title">إظهار وإخفاء الأعمدة</strong><p class="column-help-desktop">اسحب العمود أو غيّر موضعه من اليمين، ثم احفظ التنسيق.</p><p class="column-help-mobile">حدّد الأعمدة المطلوبة. يبدأ الترتيب من اليمين.</p><div class="column-help-mobile column-headings" aria-hidden="true"><span>العمود</span><span>الترتيب</span><span>العرض</span><span>تحريك</span></div></div><div id="student-column-choices" role="list" aria-label="ترتيب أعمدة الجدول"></div><div class="student-columns-footer"><p id="student-columns-status" role="status" aria-live="polite">يُحفظ لحسابك على هذا المتصفح فقط.</p><button type="button" id="student-columns-reset">استعادة الافتراضي</button><div><button type="button" id="student-columns-save">حفظ التنسيق</button><button type="button" id="student-columns-cancel">إلغاء</button></div></div>';
- renderStudentColumnChoices();$('student-columns-reset').onclick=()=>{studentColumnDraft={scope:studentColumnLayoutKey(),order:studentColumnCatalog.map(c=>c[0]),hidden:studentColumnDefaults(),widths:{}};renderStudentColumnChoices();$('student-columns-status').textContent='اضغط حفظ التنسيق لاعتماد الترتيب الافتراضي.';};$('student-columns-save').onclick=saveStudentColumns;$('student-columns-cancel').onclick=()=>closeStudentColumns(true);
- menu.hidden=false;columnsButton.setAttribute('aria-expanded','true');positionStudentColumns(x,y);menu.querySelector('input')?.focus({preventScroll:true});
+ columnContext=context;
+ studentColumnDraft={...studentColumnLayout(context),scope:columnScope(context)};
+ const menu=$('student-columns-menu');menu.dataset.sheetMode=context?'monthly':globalThis.studentSheetMode;menu.innerHTML='<div class="student-columns-heading"><strong id="student-columns-title">إظهار وإخفاء الأعمدة</strong><p class="column-help-desktop">اسحب العمود أو غيّر موضعه من اليمين، ثم احفظ التنسيق.</p><p class="column-help-mobile">حدّد الأعمدة المطلوبة. يبدأ الترتيب من اليمين.</p><div class="column-help-mobile column-headings" aria-hidden="true"><span>العمود</span><span>الترتيب</span><span>العرض</span><span>تحريك</span></div></div><div id="student-column-choices" role="list" aria-label="ترتيب أعمدة الجدول"></div><div class="student-columns-footer"><p id="student-columns-status" role="status" aria-live="polite">يُحفظ لحسابك على هذا المتصفح فقط.</p><button type="button" id="student-columns-reset">استعادة الافتراضي</button><div><button type="button" id="student-columns-save">حفظ التنسيق</button><button type="button" id="student-columns-cancel">إلغاء</button></div></div>';
+ renderStudentColumnChoices();$('student-columns-reset').onclick=()=>{studentColumnDraft={scope:columnScope(context),order:editorCatalog().map(c=>c[0]),hidden:context?[]:studentColumnDefaults(),widths:{}};renderStudentColumnChoices();$('student-columns-status').textContent='اضغط حفظ التنسيق لاعتماد الترتيب الافتراضي.';};$('student-columns-save').onclick=saveStudentColumns;$('student-columns-cancel').onclick=()=>closeStudentColumns(true);
+ menu.hidden=false;(context?.button||columnsButton).setAttribute('aria-expanded','true');positionStudentColumns(x,y);menu.querySelector('input')?.focus({preventScroll:true});
 }
 const cellStatus=document.createElement('span');cellStatus.id='student-cell-status';cellStatus.setAttribute('role','status');cellStatus.setAttribute('aria-live','polite');$('sheet-export').before(cellStatus);
 const columnsButton=document.createElement('button');columnsButton.id='sheet-columns';columnsButton.type='button';columnsButton.onclick=()=>{if($('student-columns-menu').hidden)openStudentColumns();else closeStudentColumns(true);};$('student-sheet-notice').after(columnsButton);
@@ -119,7 +133,7 @@ importControl.replaceChildren(importFull,importShort);
 $('student-sheet-toolbar').append(exportButton,$('query-sort-checks'));
 $('query-sort-file').parentElement.title='محدد: رقم الملف تصاعديًا لجميع النتائج. غير محدد: الصف ثم الشعبة ثم الاسم.';
 const columnsMenu=document.createElement('div');columnsMenu.id='student-columns-menu';columnsMenu.hidden=true;columnsMenu.setAttribute('role','dialog');columnsMenu.setAttribute('aria-label','إظهار وإخفاء الأعمدة وترتيبها');document.body.append(columnsMenu);
-document.addEventListener('pointerdown',e=>{if(!columnsMenu.hidden&&!columnsMenu.contains(e.target)&&!columnsButton.contains(e.target))closeStudentColumns();});document.addEventListener('keydown',e=>{if(columnsMenu.hidden)return;if(e.key==='Escape'){e.preventDefault();closeStudentColumns(true);}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveStudentColumns();}});
+document.addEventListener('pointerdown',e=>{if(!columnsMenu.hidden&&!columnsMenu.contains(e.target)&&!(columnContext?.button||columnsButton).contains(e.target))closeStudentColumns();});document.addEventListener('keydown',e=>{if(columnsMenu.hidden)return;if(e.key==='Escape'){e.preventDefault();closeStudentColumns(true);}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveStudentColumns();}});
 window.addEventListener('resize',()=>positionStudentColumns());
 const studentCellMap={genderLabel:'gender',state:'active',guardian:'guardian_id',guardian_number:'guardian_id',file:'file_number',form:'form_number',classification:'classification',section:'section_id',grade:'section_id'};
 const editableStudentColumns=new Set(['name','name0','name1','name2','name3','name4','genderLabel','state','guardian','guardian_number','relationship','file','form','classification','section','grade','phone','phone2','birth_date','birth_place','nationality','religion','external_school_number','address']);
