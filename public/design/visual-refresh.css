@@ -579,7 +579,7 @@
 
 /* Financial reports only. Keep the printed tables independent of screen density. */
 @media screen {
- .design-school #workspace:has([data-workspace-tab="financial"][aria-selected="true"]) {
+ .design-school #workspace:has(#workspace-group-reports.selected) {
   #shell-reports-panel{padding:10px 13px;border-radius:10px}
   #shell-reports-panel h2{margin:0;font-size:18px;line-height:1.55}
   #shell-reports-panel>p{margin:2px 0 8px;line-height:1.55}
@@ -804,5 +804,151 @@
   .design-school #workspace #basic-inputs-dialog .coursework-setting-row label{justify-content:space-between}
   .design-school #school-app-dialog .school-app-actions>*{flex:auto;text-align:center}
   .design-school #school-app-dialog .school-app-actions button,#workspace #report-form #report-account-search{min-height:36px}
+ }
+}
+
+/* School desk and academic tools. Keep virtual row heights and paper layouts intact. */
+@media screen {
+ .design-school #workspace:has(:is(#workspace-group-school,#workspace-group-exams,#workspace-group-reports).selected) #workspace-section-tabs{padding:4px;gap:2px;margin-bottom:7px}
+ .design-school #workspace:has(:is(#workspace-group-school,#workspace-group-exams,#workspace-group-reports).selected) #workspace-section-tabs button{
+  font:600 13px/1.5 var(--ui-body,Tahoma);min-height:32px;padding:4px 10px;border-radius:6px
+ }
+ .design-school #workspace :is(#school-students,#grade-requests-panel,#monthly-dialog,#term-entry,#student-records-panel,#exam-secrets-panel,#shell-transport-panel) h2,
+ .design-school :is(#student-dialog,#guardian-dialog,#enrollment-dialog) .dialog-header h2{
+  font:800 18px/1.55 var(--ui-heading,Tahoma)!important;color:#183d52;margin:0
+ }
+ .design-school #workspace :is(#school-students,#grade-requests-panel,#student-records-panel,#exam-secrets-panel,#shell-transport-panel){
+  padding:9px 11px;min-width:0;border:1px solid #d7e5eb;border-radius:10px;background:white
+ }
+ .design-school #workspace :is(#school-students,#grade-requests-panel,#student-records-panel,#exam-secrets-panel,#shell-transport-panel)>p,
+ .design-school #workspace :is(#records-detail,#shell-transport-panel .shell-toolbar) p{
+  font:500 13px/1.55 var(--ui-body,Tahoma);color:#426077;margin:4px 0 6px
+ }
+ .design-school #workspace :is(#directory-error,#records-message,#term-message,#monthly-message):empty,
+ .design-school #student-dialog #student-error:empty{display:none}
+ .design-school #workspace :is(#school-students,#student-records-panel,#exam-secrets-panel,#shell-transport-panel,#grade-requests-panel) :is(.records-filters,.grade-request-toolbar,#student-sheet-toolbar){
+  margin:6px 0;padding:6px 9px;gap:6px 8px;align-items:end;background:#f4f9fb;border:1px solid #dce9ed;border-radius:8px;flex-wrap:wrap
+ }
+ .design-school #workspace :is(#student-sheet-toolbar,.grade-request-toolbar,#secret-form,#records-search,#archive-search,.contact-report-filters) label{
+  gap:3px;margin:0;font:600 13px/1.5 var(--ui-body,Tahoma);color:#25475e;min-width:0
+ }
+ .design-school #workspace :is(#student-sheet-toolbar,#records-search,#records-detail,#secret-form,#grade-requests-panel,#archive-search,.grade-draft-note,.contact-report-filters) :is(input:not([type=checkbox],[type=radio]),select),
+ .design-school :is(#student-dialog,#guardian-dialog,#enrollment-dialog) :is(input:not([type=checkbox],[type=radio],[type=file]),select){
+  box-sizing:border-box;min-height:32px;height:32px;margin:0;max-width:100%;padding:4px 8px;
+  font:500 14px/1.4 var(--ui-body,Tahoma);border:1px solid #bfd3de;border-radius:6px;color:#183c50
+ }
+ .design-school #workspace :is(#school-students #student-sheet-toolbar,#grade-requests-panel,#student-records-panel,#exam-secrets-panel,#shell-transport-panel,#monthly-dialog>.dialog-header,#term-entry>.dialog-header,.grade-draft-note,.contact-report-filters,.certificate-actions) button:not(table button,.date-input-button,.icon-button),
+ .design-school :is(#student-dialog,#guardian-dialog,#enrollment-dialog) .dialog-actions button{
+  font:600 13px/1.5 var(--ui-body,Tahoma);min-height:32px;height:auto;padding:4px 10px;max-width:100%;border-radius:6px;box-sizing:border-box
+ }
+ .design-school #workspace #school-students #student-sheet-toolbar label:has(#directory-search){flex:1 1 220px;max-width:325px}
+ .design-school #workspace #school-students #student-sheet-toolbar #query-sort-checks{min-height:32px;height:auto;align-items:center}
+ .design-school #workspace #school-students #student-sheet-toolbar #sheet-export{width:34px;padding:4px;gap:0;font-size:0}
+ .design-school #workspace #school-students :is(#student-sheet-title-row,.sheet-heading,.sheet-scroll){margin:4px 0;gap:4px 8px}
+ .design-school #workspace #school-students .sheet-heading:has(#student-sheet-notice[hidden]){margin:0}
+ .design-school #workspace #school-students #student-sheet-notice{line-height:1.55}
+ .design-school #workspace #school-students :is(#student-list,#guardian-list){width:fit-content;max-width:100%;box-sizing:border-box}
+ .design-school #workspace #school-students #student-list .workspace-sheet{min-width:0}
+ .design-school #workspace #school-students #guardian-list .workspace-sheet{table-layout:auto;width:max-content;min-width:0}
+ .design-school #workspace #school-students #guardian-list :is(th,td){max-width:none;padding:4px 8px;height:auto;max-height:none;line-height:1.55}
+ .design-school #workspace #school-students #guardian-list :is(td:nth-child(4),td:nth-child(5)){white-space:normal;overflow-wrap:anywhere;max-width:180px}
+ .design-school #workspace #school-students #guardian-list td:last-child{white-space:normal;max-width:345px}
+ .design-school #workspace #school-students #guardian-list td:last-child :is(select,button){min-height:28px;height:auto;padding:3px 6px;margin:2px}
+ .design-school #workspace :is(#student-records-panel,#exam-secrets-panel,#shell-transport-panel) :is(.records-table-wrap,.accounts-table-wrap){
+  width:fit-content;max-width:100%;overflow:auto;box-sizing:border-box;border-radius:7px;border:1px solid #c9dce5
+ }
+ .design-school #workspace :is(#student-records-panel,#exam-secrets-panel,#shell-transport-panel) :is(.records-table,.accounts-table){
+  table-layout:auto;width:max-content;min-width:0;font:500 13px/1.55 var(--ui-body,Tahoma)
+ }
+ .design-school #workspace :is(#student-records-panel,#exam-secrets-panel,#shell-transport-panel) :is(.records-table,.accounts-table) :is(th,td){
+  width:auto;min-width:0;max-width:32em;white-space:normal;overflow-wrap:anywhere;padding:4px 8px;line-height:1.55;vertical-align:middle
+ }
+ .design-school #workspace :is(#exam-secrets-panel,#student-records-panel,#shell-transport-panel) table th{color:#1c4357;background:#eaf3f5;font-weight:700}
+ .design-school #workspace #student-records-panel #records-list :is(td,th)[data-record-field=name]{max-width:27em;min-width:135px}
+ .design-school #workspace #student-records-panel #records-list :is(td,th):last-child{white-space:nowrap}
+ .design-school #workspace #student-records-panel .records-columns input[type=checkbox]{height:16px;min-height:0;width:16px;margin:0 4px;vertical-align:middle}
+ .design-school #workspace :is(#student-records-panel,#exam-secrets-panel) .records-toolbar{gap:6px;align-items:center;margin:6px 0}
+ .design-school #workspace #records-detail :is(legend,h3){font:700 16px/1.55 var(--ui-heading,Tahoma);margin:0}
+ .design-school #workspace #records-detail fieldset{margin:6px 0;min-width:0;padding:7px 9px;border-color:#d6e4ea}
+ .design-school #workspace #records-detail .records-fields{gap:6px}
+ .design-school #workspace #records-detail .records-table :is(select,input){min-width:130px;width:auto}
+ .design-school #workspace #records-detail .records-table input[id^=doc-note]{min-width:210px;field-sizing:content;max-width:360px}
+ .design-school #workspace #secret-form label{flex:0 1 auto;min-width:0}
+ .design-school #workspace #secret-form :is(select,input){min-width:0;width:122px}
+ .design-school #workspace #secret-form #secret-start{width:100px}
+ .design-school #workspace #shell-transport-panel .shell-toolbar{justify-content:flex-start;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 6px}
+ .design-school #workspace #shell-transport-panel .shell-toolbar>div{margin-inline-end:auto}
+ .design-school #workspace :is(#monthly-dialog,#term-entry,#grade-requests-panel)>.dialog-header{padding:6px 10px;gap:6px;flex-wrap:wrap;background:#eef7f6}
+ .design-school #workspace #grade-requests-panel>.dialog-header{margin:-9px -11px 6px}
+ .design-school #workspace #grade-requests-panel #grade-requests-list{margin:7px 0 0;max-width:100%;overflow:auto}
+ .design-school #workspace #grade-requests-list :is(th,td){padding:4px 7px;line-height:1.55;font-size:13px}
+ .design-school #workspace #grade-requests-list th label{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+ .design-school #workspace #grade-requests-list th input[type=checkbox]{min-height:0;margin:0;width:16px;height:16px}
+ .design-school #workspace #grade-requests-panel #grade-request-status{width:auto;min-width:165px}
+ .design-school #workspace :is(#monthly-dialog,#term-entry)>.dialog-body{padding:7px 10px}
+ .design-school #workspace :is(#monthly-dialog,#term-entry) :is(.monthly-filters,.grade-draft-note){gap:6px 9px;margin:5px 0;padding:6px 8px;flex-wrap:wrap}
+ .design-school #workspace .grade-draft-note label{display:flex;flex-direction:row;align-items:center;gap:5px;flex-wrap:wrap;margin:0}
+ .design-school #workspace .grade-draft-note label input{min-width:0;width:min(235px,100%)}
+ .design-school #workspace #monthly-dialog #monthly-month{width:135px}
+ .design-school #workspace #monthly-dialog #monthly-subject{width:185px;min-width:0;max-width:100%}
+ .design-school :is(#student-dialog,#guardian-dialog,#enrollment-dialog) :is(.dialog-header,.dialog-actions){padding:8px 13px;gap:7px}
+ .design-school :is(#student-dialog,#guardian-dialog,#enrollment-dialog) .dialog-body{padding:10px 12px!important}
+ .design-school #student-dialog .student-context{padding:6px 13px;gap:6px}
+ .design-school #student-dialog .student-block{padding:9px 11px;margin-bottom:8px}
+ .design-school #student-dialog .student-block h3{margin:0 0 7px;padding-bottom:4px;font-size:15px;line-height:1.5}
+ .design-school #student-dialog .student-block p{margin:4px 0;line-height:1.55}
+ .design-school #student-dialog .student-identifiers{margin-bottom:6px;padding:6px}
+ .design-school :is(#student-dialog,#guardian-dialog,#enrollment-dialog) :is(.form-grid,.student-name-grid,.student-details-grid,.student-summary-grid){gap:6px 9px;margin-block:5px}
+ .design-school :is(#student-dialog,#guardian-dialog,#enrollment-dialog) label{margin:0;gap:3px;line-height:1.5;font-size:13px}
+ .design-school #guardian-dialog{width:min(610px,95vw)}
+ .design-school #guardian-dialog .form-grid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+ .design-school #workspace #certificate-archive-panel #archive-search{margin:5px 0;gap:7px;max-width:100%;flex-wrap:wrap}
+ .design-school #workspace #archive-search .archive-filter-section{width:120px}
+ .design-school #workspace #certificate-archive-panel .archive-readiness{padding:5px 8px;margin:5px 0}
+ .design-school #workspace #certificate-archive-panel .archive-readiness label{margin:3px 5px}
+ .design-school #workspace :is(#academic-reports-panel,#academic-portal[data-report-view=student-summary])>.dialog-body{padding:6px 9px}
+ .design-school #workspace #academic-portal[data-report-view=student-summary] .academic-search{padding:6px 9px;gap:8px;margin:0 0 6px}
+ .design-school #workspace #academic-portal[data-report-view=student-summary] .academic-search :is(input,button){height:32px;min-height:32px;padding-block:3px}
+ .design-school #workspace :is(.contact-report-filters,#academic-reports-panel .roster-controls){margin:5px 0;gap:7px;padding-block:6px}
+ .design-school #workspace #school-students #student-sheet-toolbar{justify-content:flex-start}
+ .design-school #workspace #school-students #guardian-list td:last-child :is(select,button),
+ .design-school #workspace :is(#fill-panel,.certificate-actions,#archive-search,.grade-draft-note) button:not(.primary){
+  background:#fff;border:1px solid #bcd5db;color:#165569;border-radius:6px;padding:4px 8px;line-height:1.55
+ }
+ .design-school #workspace :is(.certificate-actions #roster-show,#fill-panel #fill-preview,#archive-search button[type=submit]):enabled{
+  background:#087c79;border-color:#087c79;color:white
+ }
+ .design-school #workspace #monthly-dialog .monthly-filters label:has(#monthly-subject){width:auto;flex:0 0 auto;max-width:100%}
+ .design-school #workspace #monthly-dialog .monthly-filters{align-items:end}
+ .design-school #workspace #monthly-dialog #monthly-missing-open{margin:0;max-width:100%}
+ .design-school #workspace #academic-portal #fill-panel{margin:7px 0;padding:7px 10px}
+ .design-school #workspace #fill-panel :is(h3,p,fieldset){margin:4px 0;line-height:1.55}
+ .design-school #workspace #fill-panel :is(#fill-months,#fill-sections) label{
+  display:inline-flex;flex-direction:row;align-items:center;gap:3px;min-width:0;white-space:nowrap;margin:2px
+ }
+ .design-school #workspace #fill-panel :is(#fill-months,#fill-sections) input[type=checkbox]{width:16px;height:16px;min-height:0;margin:0}
+ .design-school #workspace #fill-panel .fill-range label{display:flex;flex-direction:row;align-items:center;gap:5px;white-space:nowrap}
+ .design-school #workspace #fill-panel .fill-range select{width:112px;min-width:0}
+ .design-school #workspace #shell-transport-panel .accounts-table th{min-width:86px}
+ .design-school #workspace #shell-transport-panel .accounts-table th:nth-child(2){min-width:175px}
+ .design-school #workspace #archive-search .archive-filter-query{max-width:335px}
+ .design-school #workspace #records-detail .records-table input[id^=doc-date]{width:155px}
+ .design-school #workspace #school-students #student-sheet-toolbar #sheet-export .design-icon{display:none}
+ .design-school #workspace #school-students #student-sheet-toolbar #sheet-export svg:not(.design-icon){width:18px;height:18px}
+ .design-school #student-dialog .student-guardian-field .guardian-picker-box input{border:0;background:transparent}
+ .design-school #workspace #certificate-archive-panel .archive-sheet tbody tr:not(.archive-sheet-spacer) td{padding-block:3px;vertical-align:middle}
+ .design-school #workspace #certificate-archive-panel .archive-sheet button{vertical-align:middle}
+ .design-school #workspace #certificate-archive-panel .archive-sheet .archive-pin-2{right:var(--archive-actions-right,355px)}
+ .design-school #workspace #certificate-archive-panel .archive-sheet-scroll{height:auto;min-height:0;max-height:min(68vh,760px)}
+ .design-school #workspace #school-students #guardian-list td:last-child select{width:auto;min-width:110px;max-width:180px}
+ @media(max-width:700px){
+  .design-school #workspace :is(#school-students,#student-records-panel,#exam-secrets-panel,#shell-transport-panel){padding:7px}
+  .design-school #workspace #student-sheet-toolbar label:has(#directory-search){max-width:none;width:100%}
+  .design-school #workspace #school-students #student-sheet-toolbar label:has(#directory-search){max-width:none}
+  .design-school #workspace #secret-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .design-school #workspace #secret-form :is(select,input),.design-school #workspace #secret-form #secret-start{width:100%}
+  .design-school #guardian-dialog .form-grid{grid-template-columns:minmax(0,1fr)}
+  .design-school #workspace :is(#student-sheet-toolbar,#records-search,#secret-form,.grade-request-toolbar,.dialog-header) button{min-height:36px}
+  .design-school #workspace #school-students .workspace-sheet .sheet-pin-1{right:auto!important;position:static}
  }
 }

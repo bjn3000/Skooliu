@@ -34,6 +34,38 @@ function installStudentSheet(){
  edit.onsubmit=saveSheetSection;$('student-sheet-cancel').onclick=()=>{if(studentSheetSaving)return;studentSheetEdit=null;renderDirectory();};
  $('directory-search').oninput=()=>renderDirectory();for(const key of ['grade','section','state'])$('sheet-'+key).onchange=()=>renderDirectory();$('sheet-export').onclick=exportStudentSheet;
 }
+// Virtual rows need stable column widths even when the widest record is off screen.
+// Measure the whole directory, not just the visible rows, and retain manual widths.
+const directorySizes=new WeakMap();
+function fitDirectoryColumns(columns,rows,mode){
+ const cacheKey=mode+':'+workspaceContext?.periodId+':'+document.fonts?.status;
+ const cached=directorySizes.get(directory);
+ if(cached?.key===cacheKey)return cached.columns.map(c=>c.slice());
+ const sheetTextWidths=new Map();
+ const ctx=document.createElement('canvas').getContext('2d');
+ if(!ctx)return columns;
+ const family=getComputedStyle($('school-students')).fontFamily;
+ ctx.font='500 14px '+family;
+ const width=value=>{
+  const text=String(value??'');
+  if(!text)return 0;
+  if(!sheetTextWidths.has(text))sheetTextWidths.set(text,Math.ceil(ctx.measureText(text).width));
+  return sheetTextWidths.get(text);
+ };
+ const minimum={name:185,guardian:150,address:120,section:84,phone:110,phone2:110,guardian_phone:110};
+ const fitted=columns.map(([key,label,fallback])=>{
+  if(key==='actions')return [key,label,fallback];
+  const cap=key==='name'||key==='guardian'||key==='address'||key==='father_name'?440:265;
+  let size=Math.max(minimum[key]||62,width(label)+(mode==='query'?35:30));
+  for(const row of rows){
+   size=Math.max(size,width(row[key])+27);
+   if(size>=cap)break;
+  }
+  return [key,label,Math.min(cap,size)];
+ });
+ directorySizes.set(directory,{key:cacheKey,columns:fitted});
+ return fitted.map(c=>c.slice());
+}
 function sheetData(){const enrollments=new Map(directory.enrollments.filter(e=>e.period_id===workspaceContext?.periodId).map(e=>[e.student_id,e])),sections=new Map(directory.sections.map(s=>[s.id,s])),guardians=new Map(directory.guardians.map(g=>[g.id,g]));return directory.students.map(s=>{const e=enrollments.get(s.id),section=sections.get(e?.section_id);let parts=[];try{parts=JSON.parse(s.name_parts||'[]');}catch{}return {...s,...Object.fromEntries(Array.from({length:5},(_,i)=>['name'+i,parts[i]||''])),guardian_number:guardians.get(s.guardian_id)?.number||'',guardian_phone:guardians.get(s.guardian_id)?.phone||'',enrollment:e,grade:section?.grade_code||'غير مقيد',gradeCode:section?.grade_code||'',section:section?.section_name||'',guardian:guardians.get(s.guardian_id)?.name||'',file:e?.file_number||'',form:e?.form_number||'',classification:sheetClasses[e?.classification]||'',year:workspaceContext?.periodName||'',genderLabel:{male:'ذكر',female:'أنثى'}[s.gender]||'',state:s.active?'نشط':'غير نشط'};});}
 function sheetUpdateFilters(rows){for(const key of ['grade','section']){const select=$('sheet-'+key),value=select.value,entries=[...new Set(rows.map(r=>r[key]).filter(Boolean))].sort(sheetCollator.compare);select.replaceChildren(new Option('الكل',''));for(const entry of entries)select.add(new Option(key==='grade'?gradeOptionLabel(entry):classLabels.section(entry),entry));select.value=entries.includes(value)?value:'';}}
 renderDirectory=function(){
@@ -53,7 +85,7 @@ renderDirectory=function(){
  const rows=all.filter(r=>(!query||normalizeStudentName([r.number,r.name,r.file,r.form,r.external_school_number,r.phone,r.guardian,r.branch_number,r.branch_name].join(' ')).includes(query))&&(mode==='sections'||!$('sheet-grade').value||r.grade===$('sheet-grade').value)&&(mode==='sections'||!$('sheet-section').value||r.section===$('sheet-section').value)&&(mode==='sections'||!$('sheet-state').value||($('sheet-state').value==='unenrolled'?!r.enrollment:$('sheet-state').value==='active'?r.active:!r.active)));
  rows.sort((a,b)=>compareSheetStudents(a,b,sheetSortModes[mode]||'academic')); 
  const basic=[['number','رقم الطالب',90],['branch_number','الفرع',52],['name','اسم الطالب كاملًا',280],...['اسم الطالب','الأب','الجد','الجد الثاني','اللقب'].map((label,i)=>['name'+i,label,140]),['grade','الصف',54],['section','الشعبة',60],['external_school_number','الرقم المدرسي',115],['file','رقم الملف',100],['form','رقم الاستمارة',110],['classification','التصنيف',100],['genderLabel','الجنس',60],['state','نشط',70],['guardian_number','رقم ولي الأمر',120],['guardian','اسم ولي الأمر',230],['relationship','صلة ولي الأمر',130],['phone','الهاتف الأول',145],['phone2','الهاتف الثاني',145],['guardian_phone','هاتف ولي الأمر',145],['birth_date','تاريخ الميلاد',125],['birth_place','محل الميلاد',150],['nationality','الجنسية',110],['religion','الديانة',100],['address','العنوان',260],['father_name','اسم الأب كاملًا',250],['year','العام الدراسي',125],['branch_name','اسم الفرع',145],['actions','الإجراء',245]];
- const available=mode==='sections'?[['file','رقم الملف',110],['name','اسم الطالب',380],['grade','الصف',100],['section','الشعبة',140]]:basic;
+ const available=fitDirectoryColumns(mode==='sections'?[['file','رقم الملف',110],['name','اسم الطالب',380],['grade','الصف',100],['section','الشعبة',140]]:basic,all,mode);
  studentSheetColumns=mode==='sections'?available:typeof visibleStudentColumns==='function'?visibleStudentColumns(available):available;studentSheetRows=rows;
  $('student-sheet-count').textContent=rows.length+' طالبًا من '+all.length+' — جميع النتائج في جدول واحد';renderVirtualStudentSheet(rows,studentSheetColumns);
  if(studentSheetEdit){$('student-sheet-edit-name').textContent='تعديل قيد '+studentSheetEdit.row.name;$('student-sheet-reason').value=studentSheetEdit.reason||'';}
@@ -93,11 +125,6 @@ function renderGuardianSheet(){
  originalSheetDirectory();$('student-list').hidden=true;$('guardian-list').hidden=false;
  const cards=[...$('guardian-list').children],rows=[];
  const table=document.createElement('table');table.className='workspace-sheet';
- const widths=[100,310,140,200,270,145,100,480];
- table.style.width=widths.reduce((sum,width)=>sum+width,0)+'px';
- const colgroup=document.createElement('colgroup');
- for(const width of widths){const col=document.createElement('col');col.style.width=width+'px';colgroup.append(col);}
- table.append(colgroup);
  const head=table.createTHead().insertRow();
  for(const text of ['رقم ولي الأمر','الاسم','الهاتف','العنوان','الطلاب المرتبطون','الحساب','الحالة','الإجراءات']){const th=document.createElement('th');th.textContent=text;head.append(th);}
  const body=table.createTBody(),query=normalizeStudentName($('directory-search').value);

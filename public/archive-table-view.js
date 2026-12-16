@@ -8,6 +8,31 @@ globalThis.renderArchiveEditGrid=function(data){
  const cols=[{label:'م',width:55,get:(_,i)=>i+1},{label:'اسم الطالب',width:300,get:r=>r.name},{label:'الإجراءات',width:data.canEdit?155:100,actions:true},{label:'الحالة',width:85,get:r=>r.active===true?'نشط':r.active===false?'غير نشط':'غير محدد'},{label:'العام الدراسي',width:125,get:r=>r.year},{label:'رقم الطالب',width:90,get:r=>r.number},{label:'الصف',width:150,get:r=>classLabels.grade(r.grade)},{label:'الشعبة',width:65,get:r=>classLabels.section(r.section)},{label:'اللقب',width:160,get:r=>r.fields.surname},{label:'العام الهجري',width:125,get:r=>r.fields.hijriYear},...Object.entries(archiveTableFields).map(([key,label])=>({label,key,width:key==='schoolName'?200:150,get:r=>key==='gender'?({male:'ذكر',female:'أنثى'}[r.fields[key]]||''):r.fields[key]})),...Object.entries({total:'المجموع',percentage:'النسبة',result:'النتيجة',ranking:'الترتيب'}).map(([key,label])=>({label,width:110,get:r=>r.summary?.[key]}))];
  const subjects=[...new Set(data.rows.flatMap(r=>(r.subjects||[]).map(s=>s.name)))];
  for(const subject of subjects)for(const [key,label] of Object.entries({first:'الأول',second:'الثاني',total:'المحصلة',twenty:'من 20'}))cols.push({label:subject+' — '+label,width:155,get:r=>r.subjects?.find(s=>s.name===subject)?.[key]});
+ // Measure metadata once for the entire result so scrolling never shifts the grid.
+ const measure=document.createElement('canvas').getContext('2d');
+ if(measure){
+  const family=getComputedStyle(root).fontFamily,measured=new Map();
+  measure.font='bold 13px '+family;
+  const metadataEnd=cols.length-subjects.length*4;
+  for(let i=1;i<cols.length;i++){
+   const col=cols[i];
+   if(col.actions)continue;
+   const header=Math.ceil(measure.measureText(col.label).width)+25;
+   col.width=Math.max(header,i===1?175:64);
+  }
+  measure.font='13px '+family;
+  for(const [index,row] of data.rows.entries()){
+   for(let i=1;i<metadataEnd;i++){
+    const col=cols[i];
+    if(col.actions||col.width>=410)continue;
+    const text=String(col.get(row,index)??'');
+    if(!text)continue;
+    if(!measured.has(text))measured.set(text,Math.ceil(measure.measureText(text).width)+26);
+    col.width=Math.max(col.width,Math.min(410,measured.get(text)));
+   }
+  }
+  table.style.setProperty('--archive-actions-right',(cols[0].width+cols[1].width)+'px');
+ }
  const cg=document.createElement('colgroup');for(const col of cols){const c=document.createElement('col');c.width=col.width;cg.append(c);}table.append(cg);table.width=cols.reduce((n,c)=>n+c.width,0);
  const head=table.createTHead().insertRow();head.setAttribute('aria-rowindex','1');for(const [i,col]of cols.entries()){const th=document.createElement('th');th.textContent=col.label;th.scope='col';if(i<3)th.className='archive-pin-'+i;head.append(th);}
  const body=table.createTBody();let lastStart=-1,lastEnd=-1,scheduled=false;
