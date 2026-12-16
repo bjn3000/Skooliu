@@ -40,7 +40,7 @@ test('confirmed print, not preview, freezes only printed students and original o
   assert.equal(confirmCertificatePrint(...args,request).saved,1);
   assert.equal(confirmCertificatePrint(...args,competing).saved,0);
   assert.equal(confirmCertificatePrint(...args,request).saved,0);
-  assert.equal(proof(read()).items.length,1);
+  assert.equal(proof(read()).items.length,0);
   assert.deepEqual(marks(read()),['—','18']);
   assert.deepEqual(marks(read({month:'2'})),[]);
   assert.deepEqual(marks(read({kind:'mid'})),[]);
@@ -90,7 +90,7 @@ test('monthly first entry after printing is unmarked, later edits compare per ce
   assert.equal(proof(read()).items.length,0);
  });}finally{f.db.close();}
 });
-test('first entry of a missing midyear exam and coursework is not a correction, even for zero',()=>{
+test('blank midyear cards stay unconfirmed until a grade exists, including a zero exam',()=>{
  const f=fixture();
  try{workspaceScope.run(f.context,()=>{
   const args=[f.db,f.uid,f.sid];
@@ -98,12 +98,43 @@ test('first entry of a missing midyear exam and coursework is not a correction, 
   const read=()=>certificatePreview(...args,{...input,kind:'mid',gradeFrom:'4',gradeTo:'4'});
   const exam=(revision,mark)=>saveStudentTermExams(...args,{enrollmentId:f.eid,term:1,rows:[{subjectName:'الرياضيات',revision,mark}]});
   const monthly=(revision,last)=>saveMonthlyMarks(...args,{sectionId:f.section,month:'1',subjectName:'الرياضيات',rows:[{enrollmentId:f.eid,revision,values:[5,10,5,last]}]});
-  confirmCertificatePrint(...args,proof(read()));
-  exam(0,0);monthly(0,20);
+  assert.equal(proof(read()).items.length,0);
+  exam(0,0);
+  assert.equal(confirmCertificatePrint(...args,proof(read())).saved,1);
+  monthly(0,20);
   assert.deepEqual(marks(read()),[]);
   exam(1,12);monthly(1,10);
   assert.deepEqual(read().certificates[0].rows[0].changed,[true,true]);
   exam(2,0);monthly(2,20);
   assert.deepEqual(marks(read()),[]);
+ });}finally{f.db.close();}
+});
+
+test('print all keeps blank certificates visible but freezes only cards with at least one official grade',()=>{
+ const f=fixture();
+ try{workspaceScope.run(f.context,()=>{
+  const args=[f.db,f.uid,f.sid];
+  const other=saveStudent(f.db,f.uid,f.sid,{name:'Other',branchId:f.bid});
+  const second=saveEnrollment(...args,{studentId:other,periodId:f.p.id,fileNumber:'2',formNumber:'2',sectionId:f.section});
+  const read=()=>certificatePreview(...args,input);
+  const save=(id,revision,value)=>saveMonthlyMarks(...args,{sectionId:f.section,month:'1',subjectName:'الرياضيات',rows:[{enrollmentId:id,revision,values:[null,null,null,value]}]});
+  assert.equal(proof(read()).items.length,0);
+  save(f.eid,0,0);
+  save(second,0,null);
+  const batch=read();
+  assert.equal(batch.certificates.length,2);
+  assert.deepEqual(proof(batch).items.map(i=>i.id),[f.eid]);
+  assert.equal(confirmCertificatePrint(...args,proof(batch)).saved,1);
+  assert.equal(proof(read()).items.length,0);
+  save(second,1,15);
+  save(second,2,18);
+  assert.deepEqual(marks(read()),[]);
+  assert.deepEqual(proof(read()).items.map(i=>i.id),[second]);
+  assert.equal(confirmCertificatePrint(...args,proof(read())).saved,1);
+  save(second,3,17);
+  assert.deepEqual(marks(read()),['17']);
+  save(f.eid,1,null);
+  assert.equal(proof(read()).items.length,0);
+  assert.equal(f.db.prepare('SELECT COUNT(*) n FROM certificate_first_prints').get().n,2);
  });}finally{f.db.close();}
 });

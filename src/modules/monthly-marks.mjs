@@ -208,6 +208,11 @@ function capturePendingPrintValues(db,uid,sid,id,kind,month,rows){
  fillPrintBlanks(db,id,kind,month,name=>values.get(name));
 }
 
+// The signed preview determines eligibility, even if grades change while printing.
+function hasPrintedGrade(rows){
+ return rows.some(([,values])=>values.some(Number.isInteger));
+}
+
 function annotateCertificates(db,uid,sid,input,certificates){
  const {c}=scope(db,uid,sid);
  const month=input.kind==='monthly'?String(input.month):'';
@@ -218,6 +223,7 @@ function annotateCertificates(db,uid,sid,input,certificates){
   const prior=find.get(id,input.kind,month);
   if(!prior){
    const rows=card.rows.map(r=>[r.name,r.values]);
+   if(!hasPrintedGrade(rows))continue;
    card.firstPrint={issued,signature:printSignature(uid,sid,c,input.kind,month,id,issued,rows)};
    continue;
   }
@@ -246,6 +252,7 @@ export function confirmCertificatePrint(db,uid,sid,{kind,month,items}){
    if(!Number.isSafeInteger(issued)||issued>now||now-issued>7200000||!Array.isArray(rows)||
       signature!==printSignature(uid,sid,c,kind,month,id,issued,rows)||!eligible.get(id,sid,c.periodId,c.branchId))
     fail('تعذّر التحقق من الطباعة الأولى. أعد عرض الشهادات وطباعتها.');
+   if(!hasPrintedGrade(rows))continue;
    if(insert.run(id,kind,month,JSON.stringify(rows),uid,new Date(now).toISOString()).changes){
     capturePendingPrintValues(db,uid,sid,id,kind,month,rows);
     saved++;
