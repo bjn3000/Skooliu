@@ -57,3 +57,151 @@
  @media(max-width:1000px){dialog.finance-compact .finance-fields>label{grid-template-columns:95px minmax(0,1fr)}dialog.finance-compact .finance-fields>.finance-field-currency{grid-template-columns:55px minmax(0,1fr)}dialog.finance-compact .finance-fields>.finance-field-rate{grid-template-columns:65px minmax(0,1fr)}}
  @media(max-width:700px){#receipt-dialog.finance-compact .finance-fields,#payment-dialog.finance-compact .finance-fields,#daily-dialog.finance-compact .finance-fields{grid-template-columns:minmax(0,1fr);gap:10px}dialog.finance-compact .finance-fields>label,dialog.finance-compact .finance-fields>.finance-field-date,dialog.finance-compact .finance-fields>.finance-field-currency,dialog.finance-compact .finance-fields>.finance-field-rate{grid-column:1/-1!important;grid-row:auto!important;grid-template-columns:90px minmax(0,1fr)}dialog.finance-compact .finance-fields>#receipt-equivalent,dialog.finance-compact .finance-fields>#payment-equivalent{grid-row:auto}}
 }
+
+/* Compact ledger workspace. Printed vouchers and statements use their own layouts. */
+@media screen {
+ .design-school #workspace:has(#workspace-group-finance.selected) #workspace-section-tabs button{padding:6px 9px;min-height:34px;font-size:13px}
+ #school-vouchers,#school-finance{min-width:0}
+ #school-vouchers{container:ledger / inline-size}
+ #workspace :is(#school-vouchers,#school-finance) :is(.form-error,[role=alert],.finance-save-status):empty,
+ #workspace :is(#school-vouchers,#school-finance) .accounts-table-wrap:empty{display:none}
+ #workspace #school-vouchers dialog.finance-inline[open]{margin:0 0 8px;border-radius:10px;box-shadow:0 2px 8px #173c4b08}
+ #workspace #school-vouchers .finance-inline .dialog-header,
+ :is(#opening-dialog,#treasury-dialog,#chart-account-dialog) .dialog-header{
+  padding:7px 13px;gap:8px;align-items:center;background:#f2f8f8;border-bottom:1px solid #d6e5e5;border-radius:10px 10px 0 0
+ }
+ #workspace #school-vouchers .dialog-header h2,
+ :is(#opening-dialog,#treasury-dialog,#chart-account-dialog) .dialog-header h2,
+ #workspace #school-finance .finance-heading h2,#workspace #system-overview:has(.cash-filters)>h2{
+  margin:0;font:700 18px/1.55 var(--ui-heading,Tahoma);color:#173e53
+ }
+ #school-vouchers .voucher-heading>div{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+ #school-vouchers .voucher-heading .voucher-kicker{font-size:12px;color:#466a76}
+ #workspace #school-vouchers .finance-inline .dialog-body,
+ :is(#opening-dialog,#treasury-dialog,#chart-account-dialog) .dialog-body{padding:9px 13px}
+ #workspace #school-vouchers .finance-inline .dialog-actions,
+ :is(#opening-dialog,#treasury-dialog,#chart-account-dialog) .dialog-actions{
+  margin:0;padding:7px 13px;gap:6px;align-items:center;flex-wrap:wrap;background:#f6fafb
+ }
+ :is(#school-vouchers,#school-finance,#opening-dialog,#treasury-dialog,#chart-account-dialog,#system-overview:has(.cash-filters))
+ :is(.primary,.secondary,.dialog-actions button,.dialog-header .icon-button,.cash-filters button,.cash-view-switch button){
+  box-sizing:border-box;width:auto;min-height:32px;height:auto;padding:5px 12px;
+  font:600 13px/1.5 var(--ui-body,Tahoma);border-radius:6px;margin:0
+ }
+ #workspace #school-vouchers dialog.finance-inline .dialog-header button{
+  min-height:32px;padding:4px 11px;background:white;color:#17605f;border:1px solid #bbd5d7;box-shadow:none
+ }
+ #workspace #school-vouchers dialog.finance-inline .dialog-header button:hover{background:#e2f2f0}
+ #workspace #school-vouchers .finance-history{
+  padding:7px 12px;margin:8px 0;border-radius:8px;font-size:14px
+ }
+ #workspace #school-vouchers .finance-history[open]>summary{margin-bottom:6px}
+ #workspace #school-vouchers .voucher-state{font-size:12px;line-height:1.45;margin-bottom:6px}
+ #workspace #school-vouchers .finance-fields{gap:7px 14px;align-items:center}
+ #workspace #school-vouchers .finance-fields>label{gap:6px;line-height:1.4;grid-template-columns:110px minmax(0,1fr)}
+ #workspace #school-vouchers .finance-fields :is(input:not([type=hidden]),select),
+ :is(#opening-dialog,#treasury-dialog,#chart-account-dialog) :is(input:not([type=checkbox],[type=hidden]),select),
+ #workspace #school-finance #account-search{
+  min-width:0;box-sizing:border-box;height:32px;min-height:32px;padding:4px 8px;
+  font-size:14px;line-height:1.4;border-radius:6px;border:1px solid #c7d9e2;margin-block:0
+ }
+ #workspace #school-vouchers .finance-fields :is(input,select):focus,
+ #school-finance #account-search:focus{outline:2px solid #188a82;outline-offset:1px}
+ #workspace #school-vouchers .finance-field-number input{max-width:158px;font-size:13px}
+ #workspace #school-vouchers .finance-field-date .date-input-wrap{max-width:152px}
+ #workspace #school-vouchers .finance-field-currency select{max-width:145px}
+ #workspace #school-vouchers .finance-field-rate input{max-width:96px}
+ #workspace #school-vouchers .finance-field-amount input{max-width:175px;font-weight:700;font-size:15px}
+ #workspace #school-vouchers .finance-fields .finance-field-words output{min-height:32px;padding:4px 8px;line-height:1.6}
+ #workspace #school-vouchers .finance-fields .account-picker{grid-template-columns:94px minmax(0,1fr);gap:5px}
+ #workspace #school-vouchers :is(.finance-field-payer,.finance-field-memo,.finance-field-reference) input{max-width:650px}
+ #workspace #school-vouchers :is(#payment-equivalent,#receipt-equivalent,.voucher-action-note){font-size:12px;margin-block:0}
+ #workspace #school-vouchers .voucher-action-note{margin-inline-start:auto}
+ @container ledger (min-width:910px){
+  #workspace #school-vouchers .finance-fields>.finance-field-number{grid-row:1;grid-column:1/4;grid-template-columns:auto minmax(0,1fr)}
+  #workspace #school-vouchers .finance-fields>.finance-field-date{grid-row:1;grid-column:4/7;grid-template-columns:auto minmax(0,1fr)}
+  #workspace #school-vouchers .finance-fields>.finance-field-currency{grid-row:1;grid-column:7/10;grid-template-columns:auto minmax(0,1fr)}
+  #workspace #school-vouchers .finance-fields>.finance-field-rate{grid-row:1;grid-column:10/13;grid-template-columns:auto minmax(0,1fr)}
+  #school-vouchers .finance-fields>.finance-field-treasury,#school-vouchers .finance-fields>.finance-field-counter{grid-row:2}
+  #school-vouchers .finance-fields>.finance-field-amount,#school-vouchers .finance-fields>.finance-field-words{grid-row:3}
+  #school-vouchers .finance-fields>.finance-field-payer{grid-row:4}
+  #school-vouchers .finance-fields>.finance-field-memo{grid-row:5}
+  #workspace #school-vouchers .finance-fields>:is(#payment-equivalent,#receipt-equivalent){grid-row:6}
+ }
+ @container ledger (min-width:620px) and (max-width:909px){
+  #workspace #school-vouchers .finance-fields>label{grid-column:1/-1;grid-row:auto;grid-template-columns:100px minmax(0,1fr)}
+  #workspace #school-vouchers .finance-fields>:is(.finance-field-number,.finance-field-currency,.finance-field-date,.finance-field-rate){grid-column:span 6}
+  #workspace #school-vouchers .finance-fields>:is(#payment-equivalent,#receipt-equivalent){grid-row:auto;order:1}
+ }
+ @container ledger (max-width:619px){
+  #workspace #school-vouchers .finance-fields{grid-template-columns:minmax(0,1fr)}
+  #workspace #school-vouchers .finance-fields>label{grid-column:1/-1;grid-row:auto;grid-template-columns:88px minmax(0,1fr)}
+  #workspace #school-vouchers .finance-fields>:is(#payment-equivalent,#receipt-equivalent){grid-row:auto;order:1}
+  #workspace #school-vouchers .finance-fields :is(.finance-field-treasury,.finance-field-counter,.finance-field-payer){display:flex;align-items:stretch;flex-direction:column;gap:3px}
+  #workspace #school-vouchers .voucher-heading>div{display:block}
+ }
+ #workspace #daily-dialog .accounts-table-wrap{margin:8px 0}
+ #workspace #daily-dialog .daily-grid th{padding:5px 6px;font-size:13px}
+ #workspace #daily-dialog .daily-grid :is(td,input:not([type=hidden]),select){height:32px;min-height:32px}
+ #workspace #daily-dialog .daily-grid td:last-child button{padding:0 4px;min-height:28px;line-height:1.3}
+ #workspace #school-vouchers #daily-totals,#opening-dialog #opening-totals{margin:5px 0 0;padding:6px 10px;font-size:14px;line-height:1.55;color:#164e57;background:#edf5f5;border-radius:6px}
+ #workspace #school-vouchers #daily-form .dialog-body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;align-items:center}
+ #workspace #daily-form .dialog-body>*{grid-column:1/-1;min-width:0}
+ #workspace #daily-form .dialog-body #daily-add-line{grid-row:3;grid-column:2}
+ #workspace #school-vouchers #daily-totals{grid-row:3;grid-column:1;margin:0}
+
+ #workspace #school-finance .finance-heading{gap:8px;margin:0 0 6px}
+ #workspace #school-finance :is(.finance-heading,.opening-section,.shell-account-layout) p{margin:3px 0;font-size:13px;line-height:1.65}
+ #workspace #school-finance[data-group-finance-tab=chart]>label:has(#account-search){display:flex;flex-direction:row;align-items:center;gap:8px;flex-wrap:wrap;margin:0}
+ #workspace #school-finance #account-search{width:min(100%,370px)}
+ #workspace #chart-message{font-size:13px;margin:4px 0;color:#496476}
+ #workspace #school-finance .opening-section{padding:9px 13px;margin:6px 0}
+ #workspace #school-finance .opening-section>.secondary{display:inline-flex;align-items:center;margin-block:3px;vertical-align:middle}
+ #workspace #school-finance #treasury-list p{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;border-top:1px solid #dce7ea;padding-top:6px}
+ #workspace #school-finance #treasury-list button{margin-inline-start:4px;padding:3px 10px;border-radius:6px;font-size:13px;background:#eef7f6;border:1px solid #b8dacf;color:#176459}
+ #workspace #school-finance .shell-account-layout{gap:9px;margin:7px 0}
+ #workspace #school-finance .shell-account-layout :is(nav,section){padding:9px 11px}
+ #workspace #school-finance .shell-account-layout nav button{padding:4px 7px;line-height:1.65}
+ #workspace #school-finance .shell-account-layout nav details>button{display:block}
+ #workspace #school-finance .shell-account-layout section h3{margin:0 0 5px}
+ #workspace #school-finance .shell-account-layout section button{min-height:32px;padding:4px 10px;margin-block:3px;font-size:13px}
+ #workspace :is(.shell-account-layout,.finance-history) :is(td,th){padding:5px 9px}
+ #workspace #system-overview:has(.cash-filters){padding-block:0}
+ #system-overview:has(.cash-filters) :is(p,h3){margin-block:4px;line-height:1.6}
+ #workspace #system-overview .cash-view-switch{margin:6px 0;gap:6px}
+ #workspace #system-overview .cash-filters{gap:6px 9px;margin:7px 0;padding:7px 10px;border:1px solid #d6e5ea;border-radius:9px;background:white}
+ #workspace #system-overview .cash-filters label{gap:2px;flex-basis:230px}
+ #workspace #system-overview .cash-filters label:has(input[type=date]){flex-basis:160px}
+ #workspace #system-overview .cash-filters :is(input,select){min-height:32px;height:32px;margin:0;padding:3px 7px;border-radius:6px;box-sizing:border-box}
+ #workspace #system-overview .cash-metrics{gap:8px;margin:7px 0}
+ #workspace #system-overview .cash-metric{gap:3px;padding:8px 11px;border-radius:9px}
+ #workspace #system-overview .cash-metric strong{font-size:20px;line-height:1.4}
+ #workspace #system-overview .cash-table-section{margin-top:8px}
+ #workspace #system-overview .cash-table-section h3{font-size:15px}
+ #workspace #system-overview .cash-table :is(th,td){padding:5px 8px}
+ #workspace #system-overview .cash-flow{gap:4px 16px}
+ :is(#opening-dialog,#treasury-dialog,#chart-account-dialog) .form-grid{gap:8px 12px}
+ :is(#opening-dialog,#treasury-dialog,#chart-account-dialog) .form-grid>label{min-width:0;margin:0;font-size:13px;gap:3px;line-height:1.55}
+ :is(#opening-dialog,#treasury-dialog,#chart-account-dialog) .form-error:empty{display:none}
+ :is(#opening-dialog,#treasury-dialog,#chart-account-dialog) .dialog-header .icon-button{padding:0;width:32px;font-size:19px}
+ #opening-dialog .accounts-table-wrap{margin:8px 0}
+ #opening-dialog .accounts-table :is(th,td){padding:4px 6px}
+ #opening-dialog .form-grid :is(input,select){max-width:100%;width:100%}
+ #opening-dialog .form-grid select{background:white}
+ @media(min-width:920px){
+  #opening-dialog .form-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+  #opening-dialog .form-grid .wide{grid-column:1/-1}
+ }
+ @media(max-width:700px){
+  #workspace #school-vouchers .finance-inline :is(.dialog-header,.dialog-body,.dialog-actions){padding:7px 9px}
+  #workspace #school-vouchers #daily-form .dialog-body{display:block}
+  #workspace #school-vouchers #daily-totals{margin-top:6px;font-size:13px}
+  #workspace #system-overview .cash-filters label{flex:1 1 145px}
+  #workspace #system-overview .cash-metric{padding:7px}
+  #workspace #system-overview .cash-metric strong{font-size:17px}
+  #workspace #school-finance .shell-account-layout{grid-template-columns:minmax(0,1fr)}
+  #workspace #school-finance .shell-account-layout nav{max-height:38vh;overflow:auto}
+  #workspace #school-finance .finance-heading>div{min-width:min(100%,200px)}
+  :is(#opening-dialog,#treasury-dialog,#chart-account-dialog) .form-grid{grid-template-columns:minmax(0,1fr)}
+ }
+}

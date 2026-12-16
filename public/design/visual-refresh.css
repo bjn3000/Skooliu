@@ -467,7 +467,7 @@
 @media print{#back-to-top{display:none!important}}
 @media(prefers-reduced-motion:reduce){body #back-to-top{transition:none}}
 
-/* School overview and academic work areas only. Keep print templates independent. */
+/* Compact school work areas. Keep print templates independent. */
 @media screen{
  .design-school #school-home>h2{margin-bottom:6px}
  .design-school #school-home .dashboard-filters{padding:7px 12px;gap:6px 12px;margin-bottom:9px}
@@ -482,10 +482,10 @@
  .design-school #school-home .shell-links{gap:6px;margin:6px 0 0}
  .design-school #school-home .shell-links button{padding:5px 12px;min-height:36px;gap:7px;border-radius:7px}
 
- .design-school #workspace:has(:is(#workspace-group-school,#workspace-group-exams).selected)>main>header{
+ .design-school #workspace:has(:is(#workspace-group-school,#workspace-group-exams,#workspace-group-finance).selected)>main>header{
   padding-bottom:9px;margin-bottom:10px
  }
- .design-school #workspace:has(:is(#workspace-group-school,#workspace-group-exams).selected) #workspace-section-tabs{margin-bottom:8px}
+ .design-school #workspace:has(:is(#workspace-group-school,#workspace-group-exams,#workspace-group-finance).selected) #workspace-section-tabs{margin-bottom:8px}
  .design-school #workspace #academic-portal:not([data-report-view=student-summary])>.dialog-body{padding:8px}
  #workspace #academic-portal:not([data-report-view=student-summary]) .academic-search{
   padding:7px 10px;gap:6px 10px;margin:0 0 6px;border-radius:9px
@@ -553,20 +553,20 @@
  .design-school #exam-control-panel #seat-panel #seat-selection-count{padding-block:4px;line-height:22px}
  .design-school #exam-control-panel #seat-panel>.muted{margin:5px 0 0}
  @media(max-width:640px){
-  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected)>aside{
+  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected)>aside{
    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 14px
   }
-  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected)>aside #school-identity{
+  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected)>aside #school-identity{
    display:grid;grid-template-columns:58px minmax(0,1fr);gap:3px 10px;grid-column:1/-1;
    padding:0 0 7px;margin:0;align-items:center;text-align:right
   }
-  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected)>aside #sidebar-school-logo{grid-row:1/3;width:58px;height:58px}
-  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected)>aside #sidebar-school-name{grid-column:2;font-size:16px;text-align:right}
-  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected)>aside #sidebar-workspace-context{font-size:14px;line-height:1.4;text-align:right}
-  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected)>aside #school-nav{grid-column:1/-1}
-  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected)>aside .sidebar-platform-brand{grid-column:2;grid-row:2;margin:0;padding:0!important;max-width:84px}
-  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected)>aside .sidebar-platform-brand img{max-height:42px;width:100%;object-fit:contain}
-  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected)>main>header .user-area{gap:5px 7px}
+  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected)>aside #sidebar-school-logo{grid-row:1/3;width:58px;height:58px}
+  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected)>aside #sidebar-school-name{grid-column:2;font-size:16px;text-align:right}
+  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected)>aside #sidebar-workspace-context{font-size:14px;line-height:1.4;text-align:right}
+  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected)>aside #school-nav{grid-column:1/-1}
+  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected)>aside .sidebar-platform-brand{grid-column:2;grid-row:2;margin:0;padding:0!important;max-width:84px}
+  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected)>aside .sidebar-platform-brand img{max-height:42px;width:100%;object-fit:contain}
+  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected)>main>header .user-area{gap:5px 7px}
   .design-school #school-home .shell-stat{padding:8px}
   .design-school #school-home .shell-stat strong{font-size:26px}
   .design-school #school-home .shell-stat>.design-icon{left:5px}
