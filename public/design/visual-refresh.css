@@ -764,7 +764,6 @@
   min-width:5em;max-width:36em;white-space:normal;overflow-wrap:break-word;line-height:1.55;height:auto
  }
  .design-school #workspace #system-overview :is(.system-sheet,#teacher-assignment-table) th{white-space:nowrap}
- .design-school #workspace:has(#workspace-group-system.selected) #system-overview:has(.system-sheet){width:fit-content;min-width:min(360px,100%);max-width:100%}
  .design-school #workspace #system-overview .sheet-scroll.system-sheet{width:100%;box-sizing:border-box;overflow:auto}
  .design-school #workspace #system-overview .system-sheet table{min-width:100%}
  .design-school #workspace #system-overview .system-sheet td{max-width:min(30em,65vw)}
@@ -950,5 +949,129 @@
   .design-school #guardian-dialog .form-grid{grid-template-columns:minmax(0,1fr)}
   .design-school #workspace :is(#student-sheet-toolbar,#records-search,#secret-form,.grade-request-toolbar,.dialog-header) button{min-height:36px}
   .design-school #workspace #school-students .workspace-sheet .sheet-pin-1{right:auto!important;position:static}
+ }
+}
+
+/* System management shares the school workspace but has its own vertical navigation. */
+@media screen {
+ .design-school #workspace #system-layout:not([hidden]){
+  display:grid;grid-template-columns:minmax(0,1fr) 222px;align-items:start;
+  gap:12px;min-width:0;background:#ecf3f6;border-radius:12px;padding:9px
+ }
+ #system-layout>#system-sidebar{grid-column:2;grid-row:1;min-width:0}
+ #system-layout>:is(#applications-panel,#system-overview){grid-column:1;grid-row:1;min-width:0;max-width:100%}
+ #system-toggle{display:none}
+ .design-school #workspace #system-sidebar #workspace-section-tabs:not([hidden]){
+  flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:3px;padding:7px;margin:0;
+  border:1px solid #d1e1e9;border-radius:10px;overflow:visible;background:white;
+  box-shadow:0 3px 12px #103d5405
+ }
+ #system-sidebar .system-section-label{
+  display:flex;align-items:center;gap:8px;color:#173e54;
+  padding:7px 6px 3px;font:800 14px/1.55 var(--ui-heading,Tahoma)
+ }
+ #system-sidebar .system-section-label:first-child{padding-top:1px}
+ #system-sidebar .system-section-label::after{content:"";height:1px;flex:1;background:#d9e6ec}
+ .design-school #workspace #system-sidebar #workspace-section-tabs button{
+  display:flex;align-items:center;justify-content:flex-start;gap:8px;text-align:start;
+  width:100%;min-height:34px;border:1px solid transparent;padding:5px 7px;
+  color:#284d63;font:600 14px/1.5 var(--ui-body,Tahoma);white-space:normal;
+  background:white;box-shadow:none;border-radius:6px
+ }
+ #system-sidebar button .design-icon{width:16px;height:16px;color:#457189}
+ .design-school #workspace #system-sidebar #workspace-section-tabs button:hover{background:#eff6f9}
+ .design-school #workspace #system-sidebar #workspace-section-tabs button[data-workspace-tab="annual-closings"],
+ #system-sidebar [data-workspace-tab="annual-closings"] .design-icon{color:#924315}
+ .design-school #workspace #system-sidebar #workspace-section-tabs button[aria-selected=true]{
+  background:#086b60;color:white;border-color:#086256
+ }
+ #system-sidebar button[aria-selected=true] .design-icon{color:inherit}
+ .design-school #workspace #system-sidebar #workspace-section-tabs button:focus-visible{
+  outline:2px solid #237db2;outline-offset:1px
+ }
+ .design-school #workspace #system-layout #system-overview:has(.system-sheet){
+  width:fit-content;max-width:100%;min-width:min(100%,570px);justify-self:center;border-radius:10px;background:white;border:1px solid #d1e1e9;box-sizing:border-box
+ }
+ .design-school #workspace #system-layout #system-overview .sheet-heading,
+ .design-school #workspace #system-layout #applications-panel .shell-toolbar{
+  padding:8px 11px;background:white;border-radius:9px 9px 0 0;border-bottom:1px solid #d8e6ed
+ }
+ .design-school #workspace #system-layout #system-group-manage{color:white;background:#086b60;border:1px solid #086256}
+ .design-school #workspace #system-layout #system-group-manage:hover{background:#07584f}
+ .design-school #workspace #system-layout #system-overview .system-sheet{border:0}
+ .design-school #workspace #system-layout #system-overview .system-sheet :is(td,th){
+  border-color:#dfebef;padding:6px 10px;line-height:1.55;max-height:none;overflow-wrap:anywhere
+ }
+ .design-school #workspace #system-layout #system-overview .system-sheet th{background:#e5f2f1;color:#174b49}
+ .design-school #workspace #system-layout #system-overview .system-sheet td:first-child:not(:last-child){font-weight:600}
+ .design-school #workspace #system-layout #system-overview .system-sheet tr:hover td{background:#f0f8f7}
+ .design-school #workspace #system-layout #applications-panel{container-type:inline-size}
+ .design-school #workspace #system-layout #applications-panel .shell-app-grid{grid-template-columns:minmax(0,1fr);gap:6px}
+ .design-school #workspace #system-layout #applications-panel .shell-app-card{
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto auto;
+  align-items:center;gap:0 14px;min-width:0;padding:8px 12px;border-radius:9px
+ }
+ .design-school #workspace #system-layout #applications-panel .shell-card-heading{
+  grid-column:1;grid-row:1;justify-content:flex-start;gap:4px 9px;flex-wrap:wrap
+ }
+ .design-school #workspace #system-layout #applications-panel .shell-card-heading h3{margin:0;font-size:15px}
+ #system-layout .shell-app-card .shell-badge{font-size:12px;line-height:1.5;padding:2px 8px}
+ #system-layout .shell-app-card p{grid-column:1;grid-row:2;color:#355264;overflow-wrap:anywhere}
+ #system-layout .shell-app-card small{grid-column:1;grid-row:3;color:#526b7b}
+ .design-school #workspace #system-layout #applications-panel .shell-app-controls{
+  grid-column:2;grid-row:1/4;align-self:center;gap:8px;padding:0;margin:0;max-width:185px;font-size:13px
+ }
+ #system-layout .shell-app-controls .shell-switch{margin:0}
+ #system-layout .shell-app-card>.design-icon{
+  grid-column:3;grid-row:1/4;width:44px;height:44px;box-sizing:border-box;padding:10px;
+  border-radius:12px;color:#086b60;background:#e5f5f0
+ }
+ #system-layout :is([data-app-key=academics],[data-app-key=attendance])>.design-icon{color:#285fa0;background:#eaf3ff}
+ #system-layout :is([data-app-key=exams],[data-app-key=fingerprint])>.design-icon{color:#67439b;background:#f1ebfb}
+ #system-layout :is([data-app-key=transport],[data-app-key=payroll])>.design-icon{color:#91510b;background:#fff3df}
+ @container (max-width:610px){
+  .design-school #workspace #system-layout #applications-panel .shell-app-card{
+   grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:9px 10px
+  }
+  #system-layout .shell-app-card>.design-icon{grid-column:2;grid-row:1/3;width:36px;height:36px;padding:7px}
+  #system-layout .shell-app-card small{grid-column:1/-1}
+  .design-school #workspace #system-layout #applications-panel .shell-app-controls{
+   grid-column:1/-1;grid-row:4;max-width:none;margin-top:4px;justify-content:space-between
+  }
+ }
+ .design-school #workspace #system-layout #system-overview #teacher-assignment-table input[type=checkbox]{margin:0;width:17px;height:17px;min-height:0;vertical-align:middle}
+ .design-school #workspace #system-layout #system-overview #teacher-assignment-table td:first-child{text-align:center}
+ .design-school #workspace #system-layout #system-overview #teacher-assignment-table{border-radius:8px}
+ .design-school #workspace #system-layout #system-overview:has(#teacher-assignment-table),
+ .design-school #workspace #system-layout #system-overview:has(.annual-archive-card){
+  padding:10px 12px;background:white;border-radius:10px;border:1px solid #d1e1e9
+ }
+ @media(max-width:900px){
+  .design-school #workspace #system-layout:not([hidden]){display:block;padding:0;background:transparent}
+  #system-sidebar{margin-bottom:8px}
+  .design-school #workspace #system-layout #system-overview:has(.system-sheet){min-width:0;width:100%}
+  .design-school #workspace #system-toggle{
+   display:flex;align-items:center;justify-content:space-between;background:#086b60;color:white;
+   border:0;border-radius:8px;width:100%;padding:8px 13px;font:700 15px/1.65 var(--ui-body,Tahoma)
+  }
+  #system-toggle::after{
+   content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;
+   transform:rotate(45deg);margin:0 3px 4px
+  }
+  #system-toggle[aria-expanded=true]::after{transform:rotate(225deg);margin:4px 3px 0}
+  .design-school #workspace #system-sidebar #system-toggle[aria-expanded=false]+#workspace-section-tabs{display:none}
+  .design-school #workspace #system-sidebar #workspace-section-tabs:not([hidden]){margin-top:5px}
+  .design-school #workspace #system-sidebar #workspace-section-tabs button[role=tab]{min-height:41px}
+  .design-school #workspace #system-layout #system-overview .system-sheet :is(td,th){padding:5px 7px}
+ }
+ @media(max-width:640px){
+  .design-school #workspace #system-layout #system-overview .system-sheet table.system-records{width:100%;display:block}
+  #system-layout .system-records tr:first-child{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #system-layout .system-records tr:not(:first-child){display:block;padding:6px;border-top:1px solid #c5dce0}
+  .design-school #workspace #system-layout #system-overview .system-sheet .system-records td{
+   display:grid;grid-template-columns:36% minmax(0,1fr);gap:6px;text-align:start;max-width:none;width:100%;
+   overflow-wrap:anywhere;box-sizing:border-box;border:0;padding:3px 6px;white-space:normal
+  }
+  #system-layout .system-records td::before{content:attr(data-label);font-weight:600;color:#24605e}
  }
 }

@@ -16,7 +16,14 @@
     if(!el||el.querySelector(':scope > .design-icon')||!globalThis.lucide?.icons[name])return;
     const svg=lucide.createElement(lucide.icons[name]);svg.classList.add('design-icon');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');el.prepend(svg);
   }
+  const applicationIcons={
+    students:'UsersRound',academics:'GraduationCap',exams:'ClipboardCheck',finance:'WalletCards',
+    transport:'BusFront',attendance:'CalendarCheck',payroll:'Banknote',fingerprint:'Fingerprint'
+  };
   function decorate(){
+    document.querySelectorAll('#system-layout #applications-panel .shell-app-card').forEach(card=>{
+      icon(card,applicationIcons[card.dataset.appKey]||'LayoutGrid');
+    });
     const entryActions={'student-new':'UserRoundPlus','guardian-new':'UserRoundPlus','student-import-open':'FileSpreadsheet','sheet-export':'Download','academic-class':'Table2','academic-edit':'FilePenLine','academic-monthly-student':'CalendarDays','academic-term1':'BookOpenCheck','academic-term-class1':'Table2','academic-report-print':'Printer','grade-requests-open':'ClipboardList','academic-compare':'Columns2','academic-fill':'ListChecks','monthly-save':'Save','monthly-close':'ArrowRight','monthly-load':'Search','monthly-request-open':'ClipboardList','term-save':'Save','term-close':'ArrowRight','grade-request-back':'ArrowRight','grade-requests-close':'ArrowRight','grade-requests-refresh':'RefreshCw','grade-request-save':'Save','grade-request-post':'CircleCheck'};
     for(const [id,name] of Object.entries(entryActions))icon(document.getElementById(id),name);
     const schoolActions={'عرض وتعديل':['school-action-edit','FilePenLine'],'تعديل رابط المدرسة':['school-action-link','Link2'],'مظهر صفحة الدخول':['school-action-link','PanelsTopLeft'],'تطبيقات المدرسة':['school-action-apps','LayoutGrid'],'مسح بيانات العمل':['school-action-reset','Eraser']};
@@ -66,6 +73,6 @@
     decorate();
     // Observe only navigation and action containers, never grade rows or input values.
     let pending=false;const observer=new MutationObserver(()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;decorate();});});
-    for(const selector of ['#workspace-groups-nav','#shell-dashboard-content','#school-help-toggle','#school-apps-toggle','#schools','#school-students>.toolbar','#school-students .sheet-heading','#academic-portal .academic-actions','#monthly-dialog>.dialog-header','#term-entry>.dialog-header','#grade-requests-panel>.dialog-header','.grade-request-actions']){const el=document.querySelector(selector);if(el)observer.observe(el,{childList:true,subtree:true});}
+    for(const selector of ['#workspace-groups-nav','#applications-panel','#shell-dashboard-content','#school-help-toggle','#school-apps-toggle','#schools','#school-students>.toolbar','#school-students .sheet-heading','#academic-portal .academic-actions','#monthly-dialog>.dialog-header','#term-entry>.dialog-header','#grade-requests-panel>.dialog-header','.grade-request-actions']){const el=document.querySelector(selector);if(el)observer.observe(el,{childList:true,subtree:true});}
   }
 })();
