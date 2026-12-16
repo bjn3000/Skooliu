@@ -35,7 +35,7 @@ let studentColumnCatalog=[];
 const studentColumnKey=()=>['student-columns-v1',actor?.schoolId,actor?.id,globalThis.studentSheetMode].join(':');
 const studentColumnLayoutKey=()=>['student-column-layout-v2',actor?.schoolId,actor?.id,globalThis.studentSheetMode].join(':');
 const columnSheetRoot=()=>$(globalThis.studentSheetMode==='guardians'?'guardian-list':'student-list');
-const studentColumnDefaults=()=>globalThis.studentSheetMode==='guardians'?[]:['year','branch_name','father_name','guardian_phone'];
+const studentColumnDefaults=()=>['guardians','sections'].includes(globalThis.studentSheetMode)?[]:['year','branch_name','father_name','guardian_phone'];
 let studentColumnDraft=null,studentColumnDragKey=null;
 function studentColumnLayout(){
  const keys=studentColumnCatalog.map(c=>c[0]);let hidden=studentColumnDefaults(),order=[],widths={};
@@ -99,10 +99,9 @@ function saveStudentColumns(){
 }
 function positionStudentColumns(x,y){const menu=$('student-columns-menu');if(menu.hidden)return;const rect=columnSheetRoot().getBoundingClientRect();menu.style.left=Math.max(8,Math.min(x??rect.right-menu.offsetWidth,innerWidth-menu.offsetWidth-8))+'px';menu.style.top=Math.max(8,Math.min(y??rect.bottom+6,innerHeight-menu.offsetHeight-8))+'px';}
 function openStudentColumns(x,y){
- if(globalThis.studentSheetMode==='sections')return;
  if(studentCellEdit||studentSheetEdit||studentSheetSaving){message('أكمل تعديل الطالب قبل تنسيق الأعمدة',true);return;}
  studentColumnDraft={...studentColumnLayout(),scope:studentColumnLayoutKey()};
- const menu=$('student-columns-menu');menu.innerHTML='<div class="student-columns-heading"><strong id="student-columns-title">إظهار وإخفاء الأعمدة</strong><p class="column-help-desktop">اسحب العمود أو غيّر موضعه من اليمين، ثم احفظ التنسيق.</p><p class="column-help-mobile">حدّد الأعمدة المطلوبة. يبدأ الترتيب من اليمين.</p><div class="column-help-mobile column-headings" aria-hidden="true"><span>العمود</span><span>الترتيب</span><span>العرض</span><span>تحريك</span></div></div><div id="student-column-choices" role="list" aria-label="ترتيب أعمدة الجدول"></div><div class="student-columns-footer"><p id="student-columns-status" role="status" aria-live="polite">يُحفظ لحسابك على هذا المتصفح فقط.</p><button type="button" id="student-columns-reset">استعادة الافتراضي</button><div><button type="button" id="student-columns-save">حفظ التنسيق</button><button type="button" id="student-columns-cancel">إلغاء</button></div></div>';
+ const menu=$('student-columns-menu');menu.dataset.sheetMode=globalThis.studentSheetMode;menu.innerHTML='<div class="student-columns-heading"><strong id="student-columns-title">إظهار وإخفاء الأعمدة</strong><p class="column-help-desktop">اسحب العمود أو غيّر موضعه من اليمين، ثم احفظ التنسيق.</p><p class="column-help-mobile">حدّد الأعمدة المطلوبة. يبدأ الترتيب من اليمين.</p><div class="column-help-mobile column-headings" aria-hidden="true"><span>العمود</span><span>الترتيب</span><span>العرض</span><span>تحريك</span></div></div><div id="student-column-choices" role="list" aria-label="ترتيب أعمدة الجدول"></div><div class="student-columns-footer"><p id="student-columns-status" role="status" aria-live="polite">يُحفظ لحسابك على هذا المتصفح فقط.</p><button type="button" id="student-columns-reset">استعادة الافتراضي</button><div><button type="button" id="student-columns-save">حفظ التنسيق</button><button type="button" id="student-columns-cancel">إلغاء</button></div></div>';
  renderStudentColumnChoices();$('student-columns-reset').onclick=()=>{studentColumnDraft={scope:studentColumnLayoutKey(),order:studentColumnCatalog.map(c=>c[0]),hidden:studentColumnDefaults(),widths:{}};renderStudentColumnChoices();$('student-columns-status').textContent='اضغط حفظ التنسيق لاعتماد الترتيب الافتراضي.';};$('student-columns-save').onclick=saveStudentColumns;$('student-columns-cancel').onclick=()=>closeStudentColumns(true);
  menu.hidden=false;columnsButton.setAttribute('aria-expanded','true');positionStudentColumns(x,y);menu.querySelector('input')?.focus({preventScroll:true});
 }

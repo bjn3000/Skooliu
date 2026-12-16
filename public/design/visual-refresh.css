@@ -1220,7 +1220,7 @@
 @media screen {
  #student-sheet-toolbar #directory-search::placeholder{color:transparent}
  @media(max-width:700px){
-  #school-students:is([data-sheet-mode=query],[data-sheet-mode=guardians]) #student-sheet-toolbar #directory-search::placeholder{color:#516e7d}
+  #school-students:is([data-sheet-mode=query],[data-sheet-mode=guardians],[data-sheet-mode=sections]) #student-sheet-toolbar #directory-search::placeholder{color:#516e7d}
   .design-school #workspace #school-students[data-sheet-mode=query] #student-sheet-toolbar{
    display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) minmax(0,1.16fr) auto auto;
    align-items:center;gap:5px 3px;padding:5px 3px
@@ -1273,7 +1273,7 @@
   .design-school #workspace #school-students[data-sheet-mode=query] #query-sort-file{width:14px;height:14px;min-height:14px;flex:0 0 14px}
  }
  @media(max-width:380px){
-  .design-school #workspace #school-students:is([data-sheet-mode=query],[data-sheet-mode=guardians]){padding-inline:4px}
+  .design-school #workspace #school-students:is([data-sheet-mode=query],[data-sheet-mode=guardians],[data-sheet-mode=sections]){padding-inline:4px}
   .design-school #workspace #school-students[data-sheet-mode=query] #student-sheet-toolbar{column-gap:2px;padding-inline:2px}
   .design-school #workspace #school-students[data-sheet-mode=query] #student-sheet-toolbar #query-sort-checks label{font-size:11px;gap:2px}
   .design-school #workspace #school-students[data-sheet-mode=query] #student-sheet-toolbar .sheet-filter-value{font-size:11px}
@@ -1290,8 +1290,8 @@
 /* Touch access to the same per-user column layout as the desktop context menu. */
 #student-columns-menu :is(.student-column-width,.column-help-mobile){display:none}
 @media screen and (max-width:700px),screen and (pointer:coarse){
- .design-school #workspace #school-students:is([data-sheet-mode=query],[data-sheet-mode=guardians]) .sheet-heading #student-sheet-notice{min-width:0;flex:1}
- .design-school #workspace #school-students:is([data-sheet-mode=query],[data-sheet-mode=guardians]) .sheet-heading #sheet-columns:not([hidden]){
+ .design-school #workspace #school-students:is([data-sheet-mode=query],[data-sheet-mode=guardians],[data-sheet-mode=sections]) .sheet-heading #student-sheet-notice{min-width:0;flex:1}
+ .design-school #workspace #school-students:is([data-sheet-mode=query],[data-sheet-mode=guardians],[data-sheet-mode=sections]) .sheet-heading #sheet-columns:not([hidden]){
   display:inline-flex!important;align-items:center;gap:4px;min-height:32px;font-size:12px;font-weight:600;
   padding:3px 8px;color:#076455;background:#eef8f6;border:1px solid #acd8d0;border-radius:6px
  }
@@ -1320,7 +1320,7 @@
 }
 @media screen and (max-width:700px){
  /* The first two headers lose horizontal pinning on phones. Anchor each grip to its own header. */
- .design-school #workspace #school-students[data-sheet-mode=query] #student-list th:is(.sheet-pin-0,.sheet-pin-1){
+ .design-school #workspace #school-students:is([data-sheet-mode=query],[data-sheet-mode=sections]) #student-list th:is(.sheet-pin-0,.sheet-pin-1){
   position:sticky;top:0;right:auto!important
  }
  :is(#student-list,#guardian-list) .student-column-resize{width:13px;border-left-color:#88b5b1}
@@ -1329,19 +1329,45 @@
 @media screen {
  .design-school #workspace #school-students #guardian-list th{padding-left:13px}
  @media(max-width:700px){
-  .design-school #workspace #school-students[data-sheet-mode=guardians] #student-sheet-toolbar{
+  .design-school #workspace #school-students:is([data-sheet-mode=guardians],[data-sheet-mode=sections]) #student-sheet-toolbar{
    display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:4px;padding:5px 3px
   }
-  .design-school #workspace #school-students[data-sheet-mode=guardians] #student-sheet-toolbar label:has(#directory-search){
+  .design-school #workspace #school-students:is([data-sheet-mode=guardians],[data-sheet-mode=sections]) #student-sheet-toolbar label:has(#directory-search){
    grid-column:1;grid-row:1;font-size:0;gap:0;min-width:0;width:100%;max-width:none
   }
-  .design-school #workspace #school-students[data-sheet-mode=guardians] #student-sheet-toolbar #directory-search{min-height:36px;min-width:0;width:100%;font-size:13px;padding-inline:4px}
+  .design-school #workspace #school-students:is([data-sheet-mode=guardians],[data-sheet-mode=sections]) #student-sheet-toolbar #directory-search{min-height:36px;min-width:0;width:100%;font-size:13px;padding-inline:4px}
+  .design-school #workspace #school-students[data-sheet-mode=sections] #student-sheet-toolbar #query-sort-checks{
+   grid-area:1/2;margin:0;padding:0 3px;border:0
+  }
+  .design-school #workspace #school-students[data-sheet-mode=sections] #query-sort-checks label{
+   min-height:36px;gap:4px;font-size:12px;cursor:pointer
+  }
+  #school-students[data-sheet-mode=sections] #student-sheet-toolbar .sheet-sort-prefix{display:none}
   .design-school #workspace #school-students[data-sheet-mode=guardians] #student-sheet-toolbar #guardian-new{grid-area:1/2;min-height:36px;padding:3px 5px;gap:3px;font-size:12px}
-  .design-school #workspace #school-students[data-sheet-mode=guardians] #student-sheet-notice{font-size:11.5px}
+  .design-school #workspace #school-students:is([data-sheet-mode=guardians],[data-sheet-mode=sections]) #student-sheet-notice{font-size:11.5px}
   @media(max-width:350px){
-   .design-school #workspace #school-students[data-sheet-mode=guardians] #student-sheet-toolbar #directory-search{font-size:11.5px}
+   .design-school #workspace #school-students:is([data-sheet-mode=guardians],[data-sheet-mode=sections]) #student-sheet-toolbar #directory-search{font-size:11.5px}
    .design-school #workspace #school-students[data-sheet-mode=guardians] #student-sheet-toolbar #guardian-new{font-size:11px}
   }
-  .design-school #workspace #school-students[data-sheet-mode=guardians] #sheet-export{grid-area:1/3;min-height:36px;width:32px;min-width:32px;padding:2px}
+  .design-school #workspace #school-students:is([data-sheet-mode=guardians],[data-sheet-mode=sections]) #sheet-export{grid-area:1/3;min-height:36px;width:32px;min-width:32px;padding:2px}
  }
+}
+@media screen and (max-width:700px),screen and (pointer:coarse){
+ #student-columns-menu[data-sheet-mode=sections]{height:auto;max-height:calc(100dvh - 24px)}
+ .design-school #workspace #school-students[data-sheet-mode=sections] .sheet-heading{margin:4px 0;align-items:center}
+ .design-school #workspace #school-students[data-sheet-mode=sections] .sheet-editable[data-column=section]{touch-action:manipulation}
+}
+@media screen and (max-width:700px){
+ .design-school #workspace #school-students[data-sheet-mode=sections] #student-list .workspace-sheet th{
+  font-size:11.5px;padding-inline:3px 11px;text-align:center
+ }
+ .design-school #workspace #school-students[data-sheet-mode=sections] #student-list th button{
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center
+ }
+ .design-school #workspace #school-students[data-sheet-mode=sections] #student-list td[data-column]{
+  padding-inline:4px;font-size:13px
+ }
+ .design-school #workspace #school-students[data-sheet-mode=sections] #student-list td[data-column]:not([data-column=name]){text-align:center}
+ .design-school #workspace #school-students[data-sheet-mode=sections] #student-list td.sheet-cell-editing{padding:0}
+ .design-school #workspace #school-students[data-sheet-mode=sections] #student-list .student-cell-editor select{padding:0;min-width:0}
 }
