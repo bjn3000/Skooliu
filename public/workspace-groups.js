@@ -15,13 +15,13 @@ const workspaceGroups=[
   {key:'transport',label:'اشتراكات النقل',page:'transport',action:'transport',allowed:()=>shellStudy()&&shellEffective('transport')}
  ]},
  {key:'basic',title:'المدخلات الأساسية',tabs:[
-  {key:'subjects',label:'المواد الدراسية',page:'basic',action:'basic:subjects',allowed:groupAdmin},
-  {key:'grades',label:'الصفوف الدراسية',page:'system-overview',system:'grade-catalog',allowed:groupAdmin},
-  {key:'sections',label:'الشعب والأقسام',page:'basic',action:'basic:sections',allowed:groupAdmin},
-  {key:'study-shifts',label:'فترات الدوام',page:'system-overview',system:'study-shifts',allowed:()=>['school_admin','branch_manager'].includes(actor?.role)},
-  {key:'fees',label:'لوائح الرسوم',page:'basic',action:'basic:fees',allowed:()=>groupAdmin()&&shellEffective('finance')},
-  {key:'buses',label:'خطوط الباصات',page:'basic',action:'basic:buses',allowed:()=>groupAdmin()&&shellEffective('transport')},
-  {key:'ratings',label:'التقديرات',page:'basic',action:'basic:ratings',allowed:()=>groupAdmin()&&shellEffective('academics')}
+  {key:'subjects',icon:'BookOpen',section:'الدراسة والدوام',label:'المواد الدراسية',page:'basic',action:'basic:subjects',allowed:groupAdmin},
+  {key:'grades',icon:'GraduationCap',section:'الدراسة والدوام',label:'الصفوف الدراسية',page:'system-overview',system:'grade-catalog',allowed:groupAdmin},
+  {key:'sections',icon:'Layers',section:'الدراسة والدوام',label:'الشعب والأقسام',page:'basic',action:'basic:sections',allowed:groupAdmin},
+  {key:'study-shifts',icon:'Clock',section:'الدراسة والدوام',label:'فترات الدوام',page:'system-overview',system:'study-shifts',allowed:()=>['school_admin','branch_manager'].includes(actor?.role)},
+  {key:'fees',icon:'WalletCards',section:'الرسوم والنقل',label:'لوائح الرسوم',page:'basic',action:'basic:fees',allowed:()=>groupAdmin()&&shellEffective('finance')},
+  {key:'buses',icon:'BusFront',section:'الرسوم والنقل',label:'خطوط الباصات',page:'basic',action:'basic:buses',allowed:()=>groupAdmin()&&shellEffective('transport')},
+  {key:'ratings',icon:'Award',section:'التقييم',label:'التقديرات',page:'basic',action:'basic:ratings',allowed:()=>groupAdmin()&&shellEffective('academics')}
  ]},
  {key:'exams',title:'الاختبارات والكنترول',tabs:[
   {key:'seats',label:'أرقام الجلوس والقاعات',page:'academic',action:'exams',allowed:()=>shellGrade()&&shellEffective('exams')},
@@ -72,8 +72,9 @@ function inferWorkspaceGroup(){
 // Share the original panels and tab handlers with the other workspaces.
 function layoutAdministration(vertical){
  const frame=$('system-layout'),tabs=$('workspace-section-tabs'),bar=$('report-context-bar');
- const panels=[$('system-overview'),$('applications-panel')];
+ const panels=[$('system-overview'),$('applications-panel'),$('basic-inputs-dialog')];
  if(vertical){
+  frame.dataset.group=workspaceGroup;
   if(frame.hidden){
    frame.hidden=false;
    $('system-sidebar').append(tabs);
@@ -93,8 +94,8 @@ function layoutAdministration(vertical){
  }
 }
 function addAdministrationTab(root,button,tab){
- const section=['users','teacher-assignments','role-access'].includes(tab.key)?'المستخدمون والوصول':
-  ['currency','annual-closings'].includes(tab.key)?'المالية والإغلاقات':'إعدادات المدرسة';
+ const section=tab.section||(['users','teacher-assignments','role-access'].includes(tab.key)?'المستخدمون والوصول':
+  ['currency','annual-closings'].includes(tab.key)?'المالية والإغلاقات':'إعدادات المدرسة');
  if(root.lastElementChild?.dataset.section!==section){
   const title=document.createElement('span');
   title.className='system-section-label';title.setAttribute('aria-hidden','true');title.textContent=section;
@@ -118,7 +119,10 @@ function workspaceTabKeydown(e){
 function refreshWorkspaceGroups(){
  const platform=!actor||actor.role==='platform_owner';$('workspace-section-tabs').hidden=platform||schoolPage==='home';$('workspace-groups-nav').hidden=platform;$('system-overview').hidden=platform||schoolPage!=='system-overview';
  if(!platform)inferWorkspaceGroup();
- const vertical=!platform&&workspaceGroup==='system'&&['applications','system-overview'].includes(schoolPage);
+ const vertical=!platform&&(
+  (workspaceGroup==='system'&&['applications','system-overview'].includes(schoolPage))||
+  (workspaceGroup==='basic'&&['basic','system-overview'].includes(schoolPage))
+ );
  layoutAdministration(vertical);
  if(platform){$('report-context-bar').hidden=true;return;}
  for(const group of workspaceGroups){const button=$('workspace-group-'+group.key);button.hidden=!allowedWorkspaceTabs(group).length;const on=workspaceGroup===group.key&&schoolPage!=='home';button.classList.toggle('selected',on);button.toggleAttribute('aria-current',on);}
@@ -130,6 +134,10 @@ function refreshWorkspaceGroups(){
  if(schoolPage==='reports'&&!workspaceGroupBusy)reportAccountPicker.setMode(workspaceTab==='account-statement');
  if(vertical){
   const toggle=$('system-toggle');
+  toggle.title='أقسام '+group.title;
+  if(workspaceGroup==='basic'&&schoolPage==='basic'){
+   $('basic-inputs-dialog').querySelector('.dialog-header h2').textContent=activeTab?.label||group.title;
+  }
   if(toggle.dataset.current!==workspaceTab){
    toggle.setAttribute('aria-expanded','false');toggle.dataset.current=workspaceTab;
   }
@@ -195,7 +203,7 @@ function installWorkspaceGroups(){
  const panel=document.createElement('section');panel.id='system-overview';panel.hidden=true;document.querySelector('#workspace > main').append(panel);
  const frame=document.createElement('div'),side=document.createElement('div'),toggle=document.createElement('button');
  frame.id='system-layout';frame.hidden=true;side.id='system-sidebar';
- toggle.id='system-toggle';toggle.type='button';toggle.title='أقسام إدارة النظام';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls',tabs.id);
+ toggle.id='system-toggle';toggle.type='button';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls',tabs.id);
  toggle.onclick=()=>toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'));
  side.onkeydown=e=>{
   if(e.key==='Escape'&&toggle.offsetWidth&&toggle.getAttribute('aria-expanded')==='true'){

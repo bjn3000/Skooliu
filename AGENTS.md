@@ -1,5 +1,7 @@
 # Skooliu development workflow
 
+- “تنسيق أحمد” (Ahmed layout) means compact rows, modest spacing, clear readable labels, and buttons, fields and columns sized to their content. Keep names and values legible. On narrow screens keep wide tables scrollable within their own area and preserve usable touch targets. For vertical section menus follow the System Management sidebar and its collapsible mobile menu. Preserve permissions, keyboard navigation and print layouts.
+
 - “فلتر أحمد” (Ahmed filter) means the shared Arabic search key ahmedFilter. Apply it to both the query and candidate text for new searches on web and mobile, including offline. Fold ة/ه, أ/إ/آ/ٱ/ا, ى/ي and Arabic/Persian digits, ignore vowel marks and tatweel, collapse whitespace and ignore letter case. Never use it as a saved name, record identifier or automatic account link. Keep the server and browser parity tests passing.
 
 - The user has authorized committing and pushing completed, tested project changes to the linked `origin` repository (`https://github.com/bjn3000/Skooliu.git`). Do this at the end of authorized implementation tasks unless the user asks otherwise.

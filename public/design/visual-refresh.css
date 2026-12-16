@@ -959,7 +959,7 @@
   gap:12px;min-width:0;background:#ecf3f6;border-radius:12px;padding:9px
  }
  #system-layout>#system-sidebar{grid-column:2;grid-row:1;min-width:0}
- #system-layout>:is(#applications-panel,#system-overview){grid-column:1;grid-row:1;min-width:0;max-width:100%}
+ #system-layout>:is(#applications-panel,#system-overview,#basic-inputs-dialog){grid-column:1;grid-row:1;min-width:0;max-width:100%}
  #system-toggle{display:none}
  .design-school #workspace #system-sidebar #workspace-section-tabs:not([hidden]){
   flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:3px;padding:7px;margin:0;
@@ -1073,5 +1073,85 @@
    overflow-wrap:anywhere;box-sizing:border-box;border:0;padding:3px 6px;white-space:normal
   }
   #system-layout .system-records td::before{content:attr(data-label);font-weight:600;color:#24605e}
+ }
+}
+/* Compact basic inputs share the same sidebar and mobile disclosure as administration. */
+@media screen {
+ .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog,
+ .design-school #workspace #system-layout[data-group=basic] #system-overview{
+  box-sizing:border-box;min-width:0;width:100%;max-width:100%;justify-self:center;
+  background:white;border:1px solid #d1e1e9;border-radius:10px;min-height:0;
+  margin:0;padding:0;box-shadow:none
+ }
+ .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog:has(#basic-sections-panel:not([hidden])){max-width:480px}
+ .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog:has(#basic-fees-panel:not([hidden])){max-width:730px}
+ .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog:has(#basic-ratings-panel:not([hidden])){max-width:660px}
+ .design-school #workspace #system-layout[data-group=basic] #system-overview{width:100%;max-width:560px}
+ .design-school #workspace #system-layout[data-group=basic] :is(.dialog-header,.study-sheet-heading,.grade-catalog-panel>h2){
+  background:#fff;padding:7px 11px;border-radius:10px 10px 0 0;border-bottom:1px solid #d8e6ed
+ }
+ .design-school #workspace #system-layout[data-group=basic] .grade-catalog-panel{padding:0 0 10px;border:0}
+ .design-school #workspace #system-layout[data-group=basic] .grade-catalog-panel :is(p,.grade-catalog-actions),
+ .design-school #workspace #system-layout[data-group=basic] .study-sheet-hint{margin:6px 10px}
+ .design-school #workspace #system-layout[data-group=basic] :is(.grade-catalog-table-wrap,.study-sheet-scroll){
+  box-sizing:border-box;width:calc(100% - 20px);margin-inline:10px;border:0
+ }
+ #system-layout[data-group=basic] .study-sheet-scroll{margin-bottom:10px}
+ .design-school #workspace #system-layout[data-group=basic] :is(#grade-catalog-table,#study-shifts-table){
+  table-layout:auto;min-width:100%;width:max-content;font-family:var(--ui-body,Tahoma)
+ }
+ #system-layout #study-shifts-table :is(.study-sequence,.study-period){width:auto}
+ .design-school #workspace #system-layout[data-group=basic] :is(#basic-inputs-dialog,#system-overview) table :is(td,th){
+  font-family:var(--ui-body,Tahoma);border-color:#cfdee5;vertical-align:middle;font-size:13px
+ }
+ .design-school #workspace #system-layout[data-group=basic] :is(#basic-inputs-dialog,#system-overview) table th{
+  background:#e4f2f0;color:#164f4d;font-weight:700;height:32px
+ }
+ .design-school #workspace #system-layout[data-group=basic] :is(#basic-inputs-dialog,#system-overview) table td :is(input,select){
+  font:500 13px/1.45 var(--ui-body,Tahoma);color:#193f53;height:28px;min-height:28px
+ }
+ .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog :is(#section-catalog-table,#fees-table){width:100%}
+ .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog :is(#section-catalog-table,#fees-table) table{min-width:100%}
+ .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog .dialog-body{padding:8px 10px;min-width:0;overflow:visible}
+ .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog p{font-size:13px;line-height:1.6;margin:4px 0}
+ .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog p:empty{margin:0}
+ .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog .bus-status-label select{
+  border:1px solid #bfd3de;border-radius:6px;width:auto;min-height:32px;padding:3px 7px
+ }
+ .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog :is(#rating-settings-save,#rating-settings-load){
+  background:white;border:1px solid #bad4d6;color:#18565a;margin:3px 0 0 6px
+ }
+ .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog :is(#rating-settings-save,button.primary){
+  background:#086b60;color:white;border:1px solid #086256;box-shadow:none
+ }
+ .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog :is(#rating-settings-save,button.primary):hover{background:#07584f}
+ .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog .rating-settings-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,262px),1fr));gap:10px;max-width:100%;width:100%
+ }
+ .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog .rating-settings-grid section>div{width:100%}
+ .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog .rating-settings-grid table{min-width:100%}
+ .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog #subject-matrix{box-sizing:border-box;overflow:auto;width:100%}
+ .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog #buses-table{scrollbar-gutter:auto}
+ .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog :is(#buses-table,#subject-matrix) table{min-width:100%}
+ .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog #fees-table tr>:first-child{
+  position:sticky;inset-inline-start:0;background:#f4fafb;z-index:1;box-shadow:-1px 0 #c1d9db
+ }
+ .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog #subject-matrix :is(th,td):nth-child(2){
+  position:sticky;inset-inline-start:0;background:#f4fafb;z-index:1;box-shadow:-1px 0 #c1d9db
+ }
+ .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog #subject-matrix th:nth-child(2){background:#e4f2f0;z-index:3}
+ @media(max-width:900px){
+  .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog #section-catalog-table table,
+  .design-school #workspace #system-layout[data-group=basic] #grade-catalog-table{width:100%;table-layout:auto}
+  .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog #section-catalog-table th,
+  .design-school #workspace #system-layout[data-group=basic] #grade-catalog-table :is(th,td){
+   white-space:normal;min-width:0;padding-inline:3px;font-size:12px
+  }
+  .design-school #workspace #system-layout[data-group=basic] #grade-catalog-table td:nth-child(3){padding:0}
+  .design-school #workspace #system-layout[data-group=basic] #grade-catalog-table td input{min-width:115px;width:100%}
+  .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog #section-catalog-table select{min-width:93px}
+  .design-school #workspace #system-layout[data-group=basic] #basic-inputs-dialog #subject-matrix input{min-width:118px;max-width:44vw}
+  .design-school #workspace #system-layout[data-group=basic] :is(#basic-inputs-dialog,#system-overview){margin-inline:auto}
+  .design-school #workspace #system-layout[data-group=basic] :is(#basic-inputs-dialog,#system-overview) table td :is(input,select){height:34px}
  }
 }
