@@ -908,19 +908,23 @@ async function certificateRoster(input){
  const keys=new Set(selected.map(s=>JSON.stringify([String(s.grade_code),s.section_name])));
  return {...report,groups:report.groups.filter(g=>keys.has(JSON.stringify([String(g.gradeKey),g.section])))};
 }
-const certificateRankingControl=document.createElement('label');certificateRankingControl.id='certificate-hide-ranking-label';certificateRankingControl.hidden=true;certificateRankingControl.innerHTML='<input type="checkbox" id="certificate-hide-ranking"> إخفاء الترتيب في الشهادات الشهرية مؤقتًا';$('certificate-controls').parentElement.after(certificateRankingControl);
-const firstMonthNote=document.createElement('p');
-firstMonthNote.id='certificate-first-month-note';firstMonthNote.hidden=true;
-firstMonthNote.textContent='تُطبع شهادات الشهر الأول دون ترتيب.';
-certificateRankingControl.after(firstMonthNote);
+const certificateRankingControl=document.createElement('label');
+certificateRankingControl.id='certificate-hide-ranking-label';
+certificateRankingControl.hidden=true;
+certificateRankingControl.innerHTML='<input type="checkbox" id="certificate-hide-ranking">إخفاء الترتيب';
+const monthField=$('roster-month-label'),monthControls=document.createElement('div');
+monthControls.id='certificate-month-controls';
+monthField.before(monthControls);
+monthControls.append(monthField,certificateRankingControl);
 function updateCertificateRankingControl(){
- const monthly=certificateModeActive&&$('roster-kind').value==='monthly';
- const first=monthly&&$('roster-month').value==='1';
- const allowed=monthly&&!first&&actor?.role==='school_admin';
- firstMonthNote.hidden=!first;certificateRankingControl.hidden=!allowed;
+ const allowed=certificateModeActive&&$('roster-kind').value==='monthly'&&actor?.role==='school_admin';
+ certificateRankingControl.hidden=!allowed;
  if(!allowed)$('certificate-hide-ranking').checked=false;
 }
-$('certificate-hide-ranking').onchange=()=>invalidateCertificatePreview();
+$('certificate-hide-ranking').onchange=()=>{
+ invalidateCertificatePreview();
+ $('roster-message').textContent='';
+};
 function invalidateCertificatePreview(){rosterReady=false;$('roster-print').disabled=true;$('roster-preview').hidden=true;}
 function invalidateRoster(){certificateCandidates=[];resetCertificateFinder();$('certificate-students').replaceChildren();rosterReady=false;$('roster-print').disabled=true;$('roster-preview').hidden=true;$('roster-message').textContent='';}
 function rosterGrade(s){return /تمهيد|روضة/.test(s.grade_name)?0:parseInt(s.grade_code,10);}
@@ -1071,7 +1075,7 @@ async function loadCertificatePreview(input){
  const byId=new Map(certificates.map(c=>[c.student.enrollmentId,c]));
  return {...first,certificates:available.filter(id=>byId.has(id)).map(id=>byId.get(id))};
 }
-async function showCertificates(){if(rosterBusy)return;rosterBusy=true;invalidateCertificatePreview();const controls=[...$('academic-reports-panel').querySelectorAll('select,input,button')].map(e=>[e,e.disabled]);for(const [e] of controls)e.disabled=true;try{const input=certificateStudentSelection();if(input.gradeFrom===''||input.gradeTo==='')throw new Error('حدد نطاق الصفوف');const data=await loadCertificatePreview(input);const builder=data.kind==='final'?'buildYearEndCertificatePreview':'buildCertificatePreview';if(typeof globalThis[builder]!=='function')await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=data.kind==='final'?'/year-end-certificates.js':'/certificate-preview.js';script.onload=resolve;script.onerror=()=>reject(new Error('تعذر تحميل قالب الشهادات؛ أعد المحاولة'));document.head.append(script);});const frame=$('roster-preview');await new Promise(resolve=>{frame.onload=resolve;frame.srcdoc=data.kind==='final'?globalThis[builder](data):platformPrintDocument(globalThis[builder](data),data.branding);frame.hidden=false;});await frame.contentDocument.fonts.ready;await Promise.all([...frame.contentDocument.images].map(img=>img.decode()));if(data.kind==="final")globalThis.fitYearEndFields(frame.contentDocument);rosterReady=true;$('roster-message').textContent=data.certificates.length+' شهادة للمعاينة من الدرجات المحفوظة — غير المكتملة: '+data.certificates.filter(c=>!c.complete).length+(data.kind==='final'?' — '+data.warnings.join(' '):data.kind==='monthly'?' — الطباعة متاحة حتى مع نقص المواد؛ الخانات الناقصة تبقى دون درجات.'+(data.hideRanking?' — الترتيب مخفي في هذه الطباعة.':''):'');}catch(e){$('roster-message').textContent=e.message;$('roster-message').scrollIntoView({block:'center'});}finally{rosterBusy=false;for(const [e,disabled] of controls)e.disabled=disabled;$('roster-print').disabled=!rosterReady;}}
+async function showCertificates(){if(rosterBusy)return;rosterBusy=true;invalidateCertificatePreview();const controls=[...$('academic-reports-panel').querySelectorAll('select,input,button')].map(e=>[e,e.disabled]);for(const [e] of controls)e.disabled=true;try{const input=certificateStudentSelection();if(input.gradeFrom===''||input.gradeTo==='')throw new Error('حدد نطاق الصفوف');const data=await loadCertificatePreview(input);const builder=data.kind==='final'?'buildYearEndCertificatePreview':'buildCertificatePreview';if(typeof globalThis[builder]!=='function')await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=data.kind==='final'?'/year-end-certificates.js':'/certificate-preview.js';script.onload=resolve;script.onerror=()=>reject(new Error('تعذر تحميل قالب الشهادات؛ أعد المحاولة'));document.head.append(script);});const frame=$('roster-preview');await new Promise(resolve=>{frame.onload=resolve;frame.srcdoc=data.kind==='final'?globalThis[builder](data):platformPrintDocument(globalThis[builder](data),data.branding);frame.hidden=false;});await frame.contentDocument.fonts.ready;await Promise.all([...frame.contentDocument.images].map(img=>img.decode()));if(data.kind==="final")globalThis.fitYearEndFields(frame.contentDocument);rosterReady=true;$('roster-message').textContent=data.certificates.length+' شهادة للمعاينة من الدرجات المحفوظة — غير المكتملة: '+data.certificates.filter(c=>!c.complete).length+(data.kind==='final'?' — '+data.warnings.join(' '):data.kind==='monthly'?' — الطباعة متاحة حتى مع نقص المواد؛ الخانات الناقصة تبقى دون درجات.':'');}catch(e){$('roster-message').textContent=e.message;$('roster-message').scrollIntoView({block:'center'});}finally{rosterBusy=false;for(const [e,disabled] of controls)e.disabled=disabled;$('roster-print').disabled=!rosterReady;}}
 
 let ratingSettingsData=null;
 function renderRatingSettings(){for(const [key,id] of [['ratings','rating-settings-table'],['levels','level-settings-table']]){const table=document.createElement('table');table.className='accounts-table';const head=table.createTHead().insertRow();for(const name of ['حتى نسبة % شاملة','التقدير / المستوى']){const th=document.createElement('th');th.textContent=name;head.append(th);}const body=table.createTBody();for(const row of [...ratingSettingsData[key]].reverse()){const tr=body.insertRow();for(const field of ['max','label']){const input=document.createElement('input');input.type=field==='max'?'number':'text';input.value=row[field];input.dataset.field=field;input.disabled=!ratingSettingsData.canEdit;if(field==='max'){input.min='0';input.max='100';input.step='1';}else input.maxLength=40;input.setAttribute('aria-label',(key==='ratings'?'التقدير':'المستوى')+' '+(field==='max'?'الحد الأعلى':'الاسم'));tr.insertCell().append(input);}}$(id).replaceChildren(table);}$('rating-settings-save').disabled=!ratingSettingsData.canEdit;}

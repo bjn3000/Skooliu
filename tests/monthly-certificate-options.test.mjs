@@ -43,29 +43,34 @@ test('monthly certificates show only ranks one through ten, including ties, with
  });}finally{f.db.close();}
 });
 
-test('month one omits rank from all printed certificates without changing marks, standings or later months',()=>{
+test('first and second month certificates display rankings by default and respect the same admin print option',()=>{
  const f=fixture();try{
   const input={kind:'monthly',gradeFrom:'2',gradeTo:'2',sectionNames:['أ'],mode:'class'};
   const renderer={};
   for(const name of ['class-labels','certificate-preview'])runInNewContext(readFileSync(new URL('../public/'+name+'.js',import.meta.url),'utf8'),renderer);
   workspaceScope.run(f.context,()=>{
    for(const month of ['1','2'])saveMonthlyMarks(f.db,f.uid,f.sid,{month,sectionId:f.section,subjectName:'الرياضيات',rows:[{enrollmentId:f.eid,revision:0,values:[10,10,10,20]}]});
-   const first=certificatePreview(f.db,f.uid,f.sid,{...input,month:'1',hideRanking:false});
-   assert.equal(first.hideRanking,true);
-   assert.equal(first.certificates[0].ranking,null);
-   assert.equal(first.certificates[0].total,50);
-   assert.doesNotMatch(renderer.buildCertificatePreview(first),/الترتيب/);
-   assert.equal(monthlyRanking(f.db,f.uid,f.sid,{sectionId:f.section,month:'1'}).rows[0].rank,1);
-   const next=certificatePreview(f.db,f.uid,f.sid,{...input,month:'2'});
-   assert.equal(next.hideRanking,false);
-   assert.match(renderer.buildCertificatePreview(next),/الترتيب: الأول/);
-   assert.doesNotMatch(renderer.buildCertificatePreview({...next,month:1}),/الترتيب/);
+   for(const month of ['1','2']){
+    const visible=certificatePreview(f.db,f.uid,f.sid,{...input,month});
+    assert.equal(visible.hideRanking,false);
+    assert.equal(visible.certificates[0].ranking,'الأول');
+    assert.match(renderer.buildCertificatePreview(visible),/الترتيب: الأول/);
+    const hidden=certificatePreview(f.db,f.uid,f.sid,{...input,month,hideRanking:true});
+    assert.equal(hidden.hideRanking,true);
+    assert.equal(hidden.certificates[0].ranking,null);
+    assert.equal(hidden.certificates[0].total,50);
+    assert.doesNotMatch(renderer.buildCertificatePreview(hidden),/الترتيب/);
+    const again=certificatePreview(f.db,f.uid,f.sid,{...input,month,hideRanking:false});
+    assert.equal(again.certificates[0].ranking,'الأول');
+    assert.equal(monthlyRanking(f.db,f.uid,f.sid,{sectionId:f.section,month}).rows[0].rank,1);
+   }
   });
   const manager=createUser(f.db,f.uid,{schoolId:f.sid,branchId:f.bid,name:'مراجع',role:'branch_manager'});
   workspaceScope.run({...f.context,userId:manager},()=>{
    const first=certificatePreview(f.db,manager,f.sid,{...input,month:'1'});
-   assert.equal(first.hideRanking,true);
-   assert.equal(first.certificates[0].ranking,null);
+   assert.equal(first.hideRanking,false);
+   assert.equal(first.certificates[0].ranking,'الأول');
+   assert.throws(()=>certificatePreview(f.db,manager,f.sid,{...input,month:'1',hideRanking:true}),{code:'FORBIDDEN'});
   });
  }finally{f.db.close();}
 });
