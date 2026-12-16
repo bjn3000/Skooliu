@@ -504,7 +504,8 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
 #certificate-month-controls #roster-month-label{display:grid;grid-template-rows:20px 34px;gap:3px;min-height:0;margin:0}
 #academic-reports-panel .roster-filters>label>small:empty{display:none}
 #certificate-month-controls #roster-month-label{width:76px}
-#certificate-month-controls #roster-month{margin:0;align-self:start;box-sizing:border-box;width:100%!important;padding-inline:4px!important;font-size:13px}
+#roster-month-title{white-space:nowrap}
+#certificate-month-controls #roster-month{margin:0;align-self:start;box-sizing:border-box;font-size:13px}
 :is(#certificate-hide-ranking-label,#certificate-exclude-blank-label):not([hidden]){display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin:23px 0 0;height:34px;white-space:nowrap;font-size:13px;color:#173e43;cursor:pointer}
 #academic-reports-panel :is(#certificate-hide-ranking,#certificate-exclude-blank){width:16px;height:16px;min-height:16px;max-height:16px;padding:0;margin:0;flex:none;accent-color:#1e656a;cursor:pointer}
 

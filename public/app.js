@@ -915,7 +915,7 @@ certificateRankingControl.innerHTML='<input type="checkbox" id="certificate-hide
 const monthField=$('roster-month-label'),monthControls=document.createElement('div');
 monthControls.id='certificate-month-controls';
 monthField.before(monthControls);
-// Keep number-key selection when the menu uses Arabic month names.
+const rosterMonthTitles=['الشهر','الشهر الأول','الشهر الثاني','الشهر الثالث','الشهر الرابع','الشهر الخامس','الشهر السادس'];
 $('roster-month').addEventListener('keydown',event=>{
  if(event.ctrlKey||event.altKey||event.metaKey||!/^[1-6١-٦]$/.test(event.key))return;
  event.preventDefault();
@@ -944,7 +944,9 @@ $('certificate-exclude-blank').onchange=$('certificate-hide-ranking').onchange=(
 function invalidateCertificatePreview(){certificatePrintJob=null;rosterReady=false;$('roster-print').disabled=true;$('roster-preview').hidden=true;}
 function invalidateRoster(){certificatePrintJob=null;certificateCandidates=[];resetCertificateFinder();$('certificate-students').replaceChildren();rosterReady=false;$('roster-print').disabled=true;$('roster-preview').hidden=true;$('roster-message').textContent='';}
 function rosterGrade(s){return /تمهيد|روضة/.test(s.grade_name)?0:parseInt(s.grade_code,10);}
-function rosterNames(){const names=['التمهيدي','الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','الأول ثانوي','الثاني ثانوي','الثالث ثانوي'];for(const id of ['roster-from','roster-to'])$(id+'-name').textContent=$(id).value===''?'':names[Number($(id).value)]||'رقم الصف من 0 إلى 12';}
+function rosterNames(){
+ $('roster-month-title').textContent=rosterMonthTitles[Number($('roster-month').value)];
+ const names=['التمهيدي','الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','الأول ثانوي','الثاني ثانوي','الثالث ثانوي'];for(const id of ['roster-from','roster-to'])$(id+'-name').textContent=$(id).value===''?'':names[Number($(id).value)]||'رقم الصف من 0 إلى 12';}
 function rosterSections(){if(!rosterOptions)return;const previous=new Set([...document.querySelectorAll('#roster-sections input:checked')].map(x=>x.value));$('roster-sections').replaceChildren();if($('roster-from').value===''||$('roster-to').value===''){rosterAllLabel();return;}const names=[...new Set(rosterOptions.sections.filter(s=>rosterGrade(s)>=Number($('roster-from').value)&&rosterGrade(s)<=Number($('roster-to').value)).map(s=>s.section_name))];for(const name of names){const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=name;input.checked=previous.has(name);input.onchange=()=>{invalidateRoster();rosterAllLabel();};label.append(input,document.createTextNode(classLabels.section(name)));$('roster-sections').append(label);}rosterAllLabel();}
 function rosterAllLabel(){const inputs=[...document.querySelectorAll('#roster-sections input')];$('roster-all').textContent=inputs.length&&inputs.every(x=>x.checked)?'إلغاء التحديد':'تحديد الكل';}
 $('academic-reports-open').onclick=async()=>{certificateModeActive=false;updateCertificateSectionPicker();updateCertificateRankingControl();$('certificate-controls').hidden=true;$('certificate-actions').hidden=true;$('roster-kind').querySelector('[value=final]').disabled=false;$('academic-portal').hidden=true;$('academic-reports-panel').hidden=false;invalidateRoster();try{rosterOptions=await api(directoryPath('monthly-marks'));for(const id of ['roster-from','roster-to','roster-month'])$(id).value='';rosterNames();rosterSections();$('roster-message').textContent='اختر الصفوف والشعب لعرض كشف رصد فارغ للمدرس. لا تُغيّر هذه العملية درجات الطلاب.';}catch(e){$('roster-message').textContent=e.message;}};
