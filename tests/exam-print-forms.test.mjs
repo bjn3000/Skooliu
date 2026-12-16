@@ -62,28 +62,35 @@ test('Large labels use saved numbers and gender, eight per page',()=>{
  assert.doesNotMatch(html,/77001|88001|<تجريبي>|<تجريبية>/);
 });
 
-test('Door sorting groups mixed grades within each room, then uses the assigned seat',()=>{
+test('Split door lists start a fresh sheet per grade in the same room, combining sections by seat',()=>{
  const {buildRoomDoorReport}=renderer('exam-room-report');
- const mixed=[['10','أ',1,'سالم'],['7','ب',2,'أحمد'],['7','أ',5,'محمد'],['7','أ',3,'جمال'],['7','ب',null,'خالد']];
- const room={number:1,rows:mixed.map(([gradeCode,section,seatNumber,name])=>({gradeCode,section,seatNumber,name}))};
- const data={rooms:[room,{...room,number:2,rows:[{...room.rows[0],gradeCode:'1',name:'علي'}]}]};
- function names(sort){
-  const html=buildRoomDoorReport(data,sort);
-  return html.split('<section class="control-sheet door-sheet">').slice(1).map(page=>
-   [...page.matchAll(/class="roster-name"><span>([^<]+)/g)].map(match=>match[1]));
+ const mixed=[['9','أ',1,'سالم'],['7','ب',2,'أحمد'],['7','أ',5,'محمد'],['9','ب',3,'جمال'],['7','ب',null,'خالد']];
+ const room={number:15,rows:mixed.map(([gradeCode,section,seatNumber,name])=>({gradeCode,section,seatNumber,name}))};
+ const data={rooms:[room,{...room,number:16,rows:[{...room.rows[1],name:'علي'}]}]};
+ const sheets=split=>buildRoomDoorReport(data,split).split('<section class="control-sheet door-sheet">').slice(1);
+ const names=page=>[...page.matchAll(/class="roster-name"><span>([^<]+)/g)].map(match=>match[1]);
+ const pages=sheets(true);
+ assert.deepEqual(pages.map(names),[['أحمد','محمد','خالد'],['سالم','جمال'],['علي']]);
+ assert.deepEqual(pages.map(page=>page.match(/قاعة رقم<\/span><b dir="ltr">(\d+)/)[1]),['15','15','16']);
+ assert.match(pages[0],/كشف طلاب الصف السابع/);
+ assert.match(pages[1],/كشف طلاب الصف التاسع/);
+ for(const [i,page] of pages.entries()){
+  assert.ok(page.includes('عدد الطلاب '+[3,2,1][i]));
+  assert.ok(page.includes('صفحة 1 من 1')&&page.includes('<tbody><tr><td>1</td>'));
  }
- assert.deepEqual(names('grade'),[['أحمد','جمال','محمد','خالد','سالم'],['علي']]);
- assert.deepEqual(names('section'),[['جمال','محمد','أحمد','خالد','سالم'],['علي']]);
- assert.deepEqual(names('name'),[['أحمد','جمال','خالد','سالم','محمد'],['علي']]);
- assert.deepEqual(names(),[['سالم','أحمد','جمال','محمد','خالد'],['علي']]);
+ assert.deepEqual(sheets(false).map(names),[['سالم','أحمد','جمال','محمد','خالد'],['علي']]);
  assert.deepEqual(room.rows.map(r=>r.seatNumber),[1,2,5,3,null]);
 });
 
-test('Door lists sort the entire room before pagination without exposing private data',()=>{
+test('Door pages and student numbering restart per grade after a long list',()=>{
  const {buildRoomDoorReport}=renderer('exam-room-report');
- const room={number:3,rows:rows.map((r,i)=>({...r,gradeCode:i===0?'12S':'9'}))};
- const pages=buildRoomDoorReport({rooms:[room]},'grade').split('<section class="control-sheet door-sheet">').slice(1);
- assert.equal(pages.length,2);
- assert.ok(pages[0].includes('>131</td>')&&pages[1].includes('>101</td>'));
+ const room={number:3,rows:[{...rows[0],gradeCode:'12S',seatNumber:50},...rows]};
+ const pages=buildRoomDoorReport({rooms:[room]},true).split('<section class="control-sheet door-sheet">').slice(1);
+ assert.deepEqual(pages.map(p=>p.match(/<tr><td>/g).length),[30,1,1]);
+ assert.match(pages[0],/صفحة 1 من 2/);
+ assert.match(pages[1],/صفحة 2 من 2/);
+ assert.match(pages[1],/<tbody><tr><td>31<\/td>/);
+ assert.match(pages[2],/صفحة 1 من 1/);
+ assert.ok(pages[2].includes('الثالث ثانوي علمي')&&pages[2].includes('<tbody><tr><td>1</td>'));
  assert.doesNotMatch(pages.join(''),/77001|88001|subject-test|الرقم السري/);
 });
