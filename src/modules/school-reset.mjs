@@ -18,6 +18,7 @@ const plans=[
  ['student_import_baselines','student_id IN(SELECT id FROM students WHERE school_id=?)','مرجع استيراد الطلاب'],
  ['student_import_batches',direct,'دفعات استيراد الطلاب'],
  ['grade_change_requests',direct,'طلبات تعديل الدرجات'],
+ ['certificate_first_prints','enrollment_id IN(SELECT id FROM student_enrollments WHERE school_id=?)','مرجع أول طباعة للشهادات الشهرية والنصفية'],
  ['monthly_marks','enrollment_id IN(SELECT id FROM student_enrollments WHERE school_id=?)','الدرجات الشهرية'],
  ['term_exam_marks','enrollment_id IN(SELECT id FROM student_enrollments WHERE school_id=?)','درجات الاختبارات'],
  ['exam_seats',direct,'أرقام الجلوس'],['exam_rooms',direct,'قاعات الاختبارات'],
@@ -39,7 +40,7 @@ const deleteLocks=['opening_no_delete','opening_line_locked_delete','receipt_loc
 function authorize(db,uid,sid){const a=actorFor(db,uid);requireRole(a,['platform_owner']);const school=db.prepare('SELECT id,name FROM schools WHERE id=?').get(sid);if(!school)fail('المدرسة غير موجودة');return school;}
 const archivePlans=[['certificate_archive_versions','archive_id IN(SELECT id FROM certificate_archive WHERE school_id=?)','نسخ الشهادات وتصحيحاتها'],['certificate_archive',direct,'أرشيف الشهادات لجميع السنوات']];
 const groups=[
- {key:'grades',label:'الدرجات وطلبات تعديلها',requires:[],tables:['grade_change_requests','monthly_marks','term_exam_marks']},
+ {key:'grades',label:'الدرجات وطلبات تعديلها',requires:[],tables:['grade_change_requests','monthly_marks','term_exam_marks','certificate_first_prints']},
  {key:'exams',label:'قاعات الاختبارات وأرقام الجلوس',requires:[],tables:['exam_secret_numbers','exam_seats','exam_rooms']},
  {key:'enrollments',label:'القيد السنوي ومواد الطلاب ودفعات الاستيراد',requires:['grades','exams'],tables:['student_deliveries','student_import_changes','student_import_batches','enrollment_subjects','student_enrollments']},
  {key:'students',label:'ملفات الطلاب وأولياء الأمور',requires:['enrollments'],tables:['student_document_files','student_import_baselines','students','guardian_accounts','guardians']},

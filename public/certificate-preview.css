@@ -76,3 +76,11 @@ thead th:first-child{width:23%}thead th.words{width:19%}thead th.rating{width:11
 .monthly-certificate.dense .school-director{gap:1mm}
 .monthly-certificate.dense .principal{padding-bottom:1mm}
 .monthly-certificate.dense .platform-certificate-footer{padding-top:1mm}
+
+/* Same corner in RTL on screen and paper, even with background graphics off. */
+.certificate td.changed-mark{position:relative}
+.certificate td.changed-mark::after{
+ content:'';position:absolute;top:0;right:0;width:0;height:0;
+ border-top:2.1mm solid #e04444;border-left:2.1mm solid transparent;
+ -webkit-print-color-adjust:exact;print-color-adjust:exact
+}

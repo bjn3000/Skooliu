@@ -24,7 +24,7 @@ test('version 58 upgrade numbers old drafts and posted journals deterministicall
   db.exec('DROP TRIGGER daily_number_on_insert; DROP TRIGGER daily_line_number_on_insert; DROP TABLE daily_entry_numbers; DROP TABLE daily_line_numbers; PRAGMA user_version=58');
   const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all().map(r=>r.name);
   const snapshot=()=>Object.fromEntries(tables.map(n=>[n,db.prepare('SELECT * FROM "'+n+'" ORDER BY rowid').all()]));const before=snapshot();db.close();db=openDatabase(file);
-  assert.deepEqual(snapshot(),before);assert.equal(db.prepare('PRAGMA user_version').get().user_version,63);assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+  assert.deepEqual(snapshot(),before);assert.equal(db.prepare('PRAGMA user_version').get().user_version,64);assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
   const expected=db.prepare('SELECT id FROM daily_entries ORDER BY created_at,id').all().map((r,i)=>({entry_id:r.id,number:i+1}));
   assert.deepEqual(db.prepare('SELECT entry_id,number FROM daily_entry_numbers ORDER BY number').all().map(r=>({...r})),expected);
   for(const entry of listDailys(db,owner,f.sid).entries)assert.deepEqual(entry.lines.map(l=>l.line_number),[1,2]);

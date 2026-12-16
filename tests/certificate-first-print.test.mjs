@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {fixture} from './monthly-marks.test.mjs';
+import {workspaceScope} from '../src/core/workspace-scope.mjs';
+import {certificatePreview,confirmCertificatePrint,saveMonthlyMarks,saveStudentTermExams} from '../src/modules/monthly-marks.mjs';
+import {saveEnrollment,saveStudent} from '../src/modules/students.mjs';
+
+const input={kind:'monthly',gradeFrom:'2',gradeTo:'2',sectionNames:['أ'],month:'1',mode:'class'};
+function proof(data){
+ return {kind:data.kind,month:data.kind==='mid'?'':data.month,items:data.certificates.filter(c=>c.firstPrint).map(c=>({
+  ...c.firstPrint,id:c.student.enrollmentId,rows:c.rows.map(r=>[r.name,r.values])
+ }))};
+}
+const render={};
+for(const name of ['class-labels','certificate-preview'])runInNewContext(readFileSync(new URL('../public/'+name+'.js',import.meta.url),'utf8'),render);
+function marks(data){
+ return [...render.buildCertificatePreview(data).matchAll(/<td class="changed-mark"[^>]*>([^<]*)<\/td>/g)].map(match=>match[1]);
+}
+test('confirmed print, not preview, freezes only printed students and original official cells, including blanks and zero',()=>{
+ const f=fixture();
+ try{workspaceScope.run(f.context,()=>{
+  const args=[f.db,f.uid,f.sid];
+  const other=saveStudent(f.db,f.uid,f.sid,{name:'Other',branchId:f.bid});
+  saveEnrollment(...args,{studentId:other,periodId:f.p.id,fileNumber:'2',formNumber:'2',sectionId:f.section});
+  const read=extra=>certificatePreview(...args,{...input,...extra});
+  const write=(revision,values)=>saveMonthlyMarks(...args,{sectionId:f.section,month:'1',subjectName:'الرياضيات',rows:[{enrollmentId:f.eid,revision,values}]});
+  write(0,[10,null,0,15]);
+  const first=read({mode:'students',enrollmentIds:[f.eid]});
+  assert.deepEqual(marks(first),[]);
+  const request=proof(first);
+  write(1,[10,0,null,18]);
+  const competing=proof(read({mode:'students',enrollmentIds:[f.eid]}));
+  assert.deepEqual(marks(read()),[]);
+  const tampered=structuredClone(request);tampered.items[0].rows[0][1][3]=20;
+  for(const bad of [tampered,{...request,month:'2'},{...request,kind:'final'}, {...request,items:[...request.items,...tampered.items]}])
+   assert.throws(()=>confirmCertificatePrint(...args,bad));
+  assert.equal(f.db.prepare('SELECT count(*) n FROM certificate_first_prints').get().n,0);
+  assert.equal(confirmCertificatePrint(...args,request).saved,1);
+  assert.equal(confirmCertificatePrint(...args,competing).saved,0);
+  assert.equal(confirmCertificatePrint(...args,request).saved,0);
+  assert.equal(proof(read()).items.length,1);
+  assert.deepEqual(marks(read()),['0','—','18']);
+  assert.deepEqual(marks(read({month:'2'})),[]);
+  assert.deepEqual(marks(read({kind:'mid'})),[]);
+  assert.ok(read({kind:'final'}).certificates.every(c=>!c.firstPrint));
+  write(2,[10,null,0,15]);
+  assert.deepEqual(marks(read()),[]);
+ });}finally{f.db.close();}
+});
+test('midyear print separates coursework and exam from monthly marks and does not modify official grades',()=>{
+ const f=fixture();
+ try{workspaceScope.run(f.context,()=>{
+  const args=[f.db,f.uid,f.sid];
+  f.db.prepare("UPDATE academic_sections SET grade_code='4' WHERE id=?").run(f.section);
+  const read=kind=>certificatePreview(...args,{...input,gradeFrom:'4',gradeTo:'4',kind});
+  const exam=(revision,mark)=>saveStudentTermExams(...args,{enrollmentId:f.eid,term:1,rows:[{subjectName:'الرياضيات',revision,mark}]});
+  exam(0,20);
+  const before=f.db.prepare('SELECT * FROM term_exam_marks').all();
+  assert.equal(confirmCertificatePrint(...args,proof(read('mid'))).saved,1);
+  assert.deepEqual(f.db.prepare('SELECT * FROM term_exam_marks').all(),before);
+  exam(1,22);
+  assert.deepEqual(marks(read('mid')),['22']);
+  saveMonthlyMarks(...args,{sectionId:f.section,month:'1',subjectName:'الرياضيات',rows:[{enrollmentId:f.eid,revision:0,values:[5,10,5,20]}]});
+  assert.deepEqual(read('mid').certificates[0].rows[0].changed,[true,true]);
+  assert.deepEqual(marks(read('monthly')),[]);
+  exam(2,20);
+  assert.deepEqual(read('mid').certificates[0].rows[0].changed,[true,false]);
+ });}finally{f.db.close();}
+});

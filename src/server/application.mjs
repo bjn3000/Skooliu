@@ -24,7 +24,7 @@ import {resolveTenantHost,tenantSettings,saveTenantSettings,checkTenantActor} fr
 import {examRoomReport,examSeatPreview,examSeatCards,saveExamSeats,examRooms,saveExamRoom,deleteExamRoom,assignExamRoom,clearExamAssignments} from '../modules/monthly-marks.mjs';
 import {academicRatingSettings,saveAcademicRatingSettings} from '../modules/monthly-marks.mjs';
 import {compareMonthlyMarks,previewMonthlyFill,commitMonthlyFill,draftMonthlyFill} from '../modules/monthly-fill.mjs';
-import {certificateTeachers,saveCertificateTeachers,certificatePreview,academicRosterReport,classTermExams,saveClassTermExams,studentTermExams,saveStudentTermExams,studentGradeSummary,courseworkSettings,saveCourseworkSettings,studentMonthlyRoster,saveStudentMonthlyMarks,academicPortal,monthlyOptions,monthlyRoster,monthlyRangeRoster,monthlyMissingReport,saveMonthlyMarks} from '../modules/monthly-marks.mjs';
+import {certificateTeachers,saveCertificateTeachers,confirmCertificatePrint,certificatePreview,academicRosterReport,classTermExams,saveClassTermExams,studentTermExams,saveStudentTermExams,studentGradeSummary,courseworkSettings,saveCourseworkSettings,studentMonthlyRoster,saveStudentMonthlyMarks,academicPortal,monthlyOptions,monthlyRoster,monthlyRangeRoster,monthlyMissingReport,saveMonthlyMarks} from '../modules/monthly-marks.mjs';
 import {previewStudentFile,commitStudentImport,studentImportHistory,authorizeStudentTemplate} from '../modules/student-import.mjs';
 import {linkGuardianAccount} from '../modules/guardian-accounts.mjs';
 import {updateSchoolUser,listSchoolUsers,setBranchUserManagement} from '../modules/organization.mjs';
@@ -152,6 +152,8 @@ export function createApplication({db,origin,setupToken,onSetup=()=>{},baseDomai
   if(teacherPath){if(req.method==='GET'){send(200,certificateTeachers(db,session.actor.id,teacherPath[1]));return;}if(req.method==='POST'){send(200,saveCertificateTeachers(db,session.actor.id,teacherPath[1],await body(req)));return;}}
   const designPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/certificate-design$/);
   if(designPath){if(req.method==='GET'){send(200,certificateDesignSettings(db,session.actor.id,designPath[1]));return;}if(req.method==='POST'){send(200,saveCertificateDesign(db,session.actor.id,designPath[1],await body(req)));return;}}
+  const printConfirmation=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/certificate-preview\/confirm-print$/);
+  if(printConfirmation&&req.method==='POST'){send(200,confirmCertificatePrint(db,session.actor.id,printConfirmation[1],await body(req)));return;}
   const certificatePath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/certificate-preview$/);
   if(certificatePath&&req.method==='POST'){const result=certificatePreview(db,session.actor.id,certificatePath[1],await body(req));send(200,{...result,branding:platformBranding(db),design:result.kind==='monthly'?readCertificateDesign(db,certificatePath[1]).published:{parts:{}}});return;}
   const contactReportPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/student-contact-report$/);

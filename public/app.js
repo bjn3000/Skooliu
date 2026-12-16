@@ -925,8 +925,8 @@ $('certificate-hide-ranking').onchange=()=>{
  invalidateCertificatePreview();
  $('roster-message').textContent='';
 };
-function invalidateCertificatePreview(){rosterReady=false;$('roster-print').disabled=true;$('roster-preview').hidden=true;}
-function invalidateRoster(){certificateCandidates=[];resetCertificateFinder();$('certificate-students').replaceChildren();rosterReady=false;$('roster-print').disabled=true;$('roster-preview').hidden=true;$('roster-message').textContent='';}
+function invalidateCertificatePreview(){certificatePrintJob=null;rosterReady=false;$('roster-print').disabled=true;$('roster-preview').hidden=true;}
+function invalidateRoster(){certificatePrintJob=null;certificateCandidates=[];resetCertificateFinder();$('certificate-students').replaceChildren();rosterReady=false;$('roster-print').disabled=true;$('roster-preview').hidden=true;$('roster-message').textContent='';}
 function rosterGrade(s){return /تمهيد|روضة/.test(s.grade_name)?0:parseInt(s.grade_code,10);}
 function rosterNames(){const names=['التمهيدي','الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','الأول ثانوي','الثاني ثانوي','الثالث ثانوي'];for(const id of ['roster-from','roster-to'])$(id+'-name').textContent=$(id).value===''?'':names[Number($(id).value)]||'رقم الصف من 0 إلى 12';$('roster-month-name').textContent=['','الشهر الأول','الشهر الثاني','الشهر الثالث','الشهر الرابع','الشهر الخامس','الشهر السادس'][Number($('roster-month').value)]||'';}
 function rosterSections(){if(!rosterOptions)return;const previous=new Set([...document.querySelectorAll('#roster-sections input:checked')].map(x=>x.value));$('roster-sections').replaceChildren();if($('roster-from').value===''||$('roster-to').value===''){rosterAllLabel();return;}const names=[...new Set(rosterOptions.sections.filter(s=>rosterGrade(s)>=Number($('roster-from').value)&&rosterGrade(s)<=Number($('roster-to').value)).map(s=>s.section_name))];for(const name of names){const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=name;input.checked=previous.has(name);input.onchange=()=>{invalidateRoster();rosterAllLabel();};label.append(input,document.createTextNode(classLabels.section(name)));$('roster-sections').append(label);}rosterAllLabel();}
@@ -937,7 +937,43 @@ for(const id of ['roster-from','roster-to'])$(id).onchange=()=>{if(id==='roster-
 $('roster-kind').onchange=()=>{updateCertificateSectionPicker();updateCertificateRankingControl();$('roster-month-label').hidden=$('roster-kind').value!=='monthly';invalidateRoster();};$('roster-month').onchange=()=>{updateCertificateRankingControl();invalidateRoster();rosterNames();};
 $('roster-all').onclick=()=>{const inputs=[...document.querySelectorAll('#roster-sections input')],checked=!inputs.every(x=>x.checked);for(const x of inputs)x.checked=checked;invalidateRoster();rosterAllLabel();};
 $('roster-show').onclick=async()=>{if(certificateModeActive){await showCertificates();return;}if(rosterBusy)return;rosterBusy=true;invalidateRoster();$('roster-show').disabled=true;const input={kind:$('roster-kind').value,gradeFrom:$('roster-from').value,gradeTo:$('roster-to').value,sectionNames:[...document.querySelectorAll('#roster-sections input:checked')].map(x=>x.value),month:$('roster-month').value};for(const field of $('academic-reports-panel').querySelectorAll('select,input'))field.disabled=true;$('roster-all').disabled=true;try{if(input.gradeFrom===''||input.gradeTo==='')throw new Error('أدخل من الصف وإلى الصف من 0 إلى 12');if(input.kind==='monthly'&&!input.month)throw new Error('اختر الشهر من 1 إلى 6');await ensureRosterGenerator();const data=await api(directoryPath('academic-roster-report'),{method:'POST',body:input});const frame=$('roster-preview');await new Promise(resolve=>{frame.onload=resolve;frame.srcdoc=platformPrintDocument(globalThis.buildAcademicRosterDocument(data));frame.hidden=false;});await frame.contentDocument.fonts.ready;await Promise.all([...frame.contentDocument.images].map(img=>img.decode()));rosterReady=true;$('roster-print').disabled=false;$('roster-message').textContent=data.groups.length+' شعبة · '+data.groups.reduce((n,g)=>n+g.students.length,0)+' طالب · خانات الدرجات فارغة للرصد اليدوي.';}catch(e){$('roster-message').textContent=e.message;}finally{rosterBusy=false;$('roster-show').disabled=false;for(const field of $('academic-reports-panel').querySelectorAll('select,input'))field.disabled=false;$('roster-all').disabled=false;}};
-$('roster-print').onclick=async()=>{if(!rosterReady)return;const frame=$('roster-preview');try{if(frame.contentDocument?.querySelector('.certificate-sheet'))await printCertificateDocument(frame);else{frame.contentWindow.focus();frame.contentWindow.print();}}catch(e){$('roster-message').textContent=e.message;}};
+let certificatePrintJob=null;
+function firstPrintJob(data){
+ if(!['monthly','mid'].includes(data.kind))return null;
+ const items=data.certificates.filter(c=>c.firstPrint).map(c=>({
+  id:c.student.enrollmentId,...c.firstPrint,rows:c.rows.map(r=>[r.name,r.values])
+ }));
+ if(!items.length)return null;
+ return {url:directoryPath('certificate-preview/confirm-print'),items,kind:data.kind,month:data.kind==='monthly'?String(data.month):''};
+}
+async function recordFirstPrint(job,popup){
+ if(!job.items.length||job.saving||popup.closed)return;
+ const label=job.kind==='mid'?'النصفية':'لِلشهر '+job.month;
+ if(!popup.confirm('هل تمت طباعة أو حفظ جميع الشهادات '+label+' بنجاح؟\nسيُحفظ مرجع المقارنة لأول مرة لـ '+job.items.length+' من الشهادات. إذا ألغيت الطباعة أو طبعت جزءًا فقط اختر «إلغاء».'))return;
+ job.saving=true;
+ const message=$('roster-message');
+ try{
+  while(job.items.length){
+   const items=job.items.slice(0,100);
+   await api(job.url,{method:'POST',body:{kind:job.kind,month:job.month,items}});
+   job.items.splice(0,items.length);
+  }
+  if(job===certificatePrintJob)message.textContent='تم تثبيت مرجع الطباعة الأولى. عند إعادة عرض الشهادات سيظهر مثلث أحمر على الدرجات التي تغيّرت.';
+ }catch(error){
+  const warning='لم يكتمل حفظ مرجع الطباعة. '+error.message;
+  if(job===certificatePrintJob)message.textContent=warning;
+  (popup.closed?window:popup).alert(warning);
+ }finally{job.saving=false;}
+}
+$('roster-print').onclick=async()=>{
+ if(!rosterReady)return;
+ const frame=$('roster-preview'),job=certificatePrintJob;
+ try{
+  if(frame.contentDocument?.querySelector('.certificate-sheet')){
+   await printCertificateDocument(frame,job?popup=>recordFirstPrint(job,popup):null);
+  }else{frame.contentWindow.focus();frame.contentWindow.print();}
+ }catch(e){$('roster-message').textContent=e.message;}
+};
 
 for(const [index,id] of ['roster-from','roster-to','roster-month'].entries()){$(id).addEventListener('input',()=>{if(index<2){const value=$(id).value.replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[^0-9]/g,'');if(value!==''&&(value.length>2||Number(value)>12)){$(id).value=$(id).dataset.lastValid||'';}else{$(id).value=value;$(id).dataset.lastValid=value;}}invalidateRoster();rosterNames();if(index<2)rosterSections();else updateCertificateRankingControl();});$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$(id).dispatchEvent(new Event('change'));rosterNames();const next=index===0?'roster-to':index===1&&$('roster-kind').value==='monthly'?'roster-month':'roster-all';$(next).focus();if($(next).select)$(next).select();}});}
 
@@ -1075,7 +1111,7 @@ async function loadCertificatePreview(input){
  const byId=new Map(certificates.map(c=>[c.student.enrollmentId,c]));
  return {...first,certificates:available.filter(id=>byId.has(id)).map(id=>byId.get(id))};
 }
-async function showCertificates(){if(rosterBusy)return;rosterBusy=true;invalidateCertificatePreview();const controls=[...$('academic-reports-panel').querySelectorAll('select,input,button')].map(e=>[e,e.disabled]);for(const [e] of controls)e.disabled=true;try{const input=certificateStudentSelection();if(input.gradeFrom===''||input.gradeTo==='')throw new Error('حدد نطاق الصفوف');const data=await loadCertificatePreview(input);const builder=data.kind==='final'?'buildYearEndCertificatePreview':'buildCertificatePreview';if(typeof globalThis[builder]!=='function')await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=data.kind==='final'?'/year-end-certificates.js':'/certificate-preview.js';script.onload=resolve;script.onerror=()=>reject(new Error('تعذر تحميل قالب الشهادات؛ أعد المحاولة'));document.head.append(script);});const frame=$('roster-preview');await new Promise(resolve=>{frame.onload=resolve;frame.srcdoc=data.kind==='final'?globalThis[builder](data):platformPrintDocument(globalThis[builder](data),data.branding);frame.hidden=false;});await frame.contentDocument.fonts.ready;await Promise.all([...frame.contentDocument.images].map(img=>img.decode()));if(data.kind==="final")globalThis.fitYearEndFields(frame.contentDocument);rosterReady=true;$('roster-message').textContent=data.certificates.length+' شهادة للمعاينة من الدرجات المحفوظة — غير المكتملة: '+data.certificates.filter(c=>!c.complete).length+(data.kind==='final'?' — '+data.warnings.join(' '):data.kind==='monthly'?' — الطباعة متاحة حتى مع نقص المواد؛ الخانات الناقصة تبقى دون درجات.':'');}catch(e){$('roster-message').textContent=e.message;$('roster-message').scrollIntoView({block:'center'});}finally{rosterBusy=false;for(const [e,disabled] of controls)e.disabled=disabled;$('roster-print').disabled=!rosterReady;}}
+async function showCertificates(){if(rosterBusy)return;rosterBusy=true;invalidateCertificatePreview();const controls=[...$('academic-reports-panel').querySelectorAll('select,input,button')].map(e=>[e,e.disabled]);for(const [e] of controls)e.disabled=true;try{const input=certificateStudentSelection();if(input.gradeFrom===''||input.gradeTo==='')throw new Error('حدد نطاق الصفوف');const data=await loadCertificatePreview(input);const builder=data.kind==='final'?'buildYearEndCertificatePreview':'buildCertificatePreview';if(typeof globalThis[builder]!=='function')await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=data.kind==='final'?'/year-end-certificates.js':'/certificate-preview.js';script.onload=resolve;script.onerror=()=>reject(new Error('تعذر تحميل قالب الشهادات؛ أعد المحاولة'));document.head.append(script);});const frame=$('roster-preview');await new Promise(resolve=>{frame.onload=resolve;frame.srcdoc=data.kind==='final'?globalThis[builder](data):platformPrintDocument(globalThis[builder](data),data.branding);frame.hidden=false;});await frame.contentDocument.fonts.ready;await Promise.all([...frame.contentDocument.images].map(img=>img.decode()));if(data.kind==="final")globalThis.fitYearEndFields(frame.contentDocument);certificatePrintJob=firstPrintJob(data);rosterReady=true;$('roster-message').textContent=data.certificates.length+' شهادة للمعاينة من الدرجات المحفوظة — غير المكتملة: '+data.certificates.filter(c=>!c.complete).length+(data.kind==='final'?' — '+data.warnings.join(' '):data.kind==='monthly'?' — الطباعة متاحة حتى مع نقص المواد؛ الخانات الناقصة تبقى دون درجات.':'');}catch(e){$('roster-message').textContent=e.message;$('roster-message').scrollIntoView({block:'center'});}finally{rosterBusy=false;for(const [e,disabled] of controls)e.disabled=disabled;$('roster-print').disabled=!rosterReady;}}
 
 let ratingSettingsData=null;
 function renderRatingSettings(){for(const [key,id] of [['ratings','rating-settings-table'],['levels','level-settings-table']]){const table=document.createElement('table');table.className='accounts-table';const head=table.createTHead().insertRow();for(const name of ['حتى نسبة % شاملة','التقدير / المستوى']){const th=document.createElement('th');th.textContent=name;head.append(th);}const body=table.createTBody();for(const row of [...ratingSettingsData[key]].reverse()){const tr=body.insertRow();for(const field of ['max','label']){const input=document.createElement('input');input.type=field==='max'?'number':'text';input.value=row[field];input.dataset.field=field;input.disabled=!ratingSettingsData.canEdit;if(field==='max'){input.min='0';input.max='100';input.step='1';}else input.maxLength=40;input.setAttribute('aria-label',(key==='ratings'?'التقدير':'المستوى')+' '+(field==='max'?'الحد الأعلى':'الاسم'));tr.insertCell().append(input);}}$(id).replaceChildren(table);}$('rating-settings-save').disabled=!ratingSettingsData.canEdit;}

@@ -4,7 +4,7 @@ export function openDatabase(path=':memory:') {
  const db=new DatabaseSync(path);
  db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
  const {user_version:version}=db.prepare('PRAGMA user_version').get();
- if(version>63){db.close();throw new Error('Unsupported database version');}
+ if(version>64){db.close();throw new Error('Unsupported database version');}
  if(version===0){db.exec('BEGIN IMMEDIATE');try{db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));db.exec('PRAGMA user_version=1; COMMIT');}catch(e){db.exec('ROLLBACK');db.close();throw e;}}
  if(version<2){db.exec('BEGIN IMMEDIATE');try{db.exec("ALTER TABLE users ADD COLUMN can_manage_branch_users INTEGER NOT NULL DEFAULT 0 CHECK(can_manage_branch_users IN (0,1)); PRAGMA user_version=2; COMMIT");}catch(e){db.exec('ROLLBACK');db.close();throw e;}}
  if(version<3){db.exec('BEGIN IMMEDIATE');try{db.exec(`ALTER TABLE schools ADD COLUMN name_en TEXT NOT NULL DEFAULT ''; ALTER TABLE schools ADD COLUMN profile_json TEXT NOT NULL DEFAULT '{}';
@@ -202,6 +202,17 @@ PRAGMA user_version=51;COMMIT`);}catch(e){db.exec('ROLLBACK');db.close();throw e
   PRIMARY KEY(period_id,student_id)
  );
  PRAGMA user_version=63;`));
+ }
+ if(version<64){
+  // Enrollment IDs uniquely identify a student and academic period.
+  transaction(db,()=>db.exec(`CREATE TABLE IF NOT EXISTS certificate_first_prints(
+   enrollment_id TEXT NOT NULL REFERENCES student_enrollments(id) ON DELETE CASCADE,
+   kind TEXT NOT NULL, month TEXT NOT NULL, marks TEXT NOT NULL,
+   printed_by TEXT NOT NULL, confirmed_at TEXT NOT NULL,
+   CHECK((kind='monthly' AND month IN ('1','2','3','4','5','6')) OR (kind='mid' AND month='')),
+   PRIMARY KEY(enrollment_id,kind,month)
+  );
+  PRAGMA user_version=64;`));
  }
  return db;
 }

@@ -118,6 +118,7 @@ test('live HTTP permission gate: read-only manager, financial posting, teacher s
  assert.equal((await call(ts,'POST',path('teacher-workspace'),{sectionId:f.section,subjectName:'الرياضيات',kind:'monthly',key:'1'})).status,200);
  assert.notEqual((await call(ts,'POST',path('teacher-workspace'),{sectionId:f.section,subjectName:'العلوم',kind:'monthly',key:'1'})).status,200);
  assert.equal((await call(ts,'POST',path('certificate-preview'),{})).status,403);
+ assert.equal((await call(ts,'POST',path('certificate-preview/confirm-print'),{})).status,403);
  const admin=login(f.uid);assert.equal((await call(admin,'GET',path('access-control'))).status,200);assert.equal((await call(admin,'GET',path('student-directory'))).status,200);
  assert.equal(f.db.prepare('SELECT COUNT(*) n FROM monthly_marks').get().n,0);
  assert.equal(routePermission('POST',path('financial-report')),'finance.reports');

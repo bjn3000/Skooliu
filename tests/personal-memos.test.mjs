@@ -95,6 +95,6 @@ test('memo migrations add empty memo storage without changing existing rows and 
  try{db=openDatabase(path);const uid=provisionPlatformOwner(db,'Existing owner');createSchool(db,uid,{name:'Existing school'});db.exec('DROP TABLE personal_memos;DROP TABLE memo_announcements;PRAGMA user_version=56');
   const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all().map(r=>r.name);
   const snapshot=()=>Object.fromEntries(tables.map(t=>[t,db.prepare('SELECT * FROM "'+t+'"').all()]));const before=snapshot();db.close();db=openDatabase(path);
-  assert.deepEqual(snapshot(),before);assert.equal(db.prepare('PRAGMA user_version').get().user_version,63);assert.equal(db.prepare('SELECT COUNT(*) n FROM personal_memos').get().n,0);assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);db.close();db=openDatabase(path);assert.deepEqual(snapshot(),before);
+  assert.deepEqual(snapshot(),before);assert.equal(db.prepare('PRAGMA user_version').get().user_version,64);assert.equal(db.prepare('SELECT COUNT(*) n FROM personal_memos').get().n,0);assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);db.close();db=openDatabase(path);assert.deepEqual(snapshot(),before);
  }finally{db?.close();rmSync(dir,{recursive:true,force:true});}
 });
