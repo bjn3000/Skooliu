@@ -1214,3 +1214,114 @@
   .design-school #workspace #system-layout #basic-inputs-dialog #subject-matrix .subject-table :is(input,select){height:34px}
  }
 }
+
+/* Student query: keep native selects, with compact closed labels on phones. */
+#student-sheet-toolbar :is(.sheet-import-short,.sheet-filter-value){display:none}
+@media screen {
+ #student-sheet-toolbar #directory-search::placeholder{color:transparent}
+ @media(max-width:700px){
+  #school-students[data-sheet-mode=query] #student-sheet-toolbar #directory-search::placeholder{color:#516e7d}
+  .design-school #workspace #school-students[data-sheet-mode=query] #student-sheet-toolbar{
+   display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) minmax(0,1.16fr) auto auto;
+   align-items:center;gap:5px 3px;padding:5px 3px
+  }
+  .design-school #workspace #school-students[data-sheet-mode=query] #student-sheet-toolbar:has(#student-import-open[hidden]){
+   grid-template-columns:0 minmax(0,1fr) minmax(0,1fr) minmax(0,1.16fr) auto auto
+  }
+  .design-school #workspace #school-students[data-sheet-mode=query] #student-sheet-toolbar label:has(#directory-search){
+   grid-area:1/1/2/5;min-width:0;width:100%;max-width:none;gap:0;font-size:0
+  }
+  .design-school #workspace #school-students[data-sheet-mode=query] #student-sheet-toolbar:has(#student-new[hidden]) label:has(#directory-search){grid-column:1/-1}
+  .design-school #workspace #school-students[data-sheet-mode=query] #student-sheet-toolbar #student-new{grid-area:1/5/2/-1;padding:3px 4px;font-size:12px;gap:3px;min-height:36px}
+  .design-school #workspace #school-students[data-sheet-mode=query] #student-sheet-toolbar #directory-search{min-height:36px;width:100%;font-size:13px}
+  .design-school #workspace #school-students[data-sheet-mode=query] #student-sheet-toolbar #student-import-open{
+   grid-area:2/1;min-height:36px;min-width:0;padding:2px 3px;background:#edf8f1;color:#146841;border-color:#badccc
+  }
+  #school-students[data-sheet-mode=query] #student-sheet-toolbar :is(.sheet-import-full,.sheet-sort-prefix,.sheet-filter-name),
+  #school-students[data-sheet-mode=query] #student-sheet-toolbar #student-import-open>.design-icon{display:none}
+  #school-students[data-sheet-mode=query] #student-sheet-toolbar .sheet-import-short{
+   display:inline-flex;align-items:center;gap:3px;font-size:12px;line-height:1.25
+  }
+  #student-import-open .sheet-import-short svg{width:17px;height:17px}
+  #school-students[data-sheet-mode=query] #student-sheet-toolbar .sheet-filter:has(select:disabled){opacity:.6}
+  #school-students[data-sheet-mode=query] #student-sheet-toolbar .sheet-filter{
+   position:relative;grid-row:2;min-width:0;width:100%;min-height:36px;box-sizing:border-box;
+   display:flex;flex-direction:row;align-items:center;justify-content:center;gap:2px;
+   background:white;border:1px solid #bed3df;border-radius:6px
+  }
+  #school-students[data-sheet-mode=query] .sheet-filter:has(#sheet-grade){grid-column:2}
+  #school-students[data-sheet-mode=query] .sheet-filter:has(#sheet-section){grid-column:3}
+  #school-students[data-sheet-mode=query] .sheet-filter:has(#sheet-state){grid-column:4}
+  #school-students[data-sheet-mode=query] #student-sheet-toolbar .sheet-filter::after{
+   content:"";width:5px;height:5px;flex:none;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-1px) rotate(45deg)
+  }
+  #school-students[data-sheet-mode=query] #student-sheet-toolbar .sheet-filter.filtered{color:#076455;background:#e6f6f2;border-color:#7cbcb1}
+  #school-students[data-sheet-mode=query] #student-sheet-toolbar .sheet-filter:focus-within{outline:2px solid #08796d;outline-offset:1px}
+  #school-students[data-sheet-mode=query] #student-sheet-toolbar .sheet-filter-value{display:block;font-size:12px;line-height:1.25;text-align:center;white-space:normal;unicode-bidi:isolate}
+  .design-school #workspace #school-students[data-sheet-mode=query] #student-sheet-toolbar .sheet-filter select{
+   position:absolute;inset:0;width:100%;min-width:0;height:100%;opacity:0;cursor:pointer;font-size:16px;padding:0
+  }
+  .design-school #workspace #school-students[data-sheet-mode=query] #student-sheet-toolbar #sheet-export{
+   grid-area:2/5;width:32px;min-width:32px;min-height:36px;padding:2px
+  }
+  .design-school #workspace #school-students[data-sheet-mode=query] #student-sheet-toolbar #query-sort-checks{
+   grid-area:2/6;margin:0;padding:0;border:0;justify-self:stretch;align-self:stretch
+  }
+  .design-school #workspace #school-students[data-sheet-mode=query] #query-sort-checks label{
+   justify-content:center;gap:3px;font-size:11.5px;line-height:1.25;min-height:36px;cursor:pointer
+  }
+  .design-school #workspace #school-students[data-sheet-mode=query] #query-sort-file{width:14px;height:14px;min-height:14px;flex:0 0 14px}
+ }
+ @media(max-width:380px){
+  .design-school #workspace #school-students[data-sheet-mode=query]{padding-inline:4px}
+  .design-school #workspace #school-students[data-sheet-mode=query] #student-sheet-toolbar{column-gap:2px;padding-inline:2px}
+  .design-school #workspace #school-students[data-sheet-mode=query] #student-sheet-toolbar #query-sort-checks label{font-size:11px;gap:2px}
+  .design-school #workspace #school-students[data-sheet-mode=query] #student-sheet-toolbar .sheet-filter-value{font-size:11px}
+  .design-school #workspace #school-students[data-sheet-mode=query] #student-sheet-toolbar #sheet-export{width:29px;min-width:29px}
+  #school-students[data-sheet-mode=query] #student-sheet-toolbar .sheet-import-short{font-size:11px;gap:1px}
+ }
+ @media(max-width:349px){
+  #school-students[data-sheet-mode=query] #student-sheet-toolbar .sheet-filter::after{display:none}
+  .design-school #workspace #school-students[data-sheet-mode=query] #student-sheet-toolbar #student-import-open{padding-inline:2px}
+  .design-school #workspace #school-students[data-sheet-mode=query] #student-sheet-toolbar #query-sort-checks label{font-size:10.5px}
+ }
+}
+
+/* Touch access to the same per-user column layout as the desktop context menu. */
+#student-columns-menu :is(.student-column-width,.column-help-mobile){display:none}
+@media screen and (max-width:700px),screen and (pointer:coarse){
+ .design-school #workspace #school-students[data-sheet-mode=query] .sheet-heading #student-sheet-notice{min-width:0;flex:1}
+ .design-school #workspace #school-students[data-sheet-mode=query] .sheet-heading #sheet-columns:not([hidden]){
+  display:inline-flex!important;align-items:center;gap:4px;min-height:32px;font-size:12px;font-weight:600;
+  padding:3px 8px;color:#076455;background:#eef8f6;border:1px solid #acd8d0;border-radius:6px
+ }
+ #school-students .sheet-heading #sheet-columns svg{width:16px;height:16px}
+ #student-columns-menu .student-columns-heading{padding:8px 10px 0}
+ #student-columns-menu .student-columns-heading .column-help-desktop,
+ #student-columns-menu .student-column-choice .student-column-drag{display:none}
+ #student-columns-menu .student-columns-heading .column-help-mobile{display:block}
+ #student-columns-menu .student-columns-heading .column-headings,
+ #student-columns-menu .student-column-choice{
+  display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 34px 34px;gap:4px;align-items:center
+ }
+ #student-columns-menu .column-headings{font-size:12px;color:#335d6e;font-weight:600;text-align:center;padding:5px 0}
+ #student-columns-menu .column-headings span:first-child{text-align:right}
+ #student-columns-menu .column-headings span:last-child{grid-column:4/6}
+ #student-columns-menu .student-column-choice label{padding:2px 0;gap:4px;font-size:13px;white-space:normal}
+ #student-columns-menu .student-column-choice input.student-column-width{
+  display:block;box-sizing:border-box;width:100%;min-width:0;height:34px;padding:0;
+  border:1px solid #b5d4cc;border-radius:5px;background:#f4fbf9;color:#155f57;text-align:center;font-size:16px
+ }
+ #student-columns-menu .student-column-choice button{width:34px;height:34px}
+ #student-columns-menu .student-column-choice button span{transform:rotate(90deg)}
+ #student-columns-menu .student-columns-footer{padding:6px 10px}
+ #student-columns-menu .student-columns-footer>div{margin-top:4px}
+ #student-columns-menu #student-columns-status{margin-bottom:2px}
+}
+@media screen and (max-width:700px){
+ /* The first two headers lose horizontal pinning on phones. Anchor each grip to its own header. */
+ .design-school #workspace #school-students[data-sheet-mode=query] #student-list th:is(.sheet-pin-0,.sheet-pin-1){
+  position:sticky;top:0;right:auto!important
+ }
+ #student-list .student-column-resize{width:13px;border-left-color:#88b5b1}
+}
