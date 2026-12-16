@@ -482,10 +482,10 @@
  .design-school #school-home .shell-links{gap:6px;margin:6px 0 0}
  .design-school #school-home .shell-links button{padding:5px 12px;min-height:36px;gap:7px;border-radius:7px}
 
- .design-school #workspace:has(:is(#workspace-group-school,#workspace-group-exams,#workspace-group-finance).selected)>main>header{
+ .design-school #workspace:has(:is(#workspace-group-school,#workspace-group-exams,#workspace-group-finance).selected,[data-workspace-tab="financial"][aria-selected="true"])>main>header{
   padding-bottom:9px;margin-bottom:10px
  }
- .design-school #workspace:has(:is(#workspace-group-school,#workspace-group-exams,#workspace-group-finance).selected) #workspace-section-tabs{margin-bottom:8px}
+ .design-school #workspace:has(:is(#workspace-group-school,#workspace-group-exams,#workspace-group-finance).selected,[data-workspace-tab="financial"][aria-selected="true"]) #workspace-section-tabs{margin-bottom:8px}
  .design-school #workspace #academic-portal:not([data-report-view=student-summary])>.dialog-body{padding:8px}
  #workspace #academic-portal:not([data-report-view=student-summary]) .academic-search{
   padding:7px 10px;gap:6px 10px;margin:0 0 6px;border-radius:9px
@@ -553,20 +553,20 @@
  .design-school #exam-control-panel #seat-panel #seat-selection-count{padding-block:4px;line-height:22px}
  .design-school #exam-control-panel #seat-panel>.muted{margin:5px 0 0}
  @media(max-width:640px){
-  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected)>aside{
+  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected,[data-workspace-tab="financial"][aria-selected="true"])>aside{
    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 14px
   }
-  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected)>aside #school-identity{
+  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected,[data-workspace-tab="financial"][aria-selected="true"])>aside #school-identity{
    display:grid;grid-template-columns:58px minmax(0,1fr);gap:3px 10px;grid-column:1/-1;
    padding:0 0 7px;margin:0;align-items:center;text-align:right
   }
-  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected)>aside #sidebar-school-logo{grid-row:1/3;width:58px;height:58px}
-  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected)>aside #sidebar-school-name{grid-column:2;font-size:16px;text-align:right}
-  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected)>aside #sidebar-workspace-context{font-size:14px;line-height:1.4;text-align:right}
-  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected)>aside #school-nav{grid-column:1/-1}
-  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected)>aside .sidebar-platform-brand{grid-column:2;grid-row:2;margin:0;padding:0!important;max-width:84px}
-  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected)>aside .sidebar-platform-brand img{max-height:42px;width:100%;object-fit:contain}
-  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected)>main>header .user-area{gap:5px 7px}
+  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected,[data-workspace-tab="financial"][aria-selected="true"])>aside #sidebar-school-logo{grid-row:1/3;width:58px;height:58px}
+  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected,[data-workspace-tab="financial"][aria-selected="true"])>aside #sidebar-school-name{grid-column:2;font-size:16px;text-align:right}
+  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected,[data-workspace-tab="financial"][aria-selected="true"])>aside #sidebar-workspace-context{font-size:14px;line-height:1.4;text-align:right}
+  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected,[data-workspace-tab="financial"][aria-selected="true"])>aside #school-nav{grid-column:1/-1}
+  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected,[data-workspace-tab="financial"][aria-selected="true"])>aside .sidebar-platform-brand{grid-column:2;grid-row:2;margin:0;padding:0!important;max-width:84px}
+  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected,[data-workspace-tab="financial"][aria-selected="true"])>aside .sidebar-platform-brand img{max-height:42px;width:100%;object-fit:contain}
+  .design-school #workspace:has(#school-home:not([hidden]),#workspace-group-school.selected,#workspace-group-exams.selected,#workspace-group-finance.selected,[data-workspace-tab="financial"][aria-selected="true"])>main>header .user-area{gap:5px 7px}
   .design-school #school-home .shell-stat{padding:8px}
   .design-school #school-home .shell-stat strong{font-size:26px}
   .design-school #school-home .shell-stat>.design-icon{left:5px}
@@ -574,5 +574,78 @@
   .design-school #workspace #exam-control-panel .tabs button{flex:1 1 40%;min-height:36px}
   #workspace #academic-portal:not([data-report-view=student-summary])>.dialog-body{padding:5px}
   #workspace #academic-portal:not([data-report-view=student-summary]) .academic-search{padding:7px;gap:7px}
+ }
+}
+
+/* Financial reports only. Keep the printed tables independent of screen density. */
+@media screen {
+ .design-school #workspace:has([data-workspace-tab="financial"][aria-selected="true"]) {
+  #shell-reports-panel{padding:10px 13px;border-radius:10px}
+  #shell-reports-panel h2{margin:0;font-size:18px;line-height:1.55}
+  #shell-reports-panel>p{margin:2px 0 8px;line-height:1.55}
+  .report-center-list{gap:7px 10px}
+  .report-center-item{padding:6px 10px;gap:8px;border-radius:7px}
+  .report-center-text :is(strong,small){margin:0;line-height:1.5}
+  .report-center-icon{width:30px;height:30px}
+  #report-context-bar{gap:6px 12px;padding:5px 10px;margin:0 0 7px;border-radius:8px}
+  #report-context-title{font:700 16px/1.5 var(--ui-heading,Tahoma)}
+  #report-context-back{padding:4px 10px;min-height:32px;line-height:1.5;border-radius:6px}
+ }
+ #workspace #school-reports{min-width:0;container:financial-report / inline-size}
+ #workspace #school-reports>h2{margin:0 0 2px;font:700 17px/1.5 var(--ui-heading,Tahoma);color:#173e53}
+ #workspace #school-reports>h2+p{margin:0 0 7px;font-size:13px;line-height:1.55;color:#486377}
+ #workspace #report-form{
+  display:grid;grid-template-columns:minmax(102px,12%) minmax(144px,17%) repeat(2,minmax(134px,14%)) minmax(215px,1fr) auto;
+  align-items:end;gap:7px 10px;margin:0;padding:8px 11px 10px;background:#fff;border:1px solid #d6e5ea;border-radius:9px
+ }
+ #workspace #report-form .form-grid{display:contents}
+ #workspace #report-form label{
+  display:grid;grid-column:auto;grid-template-columns:minmax(0,1fr);gap:3px;margin:0;min-width:0;
+  color:#24495e;font:600 13px/1.5 var(--ui-body,Tahoma)
+ }
+ #workspace #report-form :is(input,select){
+  box-sizing:border-box;width:100%;min-width:0;min-height:32px;height:32px;margin:0;padding:4px 8px;
+  color:#153b51;background-color:white;border:1px solid #bfd3de;border-radius:6px;font:500 14px/1.4 var(--ui-body,Tahoma)
+ }
+ #workspace #report-form :is(input,select):focus-visible{outline:2px solid #13877d;outline-offset:1px}
+ #workspace #report-form>button.primary{
+  width:auto;justify-self:start;white-space:nowrap;min-height:32px;margin:0;padding:5px 13px;
+  font:600 13px/1.5 var(--ui-body,Tahoma);border-radius:6px
+ }
+ #workspace #report-error:empty,#workspace #report-result:empty{display:none}
+ #workspace #report-error{margin:5px 0;font-size:14px}
+ #workspace #report-result{margin:8px 0 0;background:#eef7f6;border-radius:9px;border-color:#d5e5e6}
+ #workspace #report-result>p{
+  display:inline-block;box-sizing:border-box;max-width:100%;margin:0;padding:6px 11px;line-height:1.6;
+  color:#15575a;font-weight:600;font-size:13px;font-variant-numeric:tabular-nums
+ }
+ #workspace #report-result .accounts-table{background:#fff;font-variant-numeric:tabular-nums}
+ #workspace #report-result :is(th,td){padding:5px 9px;font-size:13px;line-height:1.65}
+ #workspace #report-result th{background:#e1efef;color:#163d50;border-block:1px solid #d1e2e3}
+ #workspace #report-result tr:nth-child(odd) td{background:#f8fbfd}
+ #workspace #report-result tr:hover td{background:#eff8f8}
+ /* The eight-column trial balance ends in totals. The eleven-column statement ends in a transaction. */
+ #workspace #report-result tr:last-child:has(>td:nth-child(8):last-child) td{
+  font-weight:700;background:#eaf5f2;color:#115c55;border-top:1px solid #c5e3dd
+ }
+ #workspace #report-result tr:has(>td:nth-child(11)) td:nth-child(4),
+ #workspace #report-result tr:has(>td:nth-child(8):last-child) td:nth-child(2){
+  white-space:normal;min-width:130px;max-width:300px;overflow-wrap:anywhere
+ }
+ @container financial-report (width < 940px){
+  #workspace #report-form{grid-template-columns:minmax(108px,150px) minmax(150px,1fr) repeat(2,145px)}
+  #workspace #report-form label.wide{grid-column:1/4}
+ }
+ @container financial-report (width < 800px){
+  #workspace #report-result :is(th,td){padding-inline:7px}
+ }
+ @container financial-report (width < 640px){
+  #workspace #report-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;padding:7px 9px}
+  #workspace #report-form label.wide{grid-column:1/-1}
+  #workspace #report-form>button.primary{grid-column:1/-1}
+  #workspace #report-result>p{display:block;position:sticky;right:0;padding:4px 8px}
+ }
+ @container financial-report (width < 310px){
+  #workspace #report-form{grid-template-columns:minmax(0,1fr)}
  }
 }
