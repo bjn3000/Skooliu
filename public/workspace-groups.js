@@ -82,7 +82,9 @@ function refreshWorkspaceGroups(){
  for(const tab of tabs.filter(t=>!t.reportCategory)){const button=document.createElement('button');button.type='button';button.dataset.workspaceTab=tab.key;button.textContent=tab.label;button.setAttribute('role','tab');button.setAttribute('aria-selected',String(workspaceTab===tab.key||!!tab.reportHub&&tab.reportHub===activeTab?.reportCategory));button.onclick=()=>openWorkspaceTab(group.key,tab.key).catch(e=>message(e.message,true));root.append(button);}
  const reportDetail=workspaceGroup==='reports'&&!!activeTab?.reportCategory&&schoolPage!=='home';
  $('report-context-bar').hidden=!reportDetail;
- if(reportDetail){$('report-context-title').textContent=activeTab.label;$('report-context-back').textContent=activeTab.reportCategory==='financial'?'رجوع للتقارير المالية':'رجوع للتقارير الأكاديمية';}
+ const printingCertificates=reportDetail&&activeTab.key==='certificates';
+ $('academic-reports-close').closest('.dialog-header').hidden=printingCertificates;
+ if(reportDetail){$('report-context-title').textContent=printingCertificates?'التقارير الأكاديمية / '+activeTab.label:activeTab.label;$('report-context-back').textContent=activeTab.reportCategory==='financial'?'رجوع للتقارير المالية':'رجوع للتقارير الأكاديمية';}
  $('academic-portal').dataset.reportView=reportDetail&&workspaceTab==='student-summary'?'student-summary':'';
  root.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)||e.target.getAttribute('role')!=='tab')return;e.preventDefault();const bs=[...root.querySelectorAll('button')],i=bs.indexOf(e.target);bs[e.key==='Home'?0:e.key==='End'?bs.length-1:(i+(e.key==='ArrowLeft'?1:-1)+bs.length)%bs.length].focus();};
  if(schoolPage==='system-overview'){$('workspace-title').textContent=group.title;for(const id of ['schools','platform-summary','platform-toolbar','empty','no-results'])$(id).hidden=true;}
