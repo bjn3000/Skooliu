@@ -2,9 +2,26 @@
  'use strict';
  const make=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e;};
  const openButton=make('button','تصميم الشهادة الشهرية');openButton.type='button';openButton.id='certificate-designer-open';openButton.hidden=true;openButton.disabled=true;$('certificate-teachers-open').after(openButton);
- let lastData=null,lastSchoolId=null;const builder=globalThis.buildCertificatePreview;globalThis.buildCertificatePreview=data=>{if(data.kind==='monthly'&&!data.designerSample){lastData=structuredClone(data);lastSchoolId=actor?.schoolId;}return builder(data);};
+ const designable=kind=>kind==='monthly'||kind==='mid';
+ const certificateName=kind=>kind==='mid'?'الشهادة الفصلية':'الشهادة الشهرية';
+ let lastData=null,lastSchoolId=null;
+ const builder=globalThis.buildCertificatePreview;
+ globalThis.buildCertificatePreview=data=>{
+  if(designable(data.kind)&&!data.designerSample){
+   lastData=structuredClone({...data,groups:[],certificates:data.certificates.slice(0,2)});
+   lastSchoolId=actor?.schoolId;
+  }
+  return builder(data);
+ };
  const {parts,fonts,cleanDesign}=await import('/certificate-design-model.mjs');openButton.disabled=false;
- const syncAccess=()=>{openButton.hidden=actor?.role!=='school_admin';if(lastSchoolId!==actor?.schoolId){lastData=null;lastSchoolId=null;}};new MutationObserver(syncAccess).observe($('actor-role'),{childList:true,subtree:true,characterData:true});syncAccess();
+ const syncAccess=()=>{
+  const kind=$('roster-kind').value;
+  openButton.hidden=actor?.role!=='school_admin'||!designable(kind);
+  openButton.textContent='تصميم '+certificateName(kind);
+  if(lastSchoolId!==actor?.schoolId){lastData=null;lastSchoolId=null;}
+ };
+ $('roster-kind').addEventListener('change',syncAccess);
+ new MutationObserver(syncAccess).observe($('actor-role'),{childList:true,subtree:true,characterData:true});syncAccess();
  const dialog=make('dialog');dialog.id='certificate-designer';dialog.setAttribute('aria-labelledby','certificate-designer-title');
  const top=make('div');top.className='designer-heading';const title=make('h2','مصمم الشهادة الشهرية');title.id='certificate-designer-title';const close=make('button','إغلاق');close.type='button';close.id='certificate-designer-close';top.append(title,close);
  const layout=make('div');layout.className='designer-layout';const panel=make('div');panel.className='designer-settings';const previewPane=make('div');previewPane.className='designer-preview';const frameWrap=make('div'),frame=make('iframe');frame.id='certificate-designer-frame';frame.title='معاينة تصميم الشهادة الشهرية';frameWrap.append(frame);previewPane.append(frameWrap);layout.append(panel,previewPane);dialog.append(top,layout);
@@ -32,14 +49,37 @@
  });highlight();}
  async function render(){clearTimeout(timer);finishRender?.();const version=++renderVersion;ready=false;buttons.publish.disabled=true;buttons.print.disabled=true;renderPromise=new Promise(resolve=>{finishRender=resolve;frame.onload=async()=>{const doc=frame.contentDocument;await doc.fonts.ready;await Promise.allSettled([...doc.images].map(i=>i.decode()));if(version!==renderVersion)return;bindCanvas();ready=true;const fits=checkLayout();buttons.publish.disabled=!fits||busy;buttons.print.disabled=busy;message.textContent=fits?(dirty?'تغييرات غير محفوظة. احفظ مسودة أو اعتمد التصميم.':'المعاينة جاهزة. الحفظ كمسودة لا يغيّر التصميم المستخدم للطباعة.'):'بعض العناصر تتجاوز الورقة؛ قلّل الحجم أو الإزاحة قبل الاعتماد.';finishRender=null;resolve();};frame.srcdoc=platformPrintDocument(builder({...data,designerSample:true,design:state,branding:config.branding,school:config.school}),config.branding);});await renderPromise;}
  function schedule(){ready=false;buttons.publish.disabled=true;buttons.print.disabled=true;clearTimeout(timer);timer=setTimeout(render,120);}
- function demo(){const names=['القرآن الكريم','التربية الإسلامية','اللغة العربية','اللغة الإنجليزية','الرياضيات','العلوم','الاجتماعيات','الحاسوب'];const cert={student:{name:'اسم الطالب / الطالبة',grade:'الرابع',section:'أ'},scheme:{maximum:40,labels:['المواظبة','الواجبات','الشفهي','التحريري'],limits:[5,10,5,20]},rows:names.map(name=>({name,values:[5,10,5,20],total:40,rating:'ممتاز'})),total:320,maximum:320,rating:'ممتاز',result:'ناجح',ranking:'الأول',level:'ممتاز',complete:true};return {kind:'monthly',month:'1',year:'٢٠٢٦–٢٠٢٧',certificates:[cert,structuredClone(cert)]};}
- async function open(){if(actor?.role!=='school_admin')return;openButton.disabled=true;try{sid=actor.schoolId;config=await api('/api/schools/'+sid+'/certificate-design');state=structuredClone(config.draft);data=lastData&&lastSchoolId===sid?{...lastData,certificates:lastData.certificates.slice(0,2)}:demo();history=[];dirty=false;fields.part.value='school';dialog.showModal();scale();controls();await render();}catch(e){$('roster-message').textContent=e.message;}finally{openButton.disabled=false;}}
+ function demo(kind){const names=['القرآن الكريم','التربية الإسلامية','اللغة العربية','اللغة الإنجليزية','الرياضيات','العلوم','الاجتماعيات','الحاسوب'];const cert={student:{name:'اسم الطالب / الطالبة',grade:'الرابع',section:'أ',number:'1234',fileNumber:'0042'},scheme:{maximum:40,labels:['المواظبة','الواجبات','الشفهي','التحريري'],limits:[5,10,5,20]},rows:names.map(name=>({name,values:[5,10,5,20],total:40,rating:'ممتاز'})),total:320,maximum:320,rating:'ممتاز',result:'ناجح',ranking:'الأول',level:'ممتاز',complete:true};if(kind==='mid'){
+  cert.scheme={maximum:50,labels:['المحصلة الأولى','الاختبار الفصلي'],limits:[20,30]};
+  cert.rows=names.map(name=>({name,values:[20,30],total:50,rating:'ممتاز'}));
+  cert.total=cert.maximum=names.length*50;
+  cert.ranking=null;
+ }
+ return {kind,month:'1',year:'٢٠٢٦–٢٠٢٧',certificates:[cert,structuredClone(cert)]};}
+ async function open(){
+  const kind=$('roster-kind').value;
+  if(actor?.role!=='school_admin'||!designable(kind)||dialog.open||openButton.disabled)return;
+  openButton.disabled=true;
+  try{
+   sid=actor.schoolId;
+   const settings=await api('/api/schools/'+sid+'/certificate-design?kind='+kind);
+   if(actor?.schoolId!==sid||actor.role!=='school_admin'||$('roster-kind').value!==kind)return;
+   if(settings.kind!==kind)throw Error('تعذر تحميل تصميم الشهادة المطلوب. حدّث الصفحة وأعد المحاولة.');
+   config=settings;
+   title.textContent='مصمم '+certificateName(kind);
+   frame.title='معاينة تصميم '+certificateName(kind);
+   fields.part.querySelector('[value="period"]').textContent=kind==='mid'?'العام الدراسي':parts.period.label;
+   state=structuredClone(config.draft);
+   data=rosterReady&&lastData?.kind===kind&&lastSchoolId===sid?lastData:demo(kind);
+   history=[];dirty=false;fields.part.value='school';dialog.showModal();scale();controls();await render();
+  }catch(e){$('roster-message').textContent=e.message;}finally{openButton.disabled=false;}
+ }
  openButton.onclick=open;globalThis.openCertificateDesigner=open;
  function mayClose(){return !busy&&(!dirty||confirm('يوجد تعديل تصميم غير محفوظ. إغلاق دون حفظ؟'));}close.onclick=()=>{if(mayClose())dialog.close();};dialog.addEventListener('cancel',e=>{if(!mayClose())e.preventDefault();});dialog.addEventListener('close',()=>{clearTimeout(timer);openButton.focus();});
  buttons.undo.onclick=()=>{if(history.length){state=history.pop();dirty=true;controls();schedule();}};
  buttons.resetPart.onclick=()=>{history.push(structuredClone(state));delete state.parts[fields.part.value];dirty=true;controls();schedule();};buttons.reset.onclick=()=>{history.push(structuredClone(state));state={parts:{}};dirty=true;controls();schedule();};
  function lock(value){busy=value;for(const b of dialog.querySelectorAll('button,input,select'))b.disabled=value;if(!value){controls();buttons.publish.disabled=!ready||!checkLayout();buttons.print.disabled=!ready;}}
- async function save(action){if(busy)return;if(action==='publish'&&(!ready||!checkLayout())){message.textContent='انتظر المعاينة وتأكد أن العناصر داخل الورقة قبل الاعتماد.';return;}if(action==='restore'&&dirty&&!confirm('استعادة التصميم المعتمد السابق وتجاهل التعديل غير المحفوظ؟'))return;lock(true);try{config=await api('/api/schools/'+sid+'/certificate-design',{method:'POST',body:{revision:config.revision,action,design:state}});state=structuredClone(config.draft);dirty=false;history=[];invalidateCertificatePreview();await render();message.textContent=action==='draft'?'حُفظت مسودة التصميم؛ الطباعة تستخدم التصميم المعتمد السابق.':'تم اعتماد التصميم. أعد عرض الشهادات لتظهر بالتنسيق المحفوظ.';}catch(e){message.textContent=e.message;}finally{lock(false);}}
+ async function save(action){if(busy)return;if(action==='publish'&&(!ready||!checkLayout())){message.textContent='انتظر المعاينة وتأكد أن العناصر داخل الورقة قبل الاعتماد.';return;}if(action==='restore'&&dirty&&!confirm('استعادة التصميم المعتمد السابق وتجاهل التعديل غير المحفوظ؟'))return;lock(true);try{config=await api('/api/schools/'+sid+'/certificate-design',{method:'POST',body:{kind:config.kind,revision:config.revision,action,design:state}});state=structuredClone(config.draft);dirty=false;history=[];invalidateCertificatePreview();await render();message.textContent=action==='draft'?'حُفظت مسودة التصميم؛ الطباعة تستخدم التصميم المعتمد السابق.':'تم اعتماد التصميم. أعد عرض الشهادات لتظهر بالتنسيق المحفوظ.';}catch(e){message.textContent=e.message;}finally{lock(false);}}
  for(const action of ['draft','publish','restore'])buttons[action].onclick=()=>save(action);
  buttons.print.onclick=async()=>{if(!ready)return;try{await printCertificateDocument(frame);}catch(e){message.textContent=e.message;}};
 })();

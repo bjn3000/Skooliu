@@ -151,11 +151,11 @@ export function createApplication({db,origin,setupToken,onSetup=()=>{},baseDomai
   const teacherPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/certificate-teachers$/);
   if(teacherPath){if(req.method==='GET'){send(200,certificateTeachers(db,session.actor.id,teacherPath[1]));return;}if(req.method==='POST'){send(200,saveCertificateTeachers(db,session.actor.id,teacherPath[1],await body(req)));return;}}
   const designPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/certificate-design$/);
-  if(designPath){if(req.method==='GET'){send(200,certificateDesignSettings(db,session.actor.id,designPath[1]));return;}if(req.method==='POST'){send(200,saveCertificateDesign(db,session.actor.id,designPath[1],await body(req)));return;}}
+  if(designPath){if(req.method==='GET'){send(200,certificateDesignSettings(db,session.actor.id,designPath[1],url.searchParams.get('kind')??'monthly'));return;}if(req.method==='POST'){send(200,saveCertificateDesign(db,session.actor.id,designPath[1],await body(req)));return;}}
   const printConfirmation=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/certificate-preview\/confirm-print$/);
   if(printConfirmation&&req.method==='POST'){send(200,confirmCertificatePrint(db,session.actor.id,printConfirmation[1],await body(req)));return;}
   const certificatePath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/certificate-preview$/);
-  if(certificatePath&&req.method==='POST'){const result=certificatePreview(db,session.actor.id,certificatePath[1],await body(req));send(200,{...result,branding:platformBranding(db),design:result.kind==='monthly'?readCertificateDesign(db,certificatePath[1]).published:{parts:{}}});return;}
+  if(certificatePath&&req.method==='POST'){const result=certificatePreview(db,session.actor.id,certificatePath[1],await body(req));send(200,{...result,branding:platformBranding(db),design:['monthly','mid'].includes(result.kind)?readCertificateDesign(db,certificatePath[1],result.kind).published:{parts:{}}});return;}
   const contactReportPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/student-contact-report$/);
   if(contactReportPath){if(req.method==='GET'){send(200,studentContactOptions(db,session.actor.id,contactReportPath[1]));return;}if(req.method==='POST'){send(200,studentContactReport(db,session.actor.id,contactReportPath[1],await body(req)));return;}}
   const rosterReportPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/academic-roster-report$/);

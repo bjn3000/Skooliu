@@ -152,3 +152,30 @@ test('print filter keeps zeros and partial cards in order, without modifying sel
  const final={kind:'final',certificates:[{template:'final'}]};
  assert.equal(render.filterBlankCertificates(final,true),final);
 });
+
+test('midyear uses the monthly heading and student line, keeping the midyear title, number and signatures',()=>{
+ const f=fixture();
+ try{workspaceScope.run(f.context,()=>{
+  const renderKind=kind=>{
+   const data=certificatePreview(f.db,f.uid,f.sid,{...input,kind});
+   const student=data.certificates[0].student;
+   assert.ok(student.number);
+   Object.assign(student,{number:'1234',fileNumber:'0042'});
+   data.year='2026 / 2027';
+   data.school={name:'School & Co',profile:{ministry:'Ministry'},logo:'/test.png'};
+   return render.buildCertificatePreview(data);
+  };
+  const mid=renderKind('mid'),monthly=renderKind('monthly');
+  const school=html=>html.match(/<header>[\s\S]*?<div class="photo">/)[0];
+  const line=html=>html.match(/<section class="student">.*?<\/section>/)[0];
+  assert.equal(school(mid),school(monthly));
+  assert.equal(line(mid),line(monthly));
+  assert.match(mid,/mid-certificate/);
+  assert.match(mid,/نتيجة الامتحان النصفي للعام الدراسي <bdi[^>]*>2026 \/ 2027<\/bdi>/);
+  assert.match(mid,/<bdi>1234<\/bdi>/);
+  assert.match(mid,/وكيل المدرسة/);
+  assert.doesNotMatch(mid,/شهادة نصف العام|مجموع الفصل|صورة الطالب/);
+  assert.match(monthly,/<bdi>0042<\/bdi>/);
+  assert.match(monthly,/مدير المدرسة/);
+ });}finally{f.db.close();}
+});

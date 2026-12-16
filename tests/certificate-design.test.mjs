@@ -18,3 +18,34 @@ test('style model rejects arbitrary CSS, unsafe properties, invalid dimensions a
  for(const input of [{parts:{logo:{x:99}}},{parts:{school:{font:'url(https://evil.test)'}}},{parts:{school:{color:'red;display:none'}}},{parts:{school:{html:'<script>'}}},{parts:{unknown:{}}},JSON.parse('{"parts":{"__proto__":{"x":1}}}')])assert.throws(()=>cleanDesign(input));
  assert.match(designCss({parts:{logo:{width:17,x:1.5,y:-2},school:{font:'Arial',size:20,bold:true}}}),/translate\(1.5mm,-2mm\)/);assert.match(designCss({parts:{school:{size:20}}}),/font-size:20px/);
 });
+
+test('midyear designs keep independent drafts, revisions, publication and rollback per school',()=>{
+ const f=fixture();
+ try{
+  const args=[f.db,f.uid,f.sid];
+  const monthly={parts:{school:{size:14}}},mid={parts:{title:{size:19},logo:{x:1}}};
+  saveCertificateDesign(...args,{action:'publish',revision:0,design:monthly});
+  const initial=readCertificateDesign(f.db,f.sid);
+  const read=()=>certificateDesignSettings(...args,'mid');
+  const save=(action,revision,design)=>saveCertificateDesign(...args,{kind:'mid',action,revision,design});
+  assert.equal(read().revision,0);
+  assert.deepEqual(save('draft',0,mid).draft,mid);
+  assert.deepEqual(read().published,{parts:{}});
+  assert.throws(()=>save('publish',0,mid),/تغير/);
+  assert.deepEqual(save('publish',1,mid).published,mid);
+  assert.deepEqual(save('restore',2).published,{parts:{}});
+  assert.deepEqual(read().previous,mid);
+  assert.deepEqual(save('restore',3).published,mid);
+  assert.deepEqual(readCertificateDesign(f.db,f.sid),initial);
+  const other=createSchool(f.db,f.owner,{name:'Other School'});
+  assert.deepEqual(readCertificateDesign(f.db,other,'mid').published,{parts:{}});
+  assert.throws(()=>certificateDesignSettings(f.db,f.uid,other,'mid'));
+  for(const kind of ['final','',null,'unknown']){
+   assert.throws(()=>certificateDesignSettings(...args,kind));
+   assert.throws(()=>saveCertificateDesign(...args,{kind,revision:0,action:'publish',design:mid}));
+  }
+  f.db.prepare("UPDATE users SET role='branch_manager',branch_id=? WHERE id=?").run(f.bid,f.uid);
+  assert.throws(read);
+  assert.throws(()=>save('publish',4,mid));
+ }finally{f.db.close();}
+});

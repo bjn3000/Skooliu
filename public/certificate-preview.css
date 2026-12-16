@@ -19,26 +19,31 @@ thead th:first-child{width:23%}thead th.words{width:19%}thead th.rating{width:11
 .certificate{width:132mm}
 .certificate .platform-certificate-footer{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.5mm;font-size:7px;line-height:1.4;color:#577574;width:100%}
 
-/* Monthly certificate: roster-style official heading, centered logo and a single result title. */
-.monthly-certificate header{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto;gap:0 2mm;align-items:start;min-height:29mm}
-.monthly-certificate .ministry{grid-column:1;grid-row:1;text-align:center;max-width:none;font-family:'Khalid Art bold',Arial,sans-serif;font-size:10pt;line-height:1.12}
-.monthly-certificate .republic{width:36.8mm;max-width:100%;height:9.6mm;margin:0 auto}
-.monthly-certificate .brand{display:contents}
-.monthly-certificate .brand h1{grid-column:1;grid-row:2;text-align:center;font-family:'Old Antic Bold','Khalid Art bold',Arial,sans-serif;color:#e00;font-size:14pt;font-weight:400;line-height:1.1;margin:1mm 0 0}
-.monthly-certificate .logo{grid-column:2;grid-row:1 / 3;justify-self:center;align-self:center;width:28mm;height:28mm;max-width:100%;object-fit:contain}
-.monthly-certificate .photo{grid-column:3;grid-row:1 / 3;justify-self:end;align-self:center}
+/* Monthly and midyear certificates share the school heading and student line. */
+:is(.monthly-certificate,.mid-certificate) header{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto;gap:0 2mm;align-items:start;min-height:29mm}
+:is(.monthly-certificate,.mid-certificate) .ministry{grid-column:1;grid-row:1;text-align:center;max-width:none;font-family:'Khalid Art bold',Arial,sans-serif;font-size:10pt;line-height:1.12}
+:is(.monthly-certificate,.mid-certificate) .republic{width:36.8mm;max-width:100%;height:9.6mm;margin:0 auto}
+:is(.monthly-certificate,.mid-certificate) .brand{display:contents}
+:is(.monthly-certificate,.mid-certificate) .brand h1{grid-column:1;grid-row:2;text-align:center;font-family:'Old Antic Bold','Khalid Art bold',Arial,sans-serif;color:#e00;font-size:14pt;font-weight:400;line-height:1.1;margin:1mm 0 0}
+:is(.monthly-certificate,.mid-certificate) .logo{grid-column:2;grid-row:1 / 3;justify-self:center;align-self:center;width:28mm;height:28mm;max-width:100%;object-fit:contain}
+:is(.monthly-certificate,.mid-certificate) .photo{grid-column:3;grid-row:1 / 3;justify-self:end;align-self:center}
+.mid-certificate .title{
+ justify-content:center;text-align:center;padding-inline:4mm;
+ border:1px solid #c3ded7;border-radius:999px;background:#eaf3f2
+}
+.mid-certificate .title .period{display:inline-block;white-space:nowrap}
 .monthly-certificate .title{justify-content:center;text-align:center;padding:1.5mm 0;border:0;background:none;margin:2mm 0 1mm}
 .monthly-certificate .title h2{font-size:14px;line-height:1.4;color:#000}
-.monthly-certificate .student{align-items:baseline;gap:2mm;color:#000;padding:1mm 0 2mm;font-size:12px;line-height:1.5}
-.monthly-certificate .student>div:first-child{flex:1;min-width:0}
-.monthly-certificate .student>div:last-child{flex-shrink:0;max-width:45%}
-.monthly-certificate .student span,.monthly-certificate .student strong{font-size:12px;font-weight:700}
+:is(.monthly-certificate,.mid-certificate) .student{align-items:baseline;gap:2mm;color:#000;padding:1mm 0 2mm;font-size:12px;line-height:1.5}
+:is(.monthly-certificate,.mid-certificate) .student>div:first-child{flex:1;min-width:0}
+:is(.monthly-certificate,.mid-certificate) .student>div:last-child{flex-shrink:0;max-width:45%}
+:is(.monthly-certificate,.mid-certificate) .student span,:is(.monthly-certificate,.mid-certificate) .student strong{font-size:12px;font-weight:700}
 
 .monthly-certificate .title .period{display:inline;font-size:inherit}
 
 /* Match the roster school-name face, including its local font alias. */
 @font-face{font-family:SchoolWordName;src:local("Old Antic Bold");font-weight:400 900}
-.monthly-certificate .brand h1{font-family:SchoolWordName,"Old Antic Bold","Khalid Art bold",Arial,sans-serif}
+:is(.monthly-certificate,.mid-certificate) .brand h1{font-family:SchoolWordName,"Old Antic Bold","Khalid Art bold",Arial,sans-serif}
 .monthly-certificate{border:0;box-shadow:none;outline:0}
 .monthly-certificate .principal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center}
 .monthly-certificate .principal .stamp{grid-column:2;grid-row:1;justify-self:center}
@@ -66,8 +71,8 @@ thead th:first-child{width:23%}thead th.words{width:19%}thead th.rating{width:11
 .monthly-certificate .school-director{font-size:11px;font-weight:700;color:#111}
 .monthly-certificate .stamp{border-color:#59636a;color:#333;font-size:10px;font-weight:600}
 .monthly-certificate .platform-certificate-footer{border-color:#59636a;color:#222;font-size:8px;font-weight:600}
-.monthly-certificate .photo{border:1px solid #59636a;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2mm;padding:1mm;text-align:center}
-.monthly-certificate .photo .file-number{color:#a0a0a0;font-family:inherit;font-size:14px;font-weight:400;line-height:1.25;max-width:100%;overflow-wrap:anywhere}
+:is(.monthly-certificate,.mid-certificate) .photo{border:1px solid #59636a;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2mm;padding:1mm;text-align:center}
+:is(.monthly-certificate,.mid-certificate) .photo .file-number{color:#a0a0a0;font-family:inherit;font-size:14px;font-weight:400;line-height:1.25;max-width:100%;overflow-wrap:anywhere}
 
 /* Dense subject lists retain the larger text by reducing unused spacing. */
 .monthly-certificate.dense tbody td,.monthly-certificate.dense tbody th{padding:.3mm .4mm;line-height:1.25}
