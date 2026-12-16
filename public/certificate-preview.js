@@ -1,4 +1,12 @@
 // Shared monthly and midyear certificate based on the approved monthly design.
+// Filter the complete selection after batch validation and before pagination.
+globalThis.filterBlankCertificates=function(data,exclude){
+ if(!exclude||!['monthly','mid'].includes(data.kind))return data;
+ const certificates=data.certificates.filter(card=>card.rows.some(row=>row.values.some(Number.isInteger)));
+ if(!certificates.length)throw Error('جميع الشهادات المحددة فارغة. ألغِ خيار «استبعاد الشهادات الفارغة» لعرضها وطباعتها.');
+ return {...data,certificates};
+};
+
 globalThis.buildCertificatePreview=function(data){
 const e=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ones=['صفر','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'];

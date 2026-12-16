@@ -138,3 +138,17 @@ test('print all keeps blank certificates visible but freezes only cards with at 
   assert.equal(f.db.prepare('SELECT COUNT(*) n FROM certificate_first_prints').get().n,2);
  });}finally{f.db.close();}
 });
+
+test('print filter keeps zeros and partial cards in order, without modifying selection or final certificates',()=>{
+ const blank={rows:[{values:[null,null]}]},partial={rows:[{values:[null,10]}]},zero={rows:[{values:[0,null]}]};
+ for(const kind of ['monthly','mid']){
+  const data={kind,certificates:[blank,zero,...Array(301).fill(blank),partial,{rows:[]}]};
+  const filtered=render.filterBlankCertificates(data,true);
+  assert.deepEqual(filtered.certificates,[zero,partial]);
+  assert.equal(data.certificates.length,305);
+  assert.equal(render.filterBlankCertificates(data,false),data);
+  assert.throws(()=>render.filterBlankCertificates({kind,certificates:[blank]},true),/استبعاد الشهادات الفارغة/);
+ }
+ const final={kind:'final',certificates:[{template:'final'}]};
+ assert.equal(render.filterBlankCertificates(final,true),final);
+});
