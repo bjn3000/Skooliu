@@ -96,7 +96,9 @@ function scope(db,uid,sid){const a=actorFor(db,uid);requireRole(a,['school_admin
 export function monthlyOptions(db,uid,sid){const {c,p}=scope(db,uid,sid);const sections=db.prepare('SELECT * FROM academic_sections WHERE school_id=? AND branch_id=? AND period_id=? AND active=1 ORDER BY grade_code,section_name').all(sid,c.branchId,c.periodId);sections.sort(compareAcademicStudents);const months=['1','2','3','4','5','6'];return {sections,months,sectionNames:[...new Set([...db.prepare('SELECT name_ar FROM section_catalog WHERE school_id=? ORDER BY number').all(sid).map(r=>r.name_ar),...sections.map(s=>s.section_name)])]};}
 function selected(db,uid,sid,input){const ctx=scope(db,uid,sid);const {c,p}=ctx;if(typeof input.month!=='string'||!/^([1-6])$/.test(input.month))fail('اختر الشهر الدراسي من 1 إلى 6');const section=db.prepare('SELECT * FROM academic_sections WHERE id=? AND school_id=? AND branch_id=? AND period_id=? AND active=1').get(input.sectionId||'',sid,c.branchId,c.periodId);if(!section)fail('الصف والشعبة غير متاحين في نطاق الدخول');const scheme=monthlyScheme(section.grade_code);if(scheme.maximum===40&&['3','6'].includes(input.month)&&courseworkContext(db,uid,sid,section.id).divisor!==6)fail('هذا الشهر غير معتمد حاليًا للصفوف الكبرى. لاعتماد ثلاثة أشهر في الفصل، انتقل إلى إعدادات النظام ← المدخلات الأساسية ← المواد الدراسية، واضبط «قسمة مواد الصفوف الكبرى» على 6. عند القسمة على 4 تُحسب المحصلة من شهرين فقط، لذلك لا يمكن إدخال الشهر الثالث أو السادس قبل تعديل الإعداد.');return {...ctx,section,scheme};}
 function baseMonthlyRoster(db,uid,sid,input){const {section,scheme}=selected(db,uid,sid,input);const subjects=db.prepare('SELECT DISTINCT es.subject_name,es.subject_number FROM enrollment_subjects es JOIN student_enrollments e ON e.id=es.enrollment_id JOIN students s ON s.id=e.student_id WHERE e.section_id=? AND s.active=1 AND es.active=1 ORDER BY es.subject_number,es.subject_name').all(section.id);if(!input.subjectName)return {subjects,scheme,rows:[]};if(!subjects.some(x=>x.subject_name===input.subjectName))fail('المادة غير مسجلة لطلاب هذه الشعبة');const rows=db.prepare(`SELECT e.id AS enrollmentId,s.number,s.name,es.kind,m.values_json,m.revision FROM student_enrollments e JOIN students s ON s.id=e.student_id JOIN enrollment_subjects es ON es.enrollment_id=e.id LEFT JOIN monthly_marks m ON m.enrollment_id=e.id AND m.subject_name=es.subject_name AND m.month=? WHERE e.section_id=? AND s.active=1 AND es.active=1 AND es.subject_name=? ORDER BY s.number`).all(input.month,section.id,input.subjectName).map(r=>({enrollmentId:r.enrollmentId,number:r.number,name:r.name,kind:r.kind,values:r.values_json?JSON.parse(r.values_json):[null,null,null,null],revision:r.revision||0}));rows.sort(compareStudentNames);return {subjects,scheme,rows};}
-export function saveMonthlyMarks(db,uid,sid,input){return transaction(db,()=>{const {a,c,scheme}=selected(db,uid,sid,input);const roster=monthlyRoster(db,uid,sid,input);if(!input.subjectName||!Array.isArray(input.rows)||!input.rows.length||input.rows.length>2000)fail('اختر المادة وأدخل درجات الطلاب');const seen=new Set();for(const row of input.rows){const current=roster.rows.find(x=>x.enrollmentId===row.enrollmentId);if(!current||seen.has(row.enrollmentId))fail('طالب غير متاح أو مكرر');seen.add(row.enrollmentId);if(!Number.isInteger(row.revision)||row.revision!==current.revision)fail('تغيرت درجات أحد الطلاب من نافذة أخرى؛ أعد تحميل القائمة قبل الحفظ');if(!Array.isArray(row.values)||row.values.length!==4)fail('أدخل بنود الدرجة الأربعة');const values=row.values.map((v,i)=>{if(v===null||v==='')return null;if(typeof v!=='number'||!Number.isInteger(v)||v<0||v>scheme.limits[i])fail('أدخل درجة صحيحة دون كسور من صفر إلى الحد المسموح');return v;});db.prepare(`INSERT INTO monthly_marks(enrollment_id,subject_name,month,values_json,maximum,revision,updated_by,updated_at) VALUES(?,?,?,?,?,1,?,?) ON CONFLICT(enrollment_id,subject_name,month) DO UPDATE SET values_json=excluded.values_json,maximum=excluded.maximum,revision=monthly_marks.revision+1,updated_by=excluded.updated_by,updated_at=excluded.updated_at`).run(row.enrollmentId,input.subjectName,input.month,JSON.stringify(values),scheme.maximum,a.id,new Date().toISOString());db.prepare('INSERT INTO audit_events VALUES(?,?,?,?,?,?,?,?)').run(randomUUID(),sid,c.branchId,a.id,'monthly_marks.saved',row.enrollmentId,JSON.stringify({subject:input.subjectName,month:input.month,before:current.values,after:values}),new Date().toISOString());}return monthlyRoster(db,uid,sid,input);});}
+export function saveMonthlyMarks(db,uid,sid,input){return transaction(db,()=>{const {a,c,scheme}=selected(db,uid,sid,input);const roster=monthlyRoster(db,uid,sid,input);if(!input.subjectName||!Array.isArray(input.rows)||!input.rows.length||input.rows.length>2000)fail('اختر المادة وأدخل درجات الطلاب');const seen=new Set();for(const row of input.rows){const current=roster.rows.find(x=>x.enrollmentId===row.enrollmentId);if(!current||seen.has(row.enrollmentId))fail('طالب غير متاح أو مكرر');seen.add(row.enrollmentId);if(!Number.isInteger(row.revision)||row.revision!==current.revision)fail('تغيرت درجات أحد الطلاب من نافذة أخرى؛ أعد تحميل القائمة قبل الحفظ');if(!Array.isArray(row.values)||row.values.length!==4)fail('أدخل بنود الدرجة الأربعة');const values=row.values.map((v,i)=>{if(v===null||v==='')return null;if(typeof v!=='number'||!Number.isInteger(v)||v<0||v>scheme.limits[i])fail('أدخل درجة صحيحة دون كسور من صفر إلى الحد المسموح');return v;});db.prepare(`INSERT INTO monthly_marks(enrollment_id,subject_name,month,values_json,maximum,revision,updated_by,updated_at) VALUES(?,?,?,?,?,1,?,?) ON CONFLICT(enrollment_id,subject_name,month) DO UPDATE SET values_json=excluded.values_json,maximum=excluded.maximum,revision=monthly_marks.revision+1,updated_by=excluded.updated_by,updated_at=excluded.updated_at`).run(row.enrollmentId,input.subjectName,input.month,JSON.stringify(values),scheme.maximum,a.id,new Date().toISOString());
+ captureMonthlyPrintValues(db,uid,sid,input,current,values);
+ db.prepare('INSERT INTO audit_events VALUES(?,?,?,?,?,?,?,?)').run(randomUUID(),sid,c.branchId,a.id,'monthly_marks.saved',row.enrollmentId,JSON.stringify({subject:input.subjectName,month:input.month,before:current.values,after:values}),new Date().toISOString());}return monthlyRoster(db,uid,sid,input);});}
 
 function courseworkContext(db,uid,sid,sectionId,gradeCode=null){const {a,c}=scope(db,uid,sid);const section=gradeCode?{grade_code:gradeCode}:db.prepare('SELECT * FROM academic_sections WHERE id=? AND school_id=? AND branch_id=? AND period_id=? AND active=1').get(sectionId,sid,c.branchId,c.periodId);if(!section)fail('الصف غير متاح');const scheme=monthlyScheme(section.grade_code);const divisor=db.prepare('SELECT divisor FROM coursework_settings WHERE school_id=? AND branch_id=? AND period_id=? AND grade_code=?').get(sid,c.branchId,c.periodId,scheme.maximum===50?'1-3':'4-12')?.divisor||(scheme.maximum===50?3:4);return {a,c,section,scheme,divisor};}
 function withCoursework(db,uid,sid,input,data,sectionId){const ctx=courseworkContext(db,uid,sid,sectionId);const months=Number(input.month)<=3?['1','2','3']:['4','5','6'];data.coursework={divisor:ctx.divisor,maximum:ctx.scheme.maximum===50?50:20,gradeCode:ctx.section.grade_code,sectionId,term:Number(input.month)<=3?1:2,canEdit:['school_admin','branch_manager'].includes(ctx.a.role)};for(const row of data.rows){const subject=row.subjectName||input.subjectName;const marks=db.prepare('SELECT month,values_json FROM monthly_marks WHERE enrollment_id=? AND subject_name=? AND month IN(?,?,?)').all(row.enrollmentId,subject,...months);let otherTotal=0,otherCount=0;for(const mark of marks){if(mark.month===input.month||(ctx.scheme.maximum===40&&ctx.divisor!==6&&['3','6'].includes(mark.month)))continue;const values=JSON.parse(mark.values_json);if(values.every(v=>Number.isInteger(v))){otherTotal+=values.reduce((a,b)=>a+b,0);otherCount++;}}row.coursework={otherTotal,otherCount};}return data;}
@@ -139,7 +141,9 @@ export function monthlyReviewRoster(db,uid,sid,input){return baseMonthlyRoster(d
 export function studentGradeSummary(db,uid,sid,enrollmentId){const first=studentMonthlyRoster(db,uid,sid,{enrollmentId,month:'1'}),second=studentMonthlyRoster(db,uid,sid,{enrollmentId,month:'4'});const {c,p}=scope(db,uid,sid);const early=first.scheme.maximum===50;const calculate=(row,info)=>{const valid=row.values.every(v=>Number.isInteger(v));const count=row.coursework.otherCount+(valid?1:0);const raw=(row.coursework.otherTotal+(valid?row.values.reduce((a,b)=>a+b,0):0))/info.divisor;return {value:count?Math.round(raw):null,provisional:count*first.scheme.maximum/info.divisor<info.maximum,over:raw>info.maximum,count};};return {school:db.prepare('SELECT name FROM schools WHERE id=?').get(sid).name,period:p.name,branch:db.prepare('SELECT name FROM branches WHERE id=?').get(c.branchId).name,early,maximum:first.coursework.maximum,rows:first.rows.map((r,i)=>{const a=calculate(r,first.coursework),b=calculate(second.rows[i],second.coursework);const exams=db.prepare('SELECT term,mark FROM term_exam_marks WHERE enrollment_id=? AND subject_name=?').all(enrollmentId,r.name);const midExam=early?null:exams.find(x=>x.term===1)?.mark??null,finalExam=early?null:exams.find(x=>x.term===2)?.mark??null;const term1=r.kind===1?(early?a.value:a.value!==null&&midExam!==null?a.value+midExam:null):null,term2=r.kind===1?(early?b.value:b.value!==null&&finalExam!==null?b.value+finalExam:null):null;return {number:r.number,name:r.name,kind:r.kind,first:a,second:b,midExam,finalExam,term1,term2,total:term1!==null&&term2!==null?term1+term2:null};})};}
 
 export function studentTermExams(db,uid,sid,input){const term=Number(input.term);if(![1,2].includes(term))fail('اختر الفصل الدراسي');const roster=studentMonthlyRoster(db,uid,sid,{enrollmentId:input.enrollmentId,month:term===1?'1':'4'});if(roster.scheme.maximum===50)fail('الصفوف 1 و2 و3 تعتمد المحصلات الشهرية؛ أدخل درجاتها من الدرجات الشهرية دون اختبار فصلي منفصل');const summary=studentGradeSummary(db,uid,sid,input.enrollmentId);return {term,student:roster.student,rows:summary.rows.filter(r=>r.kind===1).map(r=>{const saved=db.prepare('SELECT mark,revision FROM term_exam_marks WHERE enrollment_id=? AND subject_name=? AND term=?').get(input.enrollmentId,r.name,term);return {...r,coursework:term===1?r.first:r.second,mark:saved?.mark??null,revision:saved?.revision||0};})};}
-export function saveStudentTermExams(db,uid,sid,input){return transaction(db,()=>{const {a,c}=scope(db,uid,sid);const current=studentTermExams(db,uid,sid,input);if(!Array.isArray(input.rows)||!input.rows.length||input.rows.length>100)fail('أدخل درجات المواد');const seen=new Set();for(const row of input.rows){const old=current.rows.find(r=>r.name===row.subjectName);if(!old||seen.has(row.subjectName))fail('مادة غير متاحة أو مكررة');seen.add(row.subjectName);if(row.revision!==old.revision)fail('تغيرت الدرجات من نافذة أخرى؛ أعد تحميلها قبل الحفظ');if(row.mark!==null&&(!Number.isInteger(row.mark)||row.mark<0||row.mark>30))fail('درجة الاختبار عدد صحيح من صفر إلى 30');db.prepare('INSERT INTO term_exam_marks VALUES(?,?,?,?,1,?,?) ON CONFLICT(enrollment_id,subject_name,term) DO UPDATE SET mark=excluded.mark,revision=term_exam_marks.revision+1,updated_by=excluded.updated_by,updated_at=excluded.updated_at').run(input.enrollmentId,row.subjectName,current.term,row.mark,a.id,new Date().toISOString());db.prepare('INSERT INTO audit_events VALUES(?,?,?,?,?,?,?,?)').run(randomUUID(),sid,c.branchId,a.id,'term_exam.saved',input.enrollmentId,JSON.stringify({term:current.term,subject:row.subjectName,before:old.mark,after:row.mark}),new Date().toISOString());}return studentTermExams(db,uid,sid,input);});}
+export function saveStudentTermExams(db,uid,sid,input){return transaction(db,()=>{const {a,c}=scope(db,uid,sid);const current=studentTermExams(db,uid,sid,input);if(!Array.isArray(input.rows)||!input.rows.length||input.rows.length>100)fail('أدخل درجات المواد');const seen=new Set();for(const row of input.rows){const old=current.rows.find(r=>r.name===row.subjectName);if(!old||seen.has(row.subjectName))fail('مادة غير متاحة أو مكررة');seen.add(row.subjectName);if(row.revision!==old.revision)fail('تغيرت الدرجات من نافذة أخرى؛ أعد تحميلها قبل الحفظ');if(row.mark!==null&&(!Number.isInteger(row.mark)||row.mark<0||row.mark>30))fail('درجة الاختبار عدد صحيح من صفر إلى 30');db.prepare('INSERT INTO term_exam_marks VALUES(?,?,?,?,1,?,?) ON CONFLICT(enrollment_id,subject_name,term) DO UPDATE SET mark=excluded.mark,revision=term_exam_marks.revision+1,updated_by=excluded.updated_by,updated_at=excluded.updated_at').run(input.enrollmentId,row.subjectName,current.term,row.mark,a.id,new Date().toISOString());
+ if(current.term===1)fillPrintBlanks(db,input.enrollmentId,'mid','',name=>name===row.subjectName?[null,old.mark??row.mark]:null);
+ db.prepare('INSERT INTO audit_events VALUES(?,?,?,?,?,?,?,?)').run(randomUUID(),sid,c.branchId,a.id,'term_exam.saved',input.enrollmentId,JSON.stringify({term:current.term,subject:row.subjectName,before:old.mark,after:row.mark}),new Date().toISOString());}return studentTermExams(db,uid,sid,input);});}
 
 export function classTermExams(db,uid,sid,input){const term=Number(input.term);if(![1,2].includes(term))fail('اختر الفصل الدراسي');const base=monthlyRoster(db,uid,sid,{sectionId:input.sectionId,subjectName:input.subjectName,month:term===1?'1':'4'});if(base.scheme.maximum===50)fail('الصفوف 1 و2 و3 تعتمد المحصلات الشهرية؛ أدخل درجاتها من الدرجات الشهرية دون اختبار فصلي منفصل');return {term,subjects:base.subjects,rows:base.rows.filter(r=>r.kind===1).map(r=>{const saved=studentTermExams(db,uid,sid,{enrollmentId:r.enrollmentId,term}).rows.find(x=>x.name===input.subjectName);return {...saved,enrollmentId:r.enrollmentId,subjectName:input.subjectName,name:r.name,number:r.number};})};}
 export function saveClassTermExams(db,uid,sid,input){return transaction(db,()=>{const current=classTermExams(db,uid,sid,input);if(!Array.isArray(input.rows)||!input.rows.length||input.rows.length>2000)fail('أدخل درجات الطلاب');const seen=new Set();for(const row of input.rows){if(seen.has(row.enrollmentId)||!current.rows.some(r=>r.enrollmentId===row.enrollmentId))fail('طالب غير متاح أو مكرر');seen.add(row.enrollmentId);saveStudentTermExams(db,uid,sid,{enrollmentId:row.enrollmentId,term:input.term,rows:[{subjectName:input.subjectName,revision:row.revision,mark:row.mark}]});}return classTermExams(db,uid,sid,input);});}
@@ -156,6 +160,54 @@ function printSignature(uid,sid,c,kind,month,id,issued,rows){
   .update(JSON.stringify([uid,sid,c.branchId,c.periodId,kind,month,id,issued,rows]))
   .digest('hex');
 }
+// A printed blank is not a grade. Freeze its first official value only, in the
+// same transaction as the grade write. A correction or deletion never resets it.
+function fillPrintBlanks(db,id,kind,month,readValues){
+ const print=db.prepare('SELECT marks FROM certificate_first_prints WHERE enrollment_id=? AND kind=? AND month=?').get(id,kind,month);
+ if(!print)return;
+ const rows=JSON.parse(print.marks);
+ let changed=false;
+ for(const [name,baseline] of rows){
+  if(!baseline.includes(null))continue;
+  const values=readValues(name,baseline);
+  if(!values)continue;
+  for(let i=0;i<baseline.length;i++){
+   if(baseline[i]===null&&Number.isInteger(values[i])){
+    baseline[i]=values[i];
+    changed=true;
+   }
+  }
+ }
+ if(changed)db.prepare('UPDATE certificate_first_prints SET marks=? WHERE enrollment_id=? AND kind=? AND month=?')
+  .run(JSON.stringify(rows),id,kind,month);
+}
+
+function captureMonthlyPrintValues(db,uid,sid,input,current,values){
+ const id=current.enrollmentId;
+ fillPrintBlanks(db,id,'monthly',input.month,name=>name===input.subjectName?
+  values.map((value,i)=>current.values[i]??value):null);
+ if(Number(input.month)<=3){
+  fillPrintBlanks(db,id,'mid','',(name,baseline)=>{
+   if(name!==input.subjectName||baseline[0]!==null)return;
+   const row=studentGradeSummary(db,uid,sid,id).rows.find(r=>r.name===name);
+   return [row?.first.value];
+  });
+ }
+}
+
+// A grade may have been entered while the first print dialog was open.
+function capturePendingPrintValues(db,uid,sid,id,kind,month,rows){
+ if(!rows.some(([,values])=>values.includes(null)))return;
+ const values=new Map();
+ if(kind==='monthly'){
+  for(const row of db.prepare('SELECT subject_name,values_json FROM monthly_marks WHERE enrollment_id=? AND month=?').all(id,month))
+   values.set(row.subject_name,JSON.parse(row.values_json));
+ }else{
+  for(const row of studentGradeSummary(db,uid,sid,id).rows)values.set(row.name,[row.first.value,row.midExam]);
+ }
+ fillPrintBlanks(db,id,kind,month,name=>values.get(name));
+}
+
 function annotateCertificates(db,uid,sid,input,certificates){
  const {c}=scope(db,uid,sid);
  const month=input.kind==='monthly'?String(input.month):'';
@@ -172,7 +224,7 @@ function annotateCertificates(db,uid,sid,input,certificates){
   const original=new Map(JSON.parse(prior.marks));
   for(const row of card.rows){
    const before=original.get(row.name);
-   row.changed=row.values.map((value,i)=>value!==(before?.[i]??null));
+   row.changed=row.values.map((value,i)=>Number.isInteger(before?.[i])&&value!==before[i]);
   }
  }
 }
@@ -194,7 +246,10 @@ export function confirmCertificatePrint(db,uid,sid,{kind,month,items}){
    if(!Number.isSafeInteger(issued)||issued>now||now-issued>7200000||!Array.isArray(rows)||
       signature!==printSignature(uid,sid,c,kind,month,id,issued,rows)||!eligible.get(id,sid,c.periodId,c.branchId))
     fail('تعذّر التحقق من الطباعة الأولى. أعد عرض الشهادات وطباعتها.');
-   saved+=insert.run(id,kind,month,JSON.stringify(rows),uid,new Date(now).toISOString()).changes;
+   if(insert.run(id,kind,month,JSON.stringify(rows),uid,new Date(now).toISOString()).changes){
+    capturePendingPrintValues(db,uid,sid,id,kind,month,rows);
+    saved++;
+   }
   }
   return {saved};
  });

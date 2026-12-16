@@ -41,11 +41,11 @@ test('confirmed print, not preview, freezes only printed students and original o
   assert.equal(confirmCertificatePrint(...args,competing).saved,0);
   assert.equal(confirmCertificatePrint(...args,request).saved,0);
   assert.equal(proof(read()).items.length,1);
-  assert.deepEqual(marks(read()),['0','—','18']);
+  assert.deepEqual(marks(read()),['—','18']);
   assert.deepEqual(marks(read({month:'2'})),[]);
   assert.deepEqual(marks(read({kind:'mid'})),[]);
   assert.ok(read({kind:'final'}).certificates.every(c=>!c.firstPrint));
-  write(2,[10,null,0,15]);
+  write(2,[10,0,0,15]);
   assert.deepEqual(marks(read()),[]);
  });}finally{f.db.close();}
 });
@@ -63,9 +63,47 @@ test('midyear print separates coursework and exam from monthly marks and does no
   exam(1,22);
   assert.deepEqual(marks(read('mid')),['22']);
   saveMonthlyMarks(...args,{sectionId:f.section,month:'1',subjectName:'الرياضيات',rows:[{enrollmentId:f.eid,revision:0,values:[5,10,5,20]}]});
-  assert.deepEqual(read('mid').certificates[0].rows[0].changed,[true,true]);
+  assert.deepEqual(read('mid').certificates[0].rows[0].changed,[false,true]);
   assert.deepEqual(marks(read('monthly')),[]);
   exam(2,20);
-  assert.deepEqual(read('mid').certificates[0].rows[0].changed,[true,false]);
+  assert.deepEqual(read('mid').certificates[0].rows[0].changed,[false,false]);
+ });}finally{f.db.close();}
+});
+
+test('monthly first entry after printing is unmarked, later edits compare per cell even without a reprint',()=>{
+ const f=fixture();
+ try{workspaceScope.run(f.context,()=>{
+  const args=[f.db,f.uid,f.sid];
+  const read=()=>certificatePreview(...args,input);
+  const write=(revision,values,extra=[])=>saveMonthlyMarks(...args,{sectionId:f.section,month:'1',subjectName:'الرياضيات',rows:[{enrollmentId:f.eid,revision,values},...extra]});
+  write(0,[null,7,null,null]);
+  assert.equal(confirmCertificatePrint(...args,proof(read())).saved,1);
+  assert.throws(()=>write(1,[5,7,3,12],[{enrollmentId:'invalid'}]));
+  write(1,[0,7,null,15]);
+  assert.deepEqual(marks(read()),[]);
+  write(2,[1,8,3,15]);
+  assert.deepEqual(marks(read()),['1','8']);
+  write(3,[0,7,4,18]);
+  assert.deepEqual(marks(read()),['4','18']);
+  write(4,[0,7,3,15]);
+  assert.deepEqual(marks(read()),[]);
+  assert.equal(proof(read()).items.length,0);
+ });}finally{f.db.close();}
+});
+test('first entry of a missing midyear exam and coursework is not a correction, even for zero',()=>{
+ const f=fixture();
+ try{workspaceScope.run(f.context,()=>{
+  const args=[f.db,f.uid,f.sid];
+  f.db.prepare("UPDATE academic_sections SET grade_code='4' WHERE id=?").run(f.section);
+  const read=()=>certificatePreview(...args,{...input,kind:'mid',gradeFrom:'4',gradeTo:'4'});
+  const exam=(revision,mark)=>saveStudentTermExams(...args,{enrollmentId:f.eid,term:1,rows:[{subjectName:'الرياضيات',revision,mark}]});
+  const monthly=(revision,last)=>saveMonthlyMarks(...args,{sectionId:f.section,month:'1',subjectName:'الرياضيات',rows:[{enrollmentId:f.eid,revision,values:[5,10,5,last]}]});
+  confirmCertificatePrint(...args,proof(read()));
+  exam(0,0);monthly(0,20);
+  assert.deepEqual(marks(read()),[]);
+  exam(1,12);monthly(1,10);
+  assert.deepEqual(read().certificates[0].rows[0].changed,[true,true]);
+  exam(2,0);monthly(2,20);
+  assert.deepEqual(marks(read()),[]);
  });}finally{f.db.close();}
 });
