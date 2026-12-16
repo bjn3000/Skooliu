@@ -43,3 +43,20 @@ test('year-end archive requires complete official grades, detects changes and re
   f.db.prepare("UPDATE students SET name='Changed live name' WHERE id=?").run(f.student);assert.deepEqual(archiveDetail(f.db,f.uid,f.sid,row.id).snapshot,before);
  });}finally{f.db.close();}
 });
+
+test('Ahmed filter searches existing archive names before paging and keeps literal number matching',()=>{
+ const f=fixture();try{
+  saveCertificateRequirements(f.db,f.uid,f.sid,{revision:0,required:['year']});
+  const entries=['فاطمة أحمد','فاطمه احمد','هند سالم'].map((name,i)=>{
+   const e=entry();e.key+='|'+i;e.number=String(10+i);e.snapshot.certificates[0].student.name=name;return e;
+  });
+  importArchiveEntries(f.db,f.uid,f.sid,entries);
+  const find=q=>archiveSearch(f.db,f.uid,f.sid,{q});
+  for(const q of ['فاطمة احمد','فاطمه أَحْمَد'])assert.equal(find(q).total,2);
+  assert.equal(find('١٠').total,1);
+  assert.equal(find('1').total,0);
+  assert.equal(find('%').total,0);
+  assert.equal(find('_').total,0);
+  assert.equal(find('١٠').rows[0].name,'فاطمة أحمد');
+ }finally{f.db.close();}
+});

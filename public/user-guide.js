@@ -170,7 +170,7 @@
   for(const group of [...new Set(topics.map(t=>t.group))]){const optgroup=make('optgroup');optgroup.label=group;for(const topic of topics.filter(t=>t.group===group))optgroup.append(new Option(topic.title,topic.id));choose.append(optgroup);}chooseLabel.append(choose);
   const content=make('article');content.id='school-help-content';
   const footer=make('p','يعرض الدليل الوظائف المتاحة بحسب صلاحية الحساب والتطبيقات المفعلة. آخر تحديث ٣٠ نوفمبر ٢٠٢٦.','school-help-footer');dialog.append(heading,chooseLabel,content,footer);document.body.append(dialog);
-  const normalize=value=>String(value).normalize('NFKC').replace(/[\u064b-\u065f\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').toLowerCase();
+  const normalize=ahmedFilter;
   function closeMenu(focus=false){menu.hidden=true;toggle.setAttribute('aria-expanded','false');if(focus)toggle.focus();}
   function renderMenu(){list.replaceChildren();const q=normalize(search.value.trim()),matches=topics.filter(t=>normalize(JSON.stringify(t)).includes(q));
     let group='';for(const topic of matches){if(topic.group!==group){group=topic.group;list.append(make('h3',group));}const button=make('button',topic.title);button.type='button';button.dataset.helpTopic=topic.id;button.onclick=()=>openTopic(topic.id);list.append(button);}if(!matches.length)list.append(make('p','لا يوجد موضوع مطابق. جرّب كلمة أقصر.','school-help-empty'));

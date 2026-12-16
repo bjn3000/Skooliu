@@ -1,3 +1,4 @@
+import {ahmedFilter} from '../core/ahmed-filter.mjs';
 import {preparePreparatorySnapshot} from './preparatory-certificate.mjs';
 import {archiveCertificatePolicy,certificateRequirementPolicy,missingCertificateFields,requireCertificateFields} from './certificate-requirements.mjs';
 import {correctArchivedAssessment} from './archive-assessment.mjs';
@@ -24,7 +25,12 @@ export function archiveSearch(db,uid,sid,input={}){
  const grades=db.prepare('SELECT grade_code AS code,MIN(grade_name) AS name FROM certificate_archive WHERE '+base+' GROUP BY grade_code ORDER BY CAST(grade_code AS INTEGER),grade_code').all(...args);
  const sections=db.prepare("SELECT DISTINCT section FROM certificate_archive WHERE "+base+" AND TRIM(COALESCE(section,''))<>'' ORDER BY section").all(...baseArgs).map(r=>r.section);
  if(input.year){where.push('year_key=?');args.push(String(input.year));}if(input.grade){where.push('grade_code=?');args.push(String(input.grade));}if(input.section){where.push('section=?');args.push(String(input.section));}
- if(input.q){const q=normalize(input.q);if(q.length>200)fail('نص البحث طويل');where.push('(search_name LIKE ? ESCAPE \'\\\' OR student_number=?)');args.push('%'+q.replace(/[\\%_]/g,m=>'\\'+m)+'%',String(input.q).trim());}
+ if(input.q){
+  const q=ahmedFilter(input.q);
+  if(q.length>200)fail('نص البحث طويل');
+  // Match old and new snapshots before counting and paging. Keep numbers exact and wildcards literal.
+  if(q){where.push('(instr(ahmed_filter(name),?)>0 OR ahmed_filter(student_number)=?)');args.push(q,q);}
+ }
  const all=input.all==='1'||input.all===true;
  const page=all?1:Math.max(1,Math.min(100000,Number(input.page)||1));if(!Number.isInteger(page))fail('رقم الصفحة غير صحيح');
  const total=db.prepare('SELECT COUNT(*) n FROM certificate_archive WHERE '+where.join(' AND ')).get(...args).n;

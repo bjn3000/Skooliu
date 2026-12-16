@@ -872,3 +872,14 @@ aside > .brand{text-align:center;width:100%}aside > .brand span{text-align:cente
  .report-inline-buttons button{flex:1 1 auto}
  .contact-report-filters .report-section-field,.mark-sheet-filters .report-section-field{flex:1 1 180px}
 }
+
+@media screen {
+ .ahmed-suggestions:popover-open{
+  position:fixed;inset:auto;margin:0;padding:4px;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;
+  background:white;color:#193f51;border:1px solid #bed3db;border-radius:8px;box-shadow:0 6px 18px #18354d22;
+  font:500 14px/1.6 var(--ui-body,Tahoma);direction:rtl;text-align:right
+ }
+ .ahmed-suggestions [role=option]{padding:6px 9px;cursor:pointer;overflow-wrap:anywhere;border-radius:5px}
+ .ahmed-suggestions [role=option]:is(:hover,[aria-selected=true]){background:#e2f3ef;color:#075d57}
+}
+@media print{.ahmed-suggestions{display:none!important}}

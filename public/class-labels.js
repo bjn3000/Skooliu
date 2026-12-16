@@ -28,7 +28,7 @@ globalThis.classLabels=(()=>{
   return /^(?:ه|هاء)$/.test(text.replace(/[ـ\u064b-\u065f\u0670]/g,'').trim())?'هـ':text;
  }
  function matches(query,...values){
-  const normalize=s=>String(s??'').replace(/ـ/g,'').replace(/[إأآ]/g,'ا').replace(/[٠-٩]/g,n=>String(n.charCodeAt(0)-1632)).replace(/[—/]/g,' ').replace(/\s+/g,' ').trim();
+  const normalize=s=>ahmedFilter(String(s??'').replace(/[—/]/g,' '));
   const q=normalize(query);
   return !q||values.some(v=>normalize(v).includes(q));
  }
@@ -45,7 +45,7 @@ globalThis.classLabels=(()=>{
 })();
 
 // Search only. Keep original student names and IDs for display, saves and linking.
-globalThis.normalizeStudentName = function normalizeStudentName(value) {
+globalThis.ahmedFilter = function ahmedFilter(value) {
  return String(value ?? '').normalize('NFKD')
   .replace(/[\u064B-\u065F\u0670\u0640]/g,'')
   .replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')
@@ -53,3 +53,5 @@ globalThis.normalizeStudentName = function normalizeStudentName(value) {
   .replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776))
   .replace(/\s+/g,' ').trim().toLowerCase();
 };
+// Backwards compatibility for the installed student workbench.
+globalThis.normalizeStudentName = globalThis.ahmedFilter;

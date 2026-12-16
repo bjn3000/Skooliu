@@ -3,6 +3,7 @@ let archiveData=null,archiveSelected=null,archiveRequest=0;
 const archivePath=suffix=>'/api/schools/'+actor.schoolId+'/certificate-archive'+(suffix||'');
 const archiveEscape=value=>shellEscape(value);
 async function openCertificateArchive(){await navigateSchool('certificate-archive');if(schoolPage!=='certificate-archive')return;const root=$('certificate-archive-panel');root.innerHTML='<form id="archive-search" class="archive-filters"><button type="button" id="archive-required-toggle" popovertarget="archive-requirements" class="archive-required-toggle" aria-expanded="false" aria-controls="archive-requirements" title="تحديد الحقول الإلزامية للشهادات"><svg aria-hidden="true" width="16" height="20" viewBox="0 0 16 20"><rect x="4" y="1" width="8" height="7" fill="none" stroke="currentColor"/><rect x="4" y="12" width="8" height="7" fill="none" stroke="currentColor"/></svg> الحقول الإلزامية</button><label class="archive-filter-year">العام الدراسي<select id="archive-year"><option value="">كل السنوات</option></select></label><label class="archive-filter-query">اسم الطالب أو رقمه<input id="archive-query" type="search" maxlength="200" placeholder="اسم الطالب أو رقمه"></label><label class="archive-filter-grade">الصف<select id="archive-grade"><option value="">كل الصفوف</option></select></label><label class="archive-filter-section">الشعبة<input id="archive-section" list="archive-section-options" maxlength="40" placeholder="اختر أو اكتب" autocomplete="off"><datalist id="archive-section-options"></datalist></label><button>بحث</button></form><div id="archive-requirements" popover="auto" role="dialog" aria-label="الحقول الإلزامية"></div><p id="archive-status" class="archive-state" role="status"></p><div id="archive-list"></div><section id="archive-detail"></section><p class="archive-explanation">مرجع مستقل لجميع السنوات؛ الشهادة تعرض القيم المحفوظة وقت الأرشفة. التصحيح ينشئ نسخة جديدة مع سجل رقابة.</p>';
+ attachAhmedSuggestions($('archive-section'));
  $('archive-required-toggle').onclick=()=>{const panel=$('archive-requirements'),rect=$('archive-required-toggle').getBoundingClientRect();panel.style.left=Math.max(8,Math.min(rect.right-280,innerWidth-288))+'px';panel.style.top=Math.max(8,Math.min(rect.bottom+4,innerHeight-440))+'px';};$('archive-requirements').ontoggle=e=>{$('archive-required-toggle').setAttribute('aria-expanded',String(e.newState==='open'));if(e.newState==='open')requestAnimationFrame(()=>{$('archive-requirements').scrollTop=0;});};$('archive-search').onsubmit=e=>{e.preventDefault();loadArchive();};await loadArchive(true);await showCertificateRequirements();
 }
 async function loadArchive(options=false){
@@ -83,5 +84,8 @@ async function showCertificateRequirements(){
 
 function archiveSectionValue(){
  const raw=$('archive-section').value.trim(),sections=$('archive-section-options').rawSections||[];
- return sections.includes(raw)?raw:sections.find(s=>classLabels.section(s)===classLabels.section(raw))??raw;
+ const exact=sections.find(s=>classLabels.section(s)===classLabels.section(raw));
+ if(sections.includes(raw)||!raw)return raw;
+ const matches=sections.filter(s=>ahmedFilter(s)===ahmedFilter(raw));
+ return exact??(matches.length===1?matches[0]:raw);
 }

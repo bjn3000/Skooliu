@@ -85,7 +85,8 @@ dailyLine=function(line={}){
  const tr=document.createElement('tr'),cell=(node)=>{const td=tr.insertCell();td.append(node);},n=document.createElement('span');n.className='daily-row-number';cell(n);
  const accounts=chartData.accounts.filter(a=>a.kind==='posting'&&(a.active||a.id===line.account_id)&&(!a.branch_id||a.branch_id===$('daily-branch').value)),id=document.createElement('input'),name=document.createElement('input');id.type='hidden';id.className='daily-account';id.value=line.account_id||'';name.className='daily-account-name';name.placeholder='رقم الحساب أو اسمه';name.setAttribute('aria-label','الحساب');name.setAttribute('list','daily-account-options');name.autocomplete='off';const current=accounts.find(a=>a.id===id.value);name.value=current?current.code+' — '+current.name:'';const td=tr.insertCell();td.append(name,id);
  const list=$('daily-account-options'),optionsKey=accounts.map(a=>a.id+'|'+a.code+'|'+a.name).join('\n');if(list.dataset.key!==optionsKey){list.replaceChildren(...accounts.map(a=>new Option(a.code+' — '+a.name,a.code+' — '+a.name)));list.dataset.key=optionsKey;}
- const resolveAccount=()=>{const value=name.value.trim(),match=accounts.find(a=>a.code===value||a.code+' — '+a.name===value);id.value=match?.id||'';};name.addEventListener('input',resolveAccount);name.addEventListener('change',()=>{resolveAccount();const selected=accounts.find(a=>a.id===id.value);if(selected)name.value=selected.code+' — '+selected.name;dailyGridValidity();});
+ attachAhmedSuggestions(name,()=>accounts.map(a=>a.code+' — '+a.name));
+ const resolveAccount=()=>{const value=name.value.trim(),code=/^[0-9٠-٩۰-۹]+$/.test(value)?ahmedFilter(value):value,match=accounts.find(a=>a.code===code||a.code+' — '+a.name===value);id.value=match?.id||'';};name.addEventListener('input',resolveAccount);name.addEventListener('change',()=>{resolveAccount();const selected=accounts.find(a=>a.id===id.value);if(selected)name.value=selected.code+' — '+selected.name;dailyGridValidity();});
  for(const key of ['debit','credit']){const input=document.createElement('input');input.className='daily-'+key;input.inputMode='decimal';input.placeholder='0.00';input.setAttribute('aria-label',key==='debit'?'مدين':'دائن');input.value=line['original_'+key]??(line[key]?(line[key]/100).toFixed(2):'');cell(input);}
  const cur=document.createElement('select');cur.className='daily-currency';cur.setAttribute('aria-label','العملة');for(const code of ['YER','SAR','USD','OMR','AED'])cur.add(new Option(code,code));cur.value=line.transaction_currency||$('daily-currency').value;cell(cur);
  const rate=document.createElement('input');rate.className='daily-rate';rate.inputMode='decimal';rate.setAttribute('aria-label','سعر الصرف');rate.value=line.exchange_rate||(cur.value===(dailyData.baseCurrency||'YER')?'1':$('daily-rate').value);cell(rate);cur.onchange=()=>{rate.value=cur.value===(dailyData.baseCurrency||'YER')?'1':'';dailyTotals();};
@@ -93,6 +94,27 @@ dailyLine=function(line={}){
  const remove=document.createElement('button');remove.type='button';remove.className='text-button';remove.textContent='×';remove.setAttribute('aria-label','حذف السطر');remove.onclick=()=>{tr.remove();financeEntryDirty=true;ensureDailySpare();dailyTotals();};cell(remove);
  tr.addEventListener('input',()=>{ensureDailySpare();dailyTotals();});tr.addEventListener('change',()=>{ensureDailySpare();dailyTotals();});$('daily-lines').append(tr);dailyGridValidity();
 };
+function installFinanceHistorySearch(kind,history){
+ const list=$(kind+'-list'),input=document.createElement('input'),empty=document.createElement('p');
+ input.type='search';input.id=kind+'-history-search';input.autocomplete='off';
+ input.placeholder=kind==='daily'?'رقم القيد أو البيان':'رقم السند أو اسم الجهة';
+ input.setAttribute('aria-label','بحث في '+history.querySelector('summary').textContent);
+ input.setAttribute('aria-controls',list.id);
+ empty.setAttribute('role','status');empty.textContent='لا توجد نتائج مطابقة في السجل.';empty.hidden=true;
+ history.insertBefore(input,list);history.append(empty);
+ const filter=()=>{
+  const q=ahmedFilter(input.value);
+  let shown=0;
+  for(const row of list.children){
+   const text=kind==='daily'?row.querySelector('strong')?.textContent:row.firstChild?.textContent;
+   row.hidden=!!q&&!ahmedFilter(text).includes(q);
+   if(!row.hidden)shown++;
+  }
+  empty.hidden=!q||!list.children.length||shown>0;
+ };
+ input.addEventListener('input',filter);
+ new MutationObserver(filter).observe(list,{childList:true});
+}
 function compactFinanceFields(){
  for(const kind of financeEntryKinds){
   const dialog=$(kind+'-dialog'),grid=dialog.querySelector(kind==='daily'?'.form-grid':'.voucher-form-grid');dialog.classList.add('finance-compact');grid.classList.add('finance-fields');
@@ -113,7 +135,7 @@ function installFinanceEntry(){
  const table=$('daily-lines').closest('table');table.classList.add('daily-grid');table.tHead.rows[0].replaceChildren(...['القيد/السطر','الحساب','مدين','دائن','العملة','سعر الصرف','بيان السطر',''].map(t=>{const th=document.createElement('th');th.textContent=t;return th;}));
  for(const kind of financeEntryKinds){
   const panel=$('voucher-panel-'+kind),intro=panel.querySelector(':scope > p');if(intro)intro.hidden=true;
-  const history=document.createElement('details');history.id=kind+'-history';history.className='finance-history';const summary=document.createElement('summary');summary.textContent=kind==='daily'?'سجل القيود اليومية':kind==='receipt'?'سجل سندات القبض':'سجل سندات الصرف';history.append(summary,$(kind+'-new'),$(kind+'-list'));panel.append(history);
+  const history=document.createElement('details');history.id=kind+'-history';history.className='finance-history';const summary=document.createElement('summary');summary.textContent=kind==='daily'?'سجل القيود اليومية':kind==='receipt'?'سجل سندات القبض':'سجل سندات الصرف';history.append(summary,$(kind+'-new'),$(kind+'-list'));panel.append(history);installFinanceHistorySearch(kind,history);
   const status=document.createElement('p');status.id=kind+'-save-status';status.className='finance-save-status';status.setAttribute('role','status');panel.prepend(status);
   const form=$(kind+'-form');form.onsubmit=e=>financeSubmit(kind,e);for(const event of ['input','change'])form.addEventListener(event,()=>{financeEntryDirty=true;status.textContent='';});$(kind+'-date').addEventListener('change',()=>financeSetPeriod(kind));
   $(kind+'-dialog').addEventListener('cancel',e=>{if(!financeCanLeave())e.preventDefault();});

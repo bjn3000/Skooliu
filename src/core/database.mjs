@@ -1,7 +1,9 @@
+import {ahmedFilter} from './ahmed-filter.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 export function openDatabase(path=':memory:') {
  const db=new DatabaseSync(path);
+ db.function('ahmed_filter',{deterministic:true},ahmedFilter);
  db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
  const {user_version:version}=db.prepare('PRAGMA user_version').get();
  if(version>64){db.close();throw new Error('Unsupported database version');}

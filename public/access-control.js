@@ -50,8 +50,8 @@ function drawAccessDetail(){
  $('access-review').onclick=()=>reviewAccessRole().catch(e=>message(e.message,true));drawAccessPermissionRows();
 }
 function drawAccessPermissionRows(){
- const query=$('access-search').value.trim(),table=reportTable(['الإجراء','سماح'],[]),body=table.createTBody();table.classList.add('workspace-sheet');let group='';
- for(const p of accessData.catalog.filter(p=>p.bases.includes(accessDraft.baseRole))){const checked=accessDraft.permissions.includes(p.key),changed=checked!==accessDraft.original.includes(p.key);if(query&&!p.label.includes(query))continue;if($('access-only').checked&&!checked)continue;if($('access-changed').checked&&!changed)continue;
+ const query=ahmedFilter($('access-search').value),table=reportTable(['الإجراء','سماح'],[]),body=table.createTBody();table.classList.add('workspace-sheet');let group='';
+ for(const p of accessData.catalog.filter(p=>p.bases.includes(accessDraft.baseRole))){const checked=accessDraft.permissions.includes(p.key),changed=checked!==accessDraft.original.includes(p.key);if(query&&!ahmedFilter(p.label).includes(query))continue;if($('access-only').checked&&!checked)continue;if($('access-changed').checked&&!changed)continue;
  if(group!==p.group){group=p.group;const c=body.insertRow().insertCell();c.colSpan=2;c.textContent=group;c.className='access-group';}
  const row=body.insertRow();row.insertCell().textContent=p.label;const box=document.createElement('input');box.type='checkbox';box.checked=checked;box.dataset.permission=p.key;box.setAttribute('aria-label',p.label);box.onchange=()=>{
  const chosen=new Set(accessDraft.permissions);

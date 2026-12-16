@@ -205,3 +205,10 @@
   :is(#opening-dialog,#treasury-dialog,#chart-account-dialog) .form-grid{grid-template-columns:minmax(0,1fr)}
  }
 }
+
+@media screen {
+ #school-vouchers .finance-history>input[type=search]{
+  width:min(100%,300px);min-height:32px;margin:3px 0 7px;padding:4px 9px;
+  border:1px solid #bfd3de;border-radius:6px;font-size:14px
+ }
+}

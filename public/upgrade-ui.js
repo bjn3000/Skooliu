@@ -178,8 +178,8 @@ $('grade-batch-post').onclick=async()=>{
 };
 
 function renderGradeRequestList(){
- const status=$('grade-request-status').value,q=$('grade-request-search').value.trim().toLocaleLowerCase();
- const rows=gradeRequestRows.filter(r=>gradeRequestMatchesStatus(r,status)&&(!q||[r.number,r.createdByName,r.reason].join(' ').toLocaleLowerCase().includes(q)));
+ const status=$('grade-request-status').value,q=ahmedFilter($('grade-request-search').value);
+ const rows=gradeRequestRows.filter(r=>gradeRequestMatchesStatus(r,status)&&(!q||ahmedFilter([r.number,r.createdByName,r.reason].join(' ')).includes(q)));
  const table=document.createElement('table');table.className='accounts-table';const header=table.createTHead().insertRow();
  const batch=showGradeBatch();
  if(batch){
