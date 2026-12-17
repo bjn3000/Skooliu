@@ -1,3 +1,4 @@
+import {subscriptionStatus} from './subscriptions.mjs';
 import {initializeChart} from './accounts.mjs';
 import {randomUUID} from 'node:crypto';
 import {actorFor,requireRole,requireSchool} from '../core/access.mjs';
@@ -17,6 +18,22 @@ export function validateSchoolImage(value){
 }
 function view(row){return{id:row.id,loginCode:row.login_code,tenantSlug:row.tenant_slug,name:row.name,nameEn:row.name_en,logo:row.logo,republicLogo:row.republic_logo,educationLogo:row.education_logo,active:!!row.active,createdAt:row.created_at,profile:JSON.parse(row.profile_json)};}
 function schoolAudit(db,a,id,keys){db.prepare('INSERT INTO audit_events VALUES(?,?,?,?,?,?,?,?)').run(randomUUID(),id,null,a.id,'school.profile_updated',id,JSON.stringify({fields:keys,actorRole:a.role,platformSupport:a.role==='platform_owner'}),new Date().toISOString());}
-export function listSchools(db,actorId){const a=actorFor(db,actorId);requireRole(a,['platform_owner','school_admin','general_accountant','branch_accountant','branch_manager','deputy','student_affairs','teacher','administrative']);const rows=a.role==='platform_owner'?db.prepare('SELECT * FROM schools ORDER BY created_at DESC,id').all():db.prepare('SELECT * FROM schools WHERE id=?').all(a.school_id);return rows.map(view);}
+export function listSchools(db,actorId){
+ const a=actorFor(db,actorId);
+ requireRole(a,['platform_owner','school_admin','general_accountant','branch_accountant','branch_manager','deputy','student_affairs','teacher','administrative']);
+ if(a.role!=='platform_owner')return db.prepare('SELECT * FROM schools WHERE id=?').all(a.school_id).map(view);
+ const now=Date.now();
+ const rows=db.prepare(`SELECT s.*,
+   (SELECT count(*) FROM branches WHERE school_id=s.id AND active=1) branch_count,
+   (SELECT count(*) FROM users WHERE school_id=s.id AND active=1) user_count,
+   (SELECT count(*) FROM students WHERE school_id=s.id AND active=1) student_count,
+   (SELECT max(created_at) FROM audit_events WHERE school_id=s.id) last_activity
+   FROM schools s ORDER BY s.created_at DESC,s.id`).all();
+ return rows.map(row=>{
+   const {effectiveState,daysRemaining}=subscriptionStatus(db,row.id,now);
+   return {...view(row),overview:{effectiveState,daysRemaining,branches:row.branch_count,
+     students:row.student_count,users:row.user_count,lastActivity:row.last_activity}};
+ });
+}
 export function updateSchool(db,actorId,id,changes){return transaction(db,()=>{const a=actorFor(db,actorId);requireRole(a,['platform_owner','school_admin']);requireSchool(a,id);const row=db.prepare('SELECT * FROM schools WHERE id=?').get(id);if(!row)deny();if(!changes||typeof changes!=='object'||Array.isArray(changes))throw new DomainError('INVALID_INPUT','بيانات غير صحيحة');if(Object.keys(changes).some(k=>!['name','nameEn','logo','republicLogo','educationLogo','profile'].includes(k)))throw new DomainError('INVALID_INPUT','حقل غير معروف');const identity=['name','nameEn','logo','republicLogo','educationLogo'].some(k=>Object.hasOwn(changes,k));if(identity&&a.role!=='platform_owner')deny();const next={...row};if(Object.hasOwn(changes,'name'))next.name=requiredText(changes.name,'اسم المدرسة مطلوب');if(Object.hasOwn(changes,'nameEn')){if(typeof changes.nameEn!=='string'||changes.nameEn.length>200)throw new DomainError('INVALID_INPUT','الاسم الإنجليزي غير صحيح');next.name_en=changes.nameEn.trim();}if(Object.hasOwn(changes,'logo'))next.logo=validateSchoolImage(changes.logo);if(Object.hasOwn(changes,'republicLogo'))next.republic_logo=validateSchoolImage(changes.republicLogo);if(Object.hasOwn(changes,'educationLogo'))next.education_logo=validateSchoolImage(changes.educationLogo);if(Object.hasOwn(changes,'profile'))next.profile_json=JSON.stringify({...JSON.parse(row.profile_json),...profile(changes.profile)});db.prepare('UPDATE schools SET name=?,name_en=?,logo=?,profile_json=?,republic_logo=?,education_logo=? WHERE id=?').run(next.name,next.name_en,next.logo,next.profile_json,next.republic_logo,next.education_logo,id);schoolAudit(db,a,id,Object.keys(changes));return view(next);});}
 export function addSchool(db,actorId,values){return transaction(db,()=>{const a=actorFor(db,actorId);requireRole(a,['platform_owner']);const id=createSchool(db,actorId,{name:values.name});const school=updateSchool(db,actorId,id,values);initializeChart(db,actorId,id);return school;});}

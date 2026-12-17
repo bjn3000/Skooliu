@@ -66,7 +66,7 @@
   };
   updateBackToTop();
   if(landing){
-    const features=['UsersRound','CalendarCheck2','BookOpen','ChartNoAxesCombined','BusFront','ShieldCheck'];
+    const features=['UsersRound','CalendarCheck2','BookOpen','ChartNoAxesCombined','BusFront','ShieldCheck','Award','ClipboardList'];
     document.querySelectorAll('.cards article label').forEach((el,i)=>icon(el,features[i]));
     document.querySelectorAll('.strip span').forEach((el,i)=>icon(el,['School','UsersRound','WalletCards','Network'][i]));
     document.querySelectorAll('.contact-actions .whatsapp-link').forEach(el=>icon(el,'MessagesSquare'));
