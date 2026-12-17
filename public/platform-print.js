@@ -18,7 +18,7 @@
       if(old){const replacement=footer(doc,value);old.replaceChildren(...replacement.childNodes);}
       else{old=footer(doc,value);old.classList.add('platform-certificate-footer');card.append(old);}
      }
-    }else{sheet.classList.add('platform-branded-sheet');for(const old of sheet.querySelectorAll(':scope>footer>span'))if(old.textContent.trim()==='Skoolio')old.remove();sheet.append(footer(doc,value));}
+    }else{sheet.classList.add('platform-branded-sheet');for(const old of sheet.querySelectorAll(':scope>footer>span'))if(/^Skooli[uo]$/.test(old.textContent.trim()))old.remove();sheet.append(footer(doc,value));}
    }
   }else{doc.body.classList.add('platform-print-flow');const f=footer(doc,value);f.classList.add('platform-flow-footer');doc.body.prepend(f);}
   return '<!doctype html>'+doc.documentElement.outerHTML;
