@@ -1472,3 +1472,70 @@
  #workspace #monthly-table table.monthly-mobile-grid td.monthly-coursework small{font-size:10px;white-space:normal}
  .design-school #workspace #monthly-dialog.monthly-by-class .monthly-footnote{font-size:11px;margin:5px 0 0;line-height:1.5}
 }
+
+/* Ahmed spacing for grade entry and the on-screen student summary only. */
+@media screen {
+ #workspace #academic-subjects:has(>table.academic-report-table){width:fit-content;max-width:100%;overflow:auto}
+ #workspace #academic-subjects table.academic-report-table{width:736px;min-width:0;max-width:none;margin:0}
+ #workspace #academic-subjects table.academic-report-table:has(th:nth-child(5):last-child){width:484px}
+ #workspace #academic-subjects table.academic-report-table :is(th,td){padding:1px 4px!important;line-height:1.35}
+ #workspace #academic-subjects table.academic-report-table th{height:39px}
+ #workspace #academic-subjects table.academic-report-table td{height:24px}
+ #workspace #academic-subjects table.academic-report-table th:nth-child(2){width:142px}
+ #workspace #term-table{overflow:auto;max-width:100%}
+ #workspace #term-table table.monthly-grid{width:580px;min-width:0;max-width:none;margin:0}
+ #workspace #term-table table.monthly-grid th:first-child{width:36px}
+ #workspace #term-table table.monthly-grid th:nth-child(2){width:238px}
+ #workspace #term-table table.monthly-grid th{padding:2px 4px;height:38px;line-height:1.35}
+ #workspace #term-table table.monthly-grid td{height:29px;padding:0 3px;line-height:1.35}
+ #workspace #term-table table.monthly-grid input{min-height:27px;height:27px;margin:0;padding:0 3px}
+ #workspace #academic-portal #monthly-table table.monthly-grid{
+  width:734px;min-width:734px;max-width:none;margin:0
+ }
+ #workspace #academic-portal #monthly-table .monthly-grid :is(td,th){
+  font-size:13px!important;line-height:1.3;padding:1px 3px!important
+ }
+ #workspace #academic-portal #monthly-table .monthly-grid th{height:44px!important;font-size:12px!important}
+ #workspace #academic-portal #monthly-table .monthly-grid th strong{display:block;margin:1px 0 0;font-size:13px}
+ #workspace #academic-portal #monthly-table .monthly-grid th:first-child{width:44px}
+ #workspace #academic-portal #monthly-table .monthly-grid th.monthly-name{width:184px}
+ #workspace #academic-portal #monthly-table .monthly-grid th.monthly-mark-cell{width:82px}
+ #workspace #academic-portal #monthly-table .monthly-grid th.monthly-result-cell{width:64px}
+ #workspace #academic-portal #monthly-table .monthly-grid th.monthly-coursework-heading{width:114px}
+ #workspace #academic-portal #monthly-table .monthly-grid td{height:30px!important;padding-block:0!important}
+ #workspace #academic-portal #monthly-table .monthly-grid td input{height:28px;min-height:28px}
+ #workspace #academic-portal #monthly-table .monthly-grid td.monthly-coursework{width:auto}
+ #workspace #academic-portal #monthly-table .monthly-grid td.monthly-name{padding-inline:6px!important}
+ #workspace #academic-portal #monthly-table .monthly-grid .monthly-name-line span{font-size:13px;white-space:normal}
+}
+@media screen and (min-width:701px) and (pointer:fine) {
+ /* The ranking column is absent in month one. Do not stretch the remaining columns. */
+ #monthly-table table.monthly-grid.monthly-subject-grid:not(.monthly-mobile-grid){
+  --rank-width:0px;
+  width:calc(782px + var(--monthly-subject-width,100px) + var(--rank-width));
+  min-width:calc(782px + var(--monthly-subject-width,100px) + var(--rank-width))
+ }
+ #monthly-table table.monthly-subject-grid:has(.monthly-rank-heading){--rank-width:112px}
+ #monthly-table table.monthly-subject-grid th.monthly-sequence{width:32px}
+ #monthly-table table.monthly-subject-grid th.monthly-section-cell{width:68px}
+ #monthly-table table.monthly-subject-grid th.monthly-name{width:292px}
+ #monthly-table table.monthly-subject-grid th:is(.monthly-mark-cell,.monthly-result-cell){width:58px}
+ #monthly-table table.monthly-subject-grid th.monthly-coursework-heading{width:100px}
+ #monthly-table table.monthly-subject-grid th.monthly-rank-heading{width:112px}
+ #monthly-table table.monthly-subject-grid th{padding:1px 2px;line-height:1.25;height:38px}
+ #monthly-table table.monthly-subject-grid th strong{margin-top:1px;font-size:13px}
+ #monthly-table table.monthly-subject-grid tbody td{height:25px;line-height:1.25;padding-block:0}
+ #monthly-table table.monthly-subject-grid input{height:24px;min-height:24px}
+ #monthly-table table.monthly-subject-grid .monthly-name-line{gap:4px}
+ #monthly-table table.monthly-subject-grid .monthly-name-line span{white-space:normal}
+ #monthly-table table.monthly-subject-grid .monthly-name{padding-inline:5px}
+ #monthly-table table.monthly-subject-grid td.monthly-rank{padding-inline:2px}
+ #monthly-table table.monthly-subject-grid+.monthly-grid{margin-top:6px}
+}
+@media screen and (max-width:700px),screen and (pointer:coarse) {
+ #workspace #academic-portal #monthly-table table.monthly-grid{width:646px;min-width:646px}
+ #workspace #academic-portal #monthly-table .monthly-grid th.monthly-name{width:160px}
+ #workspace #academic-portal #monthly-table .monthly-grid th.monthly-mark-cell{width:66px}
+ #workspace #term-table table.monthly-grid input,
+ #workspace #academic-portal #monthly-table .monthly-grid td input{height:34px;min-height:34px;font-size:16px}
+}
