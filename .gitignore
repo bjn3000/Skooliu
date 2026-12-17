@@ -24,6 +24,10 @@
 !/docs/student-import.md
 !/docs/visual-design.md
 !/docs/GIT-WORKFLOW.md
+!/docs/PROJECT-LOG.md
+!/tools/
+/tools/*
+!/tools/project-log.mjs
 
 **/node_modules/
 **/__pycache__/
