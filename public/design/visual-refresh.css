@@ -1539,3 +1539,61 @@
  #workspace #term-table table.monthly-grid input,
  #workspace #academic-portal #monthly-table .monthly-grid td input{height:34px;min-height:34px;font-size:16px}
 }
+
+/* Ahmed density for on-screen lists. Leave print templates and resizable grids alone. */
+@media screen {
+ #workspace :is(#seat-table,#certificate-students,#report-result){
+  width:fit-content;max-width:100%;min-width:0;overflow:auto
+ }
+ #workspace #seat-panel #seat-table .seat-grid{
+  width:900px;min-width:900px;table-layout:fixed
+ }
+ #workspace #seat-table .seat-grid th:first-child{width:36px}
+ #workspace #seat-table .seat-grid th:is(:nth-child(2),:nth-child(3)){width:54px}
+ #workspace #seat-table .seat-grid th:nth-child(4){width:auto}
+ #workspace #seat-table .seat-grid th:nth-child(5){width:74px}
+ #workspace #seat-table .seat-grid th:nth-child(6){width:68px}
+ #workspace #seat-table .seat-grid th:nth-child(7){width:64px}
+ #workspace #seat-table .seat-grid th:nth-child(8){width:190px}
+ #workspace #seat-table .seat-grid th:last-child{width:96px}
+ #workspace #seat-table .seat-grid td:nth-child(4),
+ #workspace #certificate-students td:nth-child(3){white-space:normal;overflow-wrap:anywhere}
+ #workspace #certificate-students .certificate-student-table{width:fit-content;min-width:0}
+ #workspace #certificate-students th:nth-child(3){width:clamp(225px,25vw,260px);min-width:225px}
+ #workspace #certificate-students th:last-child{width:104px;white-space:nowrap}
+ #workspace #certificate-students .certificate-print-select-all{
+  display:inline-flex;margin:0 6px 0 0;gap:4px;vertical-align:middle
+ }
+ #workspace #report-result .accounts-table,
+ #workspace #school-finance .accounts-table:has(#accounts-body){
+  width:max-content;min-width:0;table-layout:auto
+ }
+ #workspace #report-result :is(th,td),
+ #workspace #school-finance .accounts-table:has(#accounts-body) :is(th,td){
+  padding:3px 7px;line-height:1.45
+ }
+ #workspace #report-result th{white-space:nowrap}
+ #workspace #school-finance #accounts-body :is(button,input){min-height:30px}
+ #workspace #school-finance #accounts-body td:nth-child(2){min-width:190px}
+ @media (min-width:801px) {
+  #workspace :is(#seat-table,#exam-room-table,#certificate-students,#daily-form) :is(td,th),
+  .design-school #workspace #student-records-panel .records-table :is(th,td){
+   padding:1px 4px;height:28px;line-height:1.4
+  }
+  #workspace #certificate-students td{height:26px}
+  #workspace #exam-room-table button,
+  #workspace #student-records-panel .records-table button,
+  #workspace #school-finance #accounts-body button{
+   min-height:25px;height:auto;padding:2px 6px;font-size:12px;line-height:1.4;vertical-align:middle
+  }
+  #workspace #exam-room-table button:not(.exam-room-delete){
+   border:1px solid #98c5bd;border-radius:5px;background:#f3fbf8;color:#135449;cursor:pointer
+  }
+  #workspace #exam-room-table button:not(.exam-room-delete):hover{background:#dff2eb}
+  #workspace #daily-form .daily-grid{width:960px;min-width:960px}
+  #workspace #daily-dialog #daily-form .daily-grid td{height:28px;min-height:0;padding:0}
+  #workspace #daily-dialog #daily-form .daily-grid :is(input:not([type=hidden]),select,button){
+   height:27px;min-height:27px;padding-block:1px
+  }
+ }
+}

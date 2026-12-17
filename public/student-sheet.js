@@ -103,11 +103,9 @@ renderDirectory=function(){
  const available=fitDirectoryColumns(mode==='sections'?[['file','رقم الملف',110],['name','اسم الطالب',380],['grade','الصف',100],['section','الشعبة',140]]:basic,all,mode);
  // Fit the four default columns on phones before applying any saved widths.
  if(mode==='sections'&&matchMedia('(max-width:700px)').matches){
-  const space=$('student-sheet-toolbar').clientWidth;
-  if(space){
-   const widths={file:67,grade:48,section:55,name:Math.max(106,space-170)};
-   for(const column of available)column[2]=Math.min(column[2],widths[column[0]]);
-  }
+  // Keep the measured name width. Narrow screens can scroll inside the sheet.
+  const widths={file:67,grade:48,section:55};
+  for(const column of available)if(column[0] in widths)column[2]=Math.min(column[2],widths[column[0]]);
  }
  studentSheetColumns=typeof visibleStudentColumns==='function'?visibleStudentColumns(available):available;studentSheetRows=rows;
  $('student-sheet-count').textContent=rows.length+' طالبًا من '+all.length+' — جميع النتائج في جدول واحد';
@@ -180,7 +178,7 @@ function renderGuardianSheet(){
    account:g.account_code||'غير مرتبط',state:g.active?'نشط':'غير نشط',count:names.length,record:g,searchNames:names.join(' ')};
  });
  const query=normalizeStudentName($('directory-search').value);
- const rows=all.filter(r=>!query||normalizeStudentName(r.number+' '+r.guardian+' '+r.searchNames).includes(query));
+ const rows=all.filter(r=>!query||ahmedFilter([r.number,r.guardian,r.searchNames,r.phone,r.record.account_code].join(' ')).includes(query));
  const catalog=fitDirectoryColumns([
   ['number','رقم ولي الأمر',112],['guardian','الاسم',200],['phone','الهاتف',110],['address','العنوان',120],
   ['children','الطلاب المرتبطون',200],['account','الحساب',120],['state','الحالة',80],['actions','الإجراءات',directory.canLinkAccounts?340:100]
@@ -270,7 +268,7 @@ function installStudentNavigator(){
  function show(value){
   hide();
   const q=normalizeStudentName(value);
-  matches=q?directoryRows.filter(s=>normalizeStudentName(s.name).includes(q)||sheetNormalize(s.file).includes(q)):rows;
+  matches=q?directoryRows.filter(s=>normalizeStudentName(s.name).includes(q)||ahmedFilter(s.file).includes(q)):rows;
   const fragment=document.createDocumentFragment();
   for(const [i,row] of matches.entries()){
    const option=document.createElement('div');option.id='form-student-'+i;option.role='option';
@@ -279,7 +277,7 @@ function installStudentNavigator(){
   }
   if(!matches.length){const empty=document.createElement('div');empty.textContent='لا يوجد طالب مطابق';fragment.append(empty);}
   list.append(fragment);list.hidden=false;search.setAttribute('aria-expanded','true');
-  const exact=q?matches.findIndex(r=>sheetNormalize(r.file)===q):index;
+  const exact=q?matches.findIndex(r=>ahmedFilter(r.file)===q):index;
   mark(Math.max(0,exact));
  }
  search.onfocus=()=>{search.select();show('');};

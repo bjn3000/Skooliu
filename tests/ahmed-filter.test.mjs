@@ -28,3 +28,13 @@ test('student document search preserves matching records with different spelling
   assert.notEqual(rows[0].id,rows[1].id);
  }finally{f.db.close();}
 });
+test('document lookup matches the enrolled file number in each digit set without changing it',()=>{
+ const f=fixture();
+ try{
+  f.db.prepare('UPDATE student_enrollments SET file_number=? WHERE student_id=?').run('005813',f.student);
+  for(const q of ['٠٠٥٨١٣','۵۸۱۳','  5813  ']){
+   const rows=studentRecords(f.db,f.uid,f.sid,{periodId:f.p.id,q}).rows;
+   assert.deepEqual(rows.map(s=>[s.id,s.enrollment.file_number]),[[f.student,'005813']]);
+  }
+ }finally{f.db.close();}
+});
