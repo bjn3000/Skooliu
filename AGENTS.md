@@ -1,5 +1,15 @@
 # Skooliu development workflow
 
+## Mandatory defaults for every UI change
+
+Apply **تنسيق أحمد** and **فلتر أحمد** automatically to every new or modified screen, tab, dialog, grid, report picker and search across platform and school, desktop, mobile and offline. Do this even when the request only mentions a feature. Never ask for a reminder or separate approval to follow these defaults. A specific user instruction can override the relevant detail.
+
+- Reuse the shared screen styles in `public/design/visual-refresh.css` and the patterns in `docs/visual-design.md`. Use `.ahmed-tools` and `.ahmed-table` for new standard controls and tables. Preserve existing compact layouts, user column settings, virtual row sizes and print geometry.
+- For new text searches prefer `ahmedMatcher(query)` from `public/class-labels.js` or `src/core/ahmed-filter.mjs`. Use `ahmedFilter` on both sides for specialized matching. Include the shared helper before dependent scripts in new entry pages. Keep access restrictions, exact IDs, original form values and save/link logic intact.
+- Before finishing UI work, exercise the affected screens with populated, long and empty values on desktop and mobile. Check local table scrolling, touch and keyboard operation, saved column settings where applicable, and spelling/digit variants for searches. Add regression coverage for new behavior. Run the suite including the Ahmed defaults checks. Fix regressions before release, and state any unverified areas. A new UI must meet these defaults even when automated checks cannot assess its appearance.
+
+## Project conventions
+
 - “تنسيق أحمد” (Ahmed layout) means compact rows, modest spacing, clear readable labels, and buttons, fields and columns sized to their content. Keep names and values legible. On narrow screens keep wide tables scrollable within their own area and preserve usable touch targets. For vertical section menus follow the System Management sidebar and its collapsible mobile menu. Preserve permissions, keyboard navigation and print layouts.
 
 - “فلتر أحمد” (Ahmed filter) means the shared Arabic search key ahmedFilter. Apply it to both the query and candidate text for new searches on web and mobile, including offline. Fold ة/ه, أ/إ/آ/ٱ/ا, ى/ي and Arabic/Persian digits, ignore vowel marks and tatweel, collapse whitespace and ignore letter case. Never use it as a saved name, record identifier or automatic account link. Keep the server and browser parity tests passing.

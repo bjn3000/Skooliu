@@ -1597,3 +1597,34 @@
   }
  }
 }
+
+/* Ahmed defaults for standard workspace tables and toolbars, including dynamically added rows. */
+@layer ahmed-defaults {
+@media screen {
+ :where(.ahmed-tools){
+  display:flex;align-items:end;flex-wrap:wrap;gap:6px 8px;margin-block:6px
+ }
+ :where(.ahmed-tools) label{display:grid;gap:3px;max-width:100%;min-width:0}
+ :where(.ahmed-tools,.ahmed-table) :is(button,select,input:not([type=checkbox],[type=radio],[type=hidden],[type=file])){
+  box-sizing:border-box;max-width:100%;min-height:30px;padding:3px 8px;font:inherit;line-height:1.4
+ }
+ :where(.ahmed-tools) select{width:auto;field-sizing:content}
+ :where(.ahmed-tools) input[type=search]{width:22ch}
+ :where(.ahmed-table,#workspace div:has(>table:only-child:not([class],[id]))){
+  box-sizing:border-box;width:fit-content;max-width:100%;min-width:0;overflow:auto
+ }
+ :where(.ahmed-table,#workspace div:has(>table:only-child:not([class],[id]))) > table{
+  border-collapse:collapse;table-layout:auto;width:max-content;min-width:0;font:500 13px/1.45 var(--ui-body,Tahoma)
+ }
+ :where(.ahmed-table,#workspace div:has(>table:only-child:not([class],[id]))) > table > :is(thead,tbody,tfoot) > tr > :is(th,td){
+  padding:3px 6px;height:26px;box-sizing:border-box;max-width:32em;white-space:normal;overflow-wrap:anywhere;
+  border:1px solid var(--ui-border,#dce7ed);text-align:start;vertical-align:middle
+ }
+ :where(.ahmed-table,#workspace div:has(>table:only-child:not([class],[id]))) > table > thead > tr > th{background:#eaf3f5;color:#1c4357;font-weight:700}
+ @media (max-width:800px), (pointer:coarse){
+  :where(.ahmed-tools,.ahmed-table) :is(button,select,input:not([type=checkbox],[type=radio],[type=hidden],[type=file])){
+   min-height:36px;font-size:16px
+  }
+ }
+}
+}

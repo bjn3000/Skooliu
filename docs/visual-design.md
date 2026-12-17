@@ -26,3 +26,28 @@ Reports are organized into two visible tabs: academic and financial. Existing de
 Category visibility derives from the user's allowed report entries. Each entry retains its base-role/application checks and custom-profile permission. No permissions or data are migrated. Financial entries expose the implemented account statement and trial balance only; a balance sheet and student-fee report are not implemented by this navigation change.
 
 `smoke-report-center.mjs` covers all eleven academic destinations, both financial entries, back navigation, mobile layout and contacts-only, finance-only and grade-read-only profiles including a denied archive API request. Student-contact print and monthly draft/approval smoke tests and all 226 application tests pass. The user guide follows the new paths.
+
+## Default for all new and changed interfaces
+
+**تنسيق أحمد** and **فلتر أحمد** apply by default. Reuse the current screen components when extending a working layout. For a standard list, load the shared screen stylesheet and use this pattern. The toolbar wraps independently from the scrolling table. Keep controls in the existing permission and keyboard flows.
+
+```html
+<div class="ahmed-tools">
+  <label>الاسم أو رقم الملف <input type="search" id="lookup"></label>
+</div>
+<div class="ahmed-table" tabindex="0" role="region" aria-label="نتائج البحث">
+  <table>
+    <thead><tr><th scope="col">الاسم</th><th scope="col">رقم الملف</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</div>
+```
+
+Use the browser helper loaded from `/class-labels.js` or import the server helper from `src/core/ahmed-filter.mjs`. Create the predicate once per query. Pass only fields within the user's authorized view. Separate arguments search each field independently. Join fields explicitly if a phrase should span more than one. Never save a normalized key or use it to link records.
+
+```js
+const matches = ahmedMatcher(query);
+const visible = authorizedRows.filter(row => matches(row.name, row.file_number));
+```
+
+For exact number searches or ranked results, apply `ahmedFilter` to the input and candidates before the existing comparison. Preserve leading zero rules. Ordinary edits, passwords, special identifiers and labels must remain unchanged. Confirm that «فاطمه» matches «فَاطِمَة», «احمد» matches «أحمد» and «٠١٢» matches «۰۱۲». Exercise empty results, long names, mobile scrolling and saved column preferences. Keep the screen defaults out of print and fixed-height virtual grids.

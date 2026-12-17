@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {ahmedFilter} from '../src/core/ahmed-filter.mjs';
+import {ahmedFilter,ahmedMatcher} from '../src/core/ahmed-filter.mjs';
 import {fixture} from './monthly-marks.test.mjs';
 import {studentRecords} from '../src/modules/student-records.mjs';
 import {saveStudent} from '../src/modules/students.mjs';
@@ -37,4 +37,26 @@ test('document lookup matches the enrolled file number in each digit set without
    assert.deepEqual(rows.map(s=>[s.id,s.enrollment.file_number]),[[f.student,'005813']]);
   }
  }finally{f.db.close();}
+});
+
+test('Ahmed search applies the same rules to input and candidate fields on both platforms',()=>{
+ const row=Object.freeze({name:'فَاطِـمَة أَحْمَد',file:'۰۰۱۲'});
+ for(const makeMatcher of [ctx.ahmedMatcher,ahmedMatcher]){
+  for(const query of ['فاطمه','إحمد','  فاطمه   احمد  ','٠٠١٢','0012','']){
+   assert.equal(makeMatcher(query)(row.name,row.file),true,query);
+  }
+  const matches=makeMatcher('أحمد');
+  assert.equal(matches(null,undefined,'احمد'),true);
+  assert.equal(matches('خالد','١٢'),false);
+  assert.equal(makeMatcher('فاطمة احمد')('فاطمة','احمد'),false);
+  assert.equal(makeMatcher('0012')('12'),false);
+ }
+});
+
+test('the online school and offline workbench load the shared filter before their consumers',()=>{
+ for(const [page,entry] of [['index.html','app.js'],['school-workbench.html','school-workbench.js']]){
+  const html=readFileSync(new URL('../public/'+page,import.meta.url),'utf8');
+  const filter=html.indexOf('src="/class-labels.js"');
+  assert.ok(filter>=0&&filter<html.indexOf('src="/'+entry+'"'),page);
+ }
 });

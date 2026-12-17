@@ -7,3 +7,8 @@ export function ahmedFilter(value) {
   .replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776))
   .replace(/\s+/g,' ').trim().toLowerCase();
 }
+
+export function ahmedMatcher(query) {
+ const key=ahmedFilter(query);
+ return (...values)=>!key||values.some(value=>ahmedFilter(value).includes(key));
+}

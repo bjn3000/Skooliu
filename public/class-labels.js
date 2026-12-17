@@ -55,3 +55,8 @@ globalThis.ahmedFilter = function ahmedFilter(value) {
 };
 // Backwards compatibility for the installed student workbench.
 globalThis.normalizeStudentName = globalThis.ahmedFilter;
+
+globalThis.ahmedMatcher = function ahmedMatcher(query) {
+ const key=ahmedFilter(query);
+ return (...values)=>!key||values.some(value=>ahmedFilter(value).includes(key));
+};

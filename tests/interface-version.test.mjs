@@ -35,6 +35,9 @@ test('school UI pins every local stylesheet and script and rejects stale version
  // The installed offline workbench also needs the original unversioned URL.
  assert.equal(await (await fetch(origin+'/class-labels.js')).text(),sources.get('/class-labels.js'));
  const css=sources.get('/design/visual-refresh.css');
+ assert.match(css,/@layer ahmed-defaults\s*\{\s*@media screen\s*\{/);
+ assert.match(css,/\.ahmed-tools\)\s*\{[^}]*flex-wrap:wrap/);
+ assert.match(css,/\.ahmed-table[^{}]*\{[^}]*max-width:100%[^}]*overflow:auto/);
  assert.match(css,/#seat-table \.seat-grid\s*\{[^}]*\bwidth:900px/);
  assert.match(css,/#certificate-students th:nth-child\(3\)\{[^}]*260px/);
  assert.match(css,/#daily-form \.daily-grid\{width:960px/);
