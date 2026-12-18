@@ -57,7 +57,14 @@ function studentColumnLayout(context=null){
  widths=Object.fromEntries(keys.filter(k=>Number.isFinite(widths[k])&&widths[k]>=48&&widths[k]<=800).map(k=>[k,widths[k]]));return {order,hidden,widths};
 }
 function studentHiddenColumns(){return new Set(studentColumnLayout().hidden);}
-function visibleStudentColumns(columns){studentColumnCatalog=columns;const {order,hidden,widths}=studentColumnLayout();return order.filter(k=>!hidden.includes(k)).map(k=>{const c=columns.find(c=>c[0]===k);return [c[0],c[1],widths[k]||c[2]];});}
+function visibleStudentColumns(columns,context=null){
+ if(!context)studentColumnCatalog=columns;
+ const {order,hidden,widths}=studentColumnLayout(context);
+ return order.filter(key=>!hidden.includes(key)).map(key=>{
+  const [,label,width]=columns.find(c=>c[0]===key);
+  return [key,label,widths[key]??width];
+ });
+}
 function closeStudentColumns(focus=false){const menu=$('student-columns-menu');menu.hidden=true;studentColumnDraft=null;studentColumnDragKey=null;const button=columnContext?.button||columnsButton;button.setAttribute('aria-expanded','false');if(focus)(columnContext?button:columnSheetRoot()).focus({preventScroll:true});columnContext=null;}
 function moveStudentColumn(key,to,focusAction){
  if(!studentColumnDraft||studentColumnDraft.scope!==columnScope(columnContext))return;
@@ -115,7 +122,7 @@ function openStudentColumns(x,y,context=null){
  if(studentCellEdit||studentSheetEdit||studentSheetSaving){message('أكمل تعديل الطالب قبل تنسيق الأعمدة',true);return;}
  columnContext=context;
  studentColumnDraft={...studentColumnLayout(context),scope:columnScope(context)};
- const menu=$('student-columns-menu');menu.dataset.sheetMode=context?'monthly':globalThis.studentSheetMode;menu.innerHTML='<div class="student-columns-heading"><strong id="student-columns-title">إظهار وإخفاء الأعمدة</strong><p class="column-help-desktop">اسحب العمود أو غيّر موضعه من اليمين، ثم احفظ التنسيق.</p><p class="column-help-mobile">حدّد الأعمدة المطلوبة. يبدأ الترتيب من اليمين.</p><div class="column-help-mobile column-headings" aria-hidden="true"><span>العمود</span><span>الترتيب</span><span>العرض</span><span>تحريك</span></div></div><div id="student-column-choices" role="list" aria-label="ترتيب أعمدة الجدول"></div><div class="student-columns-footer"><p id="student-columns-status" role="status" aria-live="polite">يُحفظ لحسابك على هذا المتصفح فقط.</p><button type="button" id="student-columns-reset">استعادة الافتراضي</button><div><button type="button" id="student-columns-save">حفظ التنسيق</button><button type="button" id="student-columns-cancel">إلغاء</button></div></div>';
+ const menu=$('student-columns-menu');menu.dataset.sheetMode=context?.mode||(context?'monthly':globalThis.studentSheetMode);menu.innerHTML='<div class="student-columns-heading"><strong id="student-columns-title">إظهار وإخفاء الأعمدة</strong><p class="column-help-desktop">اسحب العمود أو غيّر موضعه من اليمين، ثم احفظ التنسيق.</p><p class="column-help-mobile">حدّد الأعمدة المطلوبة. يبدأ الترتيب من اليمين.</p><div class="column-help-mobile column-headings" aria-hidden="true"><span>العمود</span><span>الترتيب</span><span>العرض</span><span>تحريك</span></div></div><div id="student-column-choices" role="list" aria-label="ترتيب أعمدة الجدول"></div><div class="student-columns-footer"><p id="student-columns-status" role="status" aria-live="polite">يُحفظ لحسابك على هذا المتصفح فقط.</p><button type="button" id="student-columns-reset">استعادة الافتراضي</button><div><button type="button" id="student-columns-save">حفظ التنسيق</button><button type="button" id="student-columns-cancel">إلغاء</button></div></div>';
  renderStudentColumnChoices();$('student-columns-reset').onclick=()=>{studentColumnDraft={scope:columnScope(context),order:editorCatalog().map(c=>c[0]),hidden:context?[]:studentColumnDefaults(),widths:{}};renderStudentColumnChoices();$('student-columns-status').textContent='اضغط حفظ التنسيق لاعتماد الترتيب الافتراضي.';};$('student-columns-save').onclick=saveStudentColumns;$('student-columns-cancel').onclick=()=>closeStudentColumns(true);
  menu.hidden=false;(context?.button||columnsButton).setAttribute('aria-expanded','true');positionStudentColumns(x,y);menu.querySelector('input')?.focus({preventScroll:true});
 }

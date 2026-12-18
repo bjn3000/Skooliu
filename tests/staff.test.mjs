@@ -8,7 +8,29 @@ import {openDatabase} from '../src/core/database.mjs';
 import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
+import {runInNewContext} from 'node:vm';
 import '../public/class-labels.js';
+
+test('staff: shared column settings preserve student preferences and support hiding, ordering and resizing',()=>{
+ const shared=readFileSync(new URL('../public/student-cell.js',import.meta.url),'utf8');
+ const staff=readFileSync(new URL('../public/staff.js',import.meta.url),'utf8');
+ const prefs=new Map();
+ const ctx={actor:{schoolId:'s',id:'a'},studentSheetMode:'query',localStorage:{getItem:k=>prefs.get(k)??null}};
+ runInNewContext(shared.slice(shared.indexOf('let studentColumnCatalog='),shared.indexOf('function closeStudentColumns(')),ctx);
+ const key=runInNewContext(staff.match(/mode:'staff',button,catalog,key:(.*),/)[1],ctx);
+ const catalog=[['name','الاسم',180],['phone','الجوال',120],['category','الفئة',80]];
+ const visible=()=>Array.from(ctx.visibleStudentColumns(catalog,{catalog,key}),c=>Array.from(c));
+ const students=[['file','ملف',75]];
+ ctx.visibleStudentColumns(students);
+ prefs.set(key(),JSON.stringify({order:['phone','name'],hidden:['category'],widths:{name:210,phone:900}}));
+ assert.deepEqual(visible(),[catalog[1],['name','الاسم',210]]);
+ assert.deepEqual(Array.from(ctx.studentColumnLayout().order),['file']);
+ ctx.actor.id='b';assert.deepEqual(visible(),catalog);
+ ctx.actor.id='a';ctx.actor.schoolId='other';assert.deepEqual(visible(),catalog);
+ ctx.actor.schoolId='s';assert.equal(visible()[1][2],210);
+ assert.match(staff,/visibleStudentColumns\(catalog,context\)/);
+ assert.match(staff,/attachStudentColumnResize\(th,index,columns,table,group,context\)/);
+});
 
 test('staff: directory starts on active staff and resets to the initial status',()=>{
  const script=readFileSync(new URL('../public/staff.js',import.meta.url),'utf8');

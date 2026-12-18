@@ -14,7 +14,7 @@ globalThis.renderStaffDirectory=async function(){
  </form>
  <div role="status" aria-live="polite">جارٍ تحميل السجل…</div>
  <div class="ahmed-table" tabindex="0" aria-label="سجل الموظفين">
-  <table><thead><tr><th>م</th><th>الاسم الكامل</th><th>الفئة</th><th>القسم</th><th>الحالة</th><th>تعديل</th><th>الرقم الوظيفي</th><th>المادة أو المسمى الوظيفي</th><th>الجوال</th></tr></thead><tbody></tbody></table>
+  <table><colgroup></colgroup><thead><tr></tr></thead><tbody></tbody></table>
  </div>
  <dialog aria-labelledby="staff-title"><form>
   <h2 id="staff-title"></h2><p>بيانات الموظف مستقلة عن حسابات الدخول.</p>
@@ -51,6 +51,39 @@ globalThis.renderStaffDirectory=async function(){
   dialog.showModal();edit.elements.namedItem('name').focus();
  }
  const section=r=>r.department==='boys'?'البنين':'البنات';
+ const table=body.closest('table'),group=table.querySelector('colgroup'),head=table.tHead.rows[0];
+ const button=columnsButton.cloneNode(true);
+ button.id='staff-columns';button.hidden=false;button.setAttribute('aria-expanded','false');
+ button.title='إظهار وإخفاء الأعمدة وترتيبها وتغيير عرضها';
+ add.after(button);
+ const catalog=[
+  ['number','م',48],['name','الاسم الكامل',matchMedia('(max-width:700px)').matches?166:235],
+  ['category','الفئة',85],['department','القسم',75],['active','الحالة',88],['edit','تعديل',74],
+  ['employeeCode','الرقم الوظيفي',112],['jobTitle','المادة أو المسمى الوظيفي',187],['phone','الجوال',122]
+ ];
+ let columns=[];
+ const context={
+  mode:'staff',button,catalog,key:()=>['staff-columns-v1',actor?.schoolId,actor?.id].join(':'),
+  resize(key,px){
+   const index=columns.findIndex(c=>c[0]===key);
+   group.children[index].style.width=px+'px';
+   table.style.width=columns.reduce((sum,c)=>sum+c[2],0)+'px';
+  },
+  apply(){
+   if(!active())return;
+   columns=visibleStudentColumns(catalog,context);
+   group.replaceChildren(...columns.map(()=>document.createElement('col')));
+   head.replaceChildren(...columns.map(([key,label],index)=>{
+    const th=document.createElement('th');
+    th.scope='col';th.dataset.key=key;th.textContent=label;
+    attachStudentColumnResize(th,index,columns,table,group,context);
+    return th;
+   }));
+   render();
+  }
+ };
+ button.onclick=()=>columnContext===context?closeStudentColumns(true):openStudentColumns(undefined,undefined,context);
+ head.oncontextmenu=e=>{e.preventDefault();openStudentColumns(e.clientX,e.clientY,context);};
  function render(){
   const matches=ahmedMatcher(query.value);
   const visible=rows.filter(r=>(!category.value||r.category===category.value)&&(!department.value||r.department===department.value)&&
@@ -60,14 +93,20 @@ globalThis.renderStaffDirectory=async function(){
    rows.length?'لا توجد نتائج مطابقة.':'لا يوجد موظفون مسجلون في هذا الفرع.';
   body.replaceChildren(...visible.map(r=>{
    const tr=document.createElement('tr');
-   const cell=v=>{const td=tr.insertCell();td.textContent=v||'—';return td;};
-   cell(r.number);cell(r.name);cell(r.category);cell(section(r));
-   const badge=document.createElement('span');badge.className=r.active?'on':'off';badge.textContent=r.active?'نشط':'غير نشط';
-   tr.insertCell().append(badge);
-   const button=document.createElement('button');
-   button.type='button';button.className='secondary';button.textContent='تعديل';button.setAttribute('aria-label','تعديل '+r.name);
-   button.onclick=()=>open(r);tr.insertCell().append(button);
-   cell(r.employeeCode);cell(r.jobTitle);cell(r.phone).dir='ltr';
+   for(const [key] of columns){
+    const td=tr.insertCell();td.dataset.key=key;
+    if(key==='active'){
+     const badge=document.createElement('span');badge.className=r.active?'on':'off';badge.textContent=r.active?'نشط':'غير نشط';
+     td.append(badge);
+    }else if(key==='edit'){
+     const action=document.createElement('button');
+     action.type='button';action.className='secondary';action.textContent='تعديل';action.setAttribute('aria-label','تعديل '+r.name);
+     action.onclick=()=>open(r);td.append(action);
+    }else{
+     td.textContent=key==='department'?section(r):r[key]||'—';
+     if(key==='phone')td.dir='ltr';
+    }
+   }
    return tr;
   }));
  }
@@ -81,7 +120,7 @@ globalThis.renderStaffDirectory=async function(){
    category.replaceChildren(new Option('جميع الفئات',''),...types.map(v=>new Option(v,v)));
    if(types.includes(selected))category.value=selected;
    categories.replaceChildren(...types.map(v=>new Option(v,v)));
-   render();add.disabled=false;
+   context.apply();add.disabled=false;
   }catch(e){if(active())count.textContent=e.message;}
  }
  filters.onsubmit=e=>e.preventDefault();
