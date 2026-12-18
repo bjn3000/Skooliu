@@ -20,22 +20,26 @@ function sheet(report,group,students,page,pages){
  const title=mid?'كشف رصد درجات الفصل الدراسي الأول':'كشف رصد درجات أعمال السنة واختبار النقل';
  const rows=trs(pageSize,i=>{
   const student=students[i];
+  const failed=value=>!mid&&group.outcome==='راسب'&&Number.isFinite(value)&&value<50?' failed-mark':'';
   const grades=trs(7,j=>{
    const [first,second,total]=student?.marks[j]||[];
-   return td(first,'first')+td(mid?'':second)+td(mid?'':total,'sum end');
+   return td(first,'first')+td(mid?'':second)+td(mid?'':total,'sum end'+failed(total));
   });
-  const extra=trs(3,j=>td(student?.marks[7+j][mid?0:2],j===2?'end':''));
+  const extra=trs(3,j=>{
+   const mark=student?.marks[7+j][mid?0:2];
+   return td(mark,(j===2?'end':'')+failed(mark));
+  });
   return '<tr>'+td(student?(page-1)*pageSize+i+1:'','index')+td(student?.schoolNumber,'code')+
    td(student?.name,'name end')+grades+extra+td(student?.total,'all end')+
    td(student&&!mid?group.outcome:'','result')+td('')+'</tr>';
  });
- return `<article class="sheet ${mid?'mid':'final'}">
+ return `<article class="sheet ${mid?'mid':group.outcome==='راسب'?'final failed':'final'}">
  <header class="excel">
  <div class="ministry cell0">${esc(profile.country||'الجمهورية اليمنية')}</div>
  <div class="ministry cell1">${esc(profile.ministry||'وزارة التربية و التعليم')}</div>
  <div class="ministry office cell2">${esc(profile.educationOffice)}</div>
  <img src="/transfer-emblem.jpg" alt="شعار الجمهورية اليمنية">
- <div class="category cell3">${mid?'':'('+esc(group.outcome)+')'}</div>
+ <div class="category cell3">${mid?'':group.outcome==='راسب'?'(الراسبون)':'(الناجحون)'}</div>
  <div class="cell4">مديرية :</div><div class="val cell5">${esc(profile.district)}</div>
  <div class="cell6">مدرسة :</div><div class="val cell7">${esc(report.school.name)}</div>
  <div class="cell8">الصف :</div><div class="val cell9">${esc(cls)}</div>
@@ -56,8 +60,7 @@ function sheet(report,group,students,page,pages){
  <tr class="sub">${trs(7,()=>'<th class="first">الفصل<br>الأول</th><th>الفصل<br>الثاني</th><th class="sum end">المجموع</th>')}</tr>
  <tr class="cap">${trs(7,()=>'<th class="first">50</th><th>50</th><th class="sum end">100</th>')}</tr></thead>
  <tbody>${rows}</tbody></table>
- <div class="explain">${mid?'المجموع الكلي للفصل الأول فقط. تُستكمل الدرجات السنوية والنتيجة النهائية في نهاية العام.':'يشمل المجموع الكلي المواد المحتسبة في النتيجة السنوية.'}</div>
- <div class="statement"><b>إقرار وتعهد</b><p>أقرّ أنا مدير المدرسة بأن جميع الطلاب الواردة أسماؤهم أعلاه مقيدون بالمدرسة ومنتظمون في الدراسة في صفوفهم الدراسية بحسب ما تنص عليه اللوائح والأدلة المنظمة لعملية القيد والقبول والتسجيل، وعلى مسؤوليتي صحة ما ورد في هذا الكشف من معلومات وبيانات.</p></div>
+ <p class="statement"><b>إقرار وتعهد</b> أقرّ أنا مدير المدرسة بأن جميع الطلاب الواردة أسماؤهم أعلاه مقيدون بالمدرسة ومنتظمون في الدراسة في صفوفهم الدراسية بحسب ما تنص عليه اللوائح والأدلة المنظمة لعملية القيد والقبول والتسجيل، وعلى مسؤوليتي صحة ما ورد في هذا الكشف من معلومات وبيانات.</p>
  ${signatures}</article>`;
 }
 
@@ -83,4 +86,81 @@ export function fitPrimaryRoster(doc){
   return width>space?Math.max(1,Math.floor(parseFloat(style.fontSize)*space/width)):0;
  });
  cells.forEach((el,i)=>{if(sizes[i])el.classList.add('fit-'+sizes[i]);});
+ mountPreview(doc);
+}
+
+// The preview lives in the report iframe. Its scale applies only to screen media.
+function mountPreview(doc){
+ const win=doc.defaultView;
+ const sheets=[...doc.querySelectorAll('article')];
+ if(!sheets.length)return;
+ const tools=doc.createElement('nav');
+ tools.className='preview-tools';
+ tools.setAttribute('aria-label','معاينة كشف الرصد');
+ tools.innerHTML=`<button type="button" data-action="fit" title="عرض الصفحة كاملة">ملاءمة</button>
+  <button type="button" data-action="out" aria-label="تصغير">−</button>
+  <output dir="ltr"></output>
+  <button type="button" data-action="in" aria-label="تكبير">+</button>
+  <button type="button" data-action="prev" aria-label="الصفحة السابقة">‹</button>
+  <span dir="ltr"></span>
+  <button type="button" data-action="next" aria-label="الصفحة التالية">›</button>`;
+ const view=doc.createElement('div'),stack=doc.createElement('div');
+ view.className='preview-view';view.tabIndex=0;
+ view.setAttribute('aria-label','صفحات الكشف، استخدم Ctrl وبكرة الماوس للتكبير والتصغير');
+ stack.className='preview-stack';
+ stack.append(...sheets);view.append(stack);
+ doc.body.append(tools,view);
+ doc.body.classList.add('preview');
+ const action=name=>tools.querySelector('[data-action="'+name+'"]');
+ const {width,height}=sheets[0].getBoundingClientRect();
+ let scale=1,auto=true,current=0;
+ function pageNumber(){
+  const step=stack.getBoundingClientRect().height/sheets.length;
+  if(!step)return;
+  current=Math.min(sheets.length-1,Math.max(0,Math.floor((view.scrollTop+Math.min(step,view.clientHeight)/2)/step)));
+  tools.querySelector('span').textContent=(current+1)+' / '+sheets.length;
+  action('prev').disabled=current===0;
+  action('next').disabled=current===sheets.length-1;
+ }
+ function go(index){
+  view.scrollTop=index*stack.getBoundingClientRect().height/sheets.length;
+  pageNumber();
+ }
+ function resize(value,x=view.clientWidth/2,y=view.clientHeight/2){
+  if(!view.clientWidth||!view.clientHeight)return;
+  const fit=Math.min((view.clientWidth-12)/width,(view.clientHeight-12)/height);
+  auto=value===null;
+  const old=stack.getBoundingClientRect(),box=view.getBoundingClientRect();
+  const rx=(box.left+x-old.left)/old.width,ry=(box.top+y-old.top)/old.height;
+  scale=auto?fit:Math.min(3,Math.max(Math.min(fit,0.15),value));
+  stack.style.setProperty('--scale',String(scale));
+  // Allow the last page to reach the top even on tall phone screens.
+  const step=stack.getBoundingClientRect().height/sheets.length;
+  view.style.setProperty('--tail',Math.max(0,view.clientHeight-step)+'px');
+  if(auto){view.scrollLeft=0;go(current);}
+  else{
+   const rect=stack.getBoundingClientRect();
+   view.scrollLeft+=rect.left+rx*rect.width-box.left-x;
+   view.scrollTop+=rect.top+ry*rect.height-box.top-y;
+  }
+  tools.querySelector('output').textContent=Math.round(scale*100)+'%';
+  action('fit').setAttribute('aria-pressed',String(auto));
+  action('in').disabled=scale>=3;
+  action('out').disabled=scale<=Math.min(fit,0.15);
+  pageNumber();
+ }
+ action('fit').onclick=()=>resize(null);
+ action('in').onclick=()=>resize(scale*1.25);
+ action('out').onclick=()=>resize(scale/1.25);
+ action('prev').onclick=()=>go(current-1);
+ action('next').onclick=()=>go(current+1);
+ view.addEventListener('scroll',pageNumber,{passive:true});
+ view.addEventListener('wheel',event=>{
+  if(!event.ctrlKey||!event.deltaY)return;
+  event.preventDefault();
+  const rect=view.getBoundingClientRect();
+  resize(scale*(event.deltaY<0?1.15:1/1.15),event.clientX-rect.left,event.clientY-rect.top);
+ },{passive:false});
+ win.addEventListener('resize',()=>{if(auto&&!win.matchMedia('print').matches)resize(null);});
+ resize(null);
 }

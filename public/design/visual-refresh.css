@@ -1759,3 +1759,17 @@
   #workspace #system-layout #teacher-duty #teacher-assignment-table table{min-width:290px}
  }
 }
+
+@media screen{
+ #academic-reports-panel .roster-filters.mark-sheet-filters>label:has(#roster-format){
+  width:145px;max-width:100%;grid-template-rows:20px 36px
+ }
+ #academic-reports-panel .mark-sheet-filters #roster-format{
+  box-sizing:border-box;width:100%;height:36px;min-width:0;font-size:12px;padding-inline:4px
+ }
+ @media(max-width:500px){
+  #academic-reports-panel .mark-sheet-filters:has(#roster-format:not([disabled]))>label:has(:is(#roster-kind,#roster-format)){
+   flex:1 1 120px;min-width:0;width:auto
+  }
+ }
+}

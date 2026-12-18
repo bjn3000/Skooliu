@@ -1001,7 +1001,25 @@ $('certificate-exclude-blank').onchange=$('certificate-hide-ranking').onchange=(
  $('roster-message').textContent='';
 };
 function invalidateCertificatePreview(){certificatePrintJob=null;rosterReady=false;$('roster-print').disabled=true;$('roster-preview').hidden=true;}
-function invalidateRoster(){certificatePrintJob=null;certificateCandidates=[];resetCertificateFinder();$('certificate-students').replaceChildren();rosterReady=false;$('roster-print').disabled=true;$('roster-preview').hidden=true;$('roster-message').textContent='';}
+function fitRosterPanel(){
+ const frame=$('roster-preview'),panel=frame.closest('.dialog-body');
+ const available=panel.clientHeight-(frame.getBoundingClientRect().top-panel.getBoundingClientRect().top+panel.scrollTop)-12;
+ const height=Math.max(Math.min(275,innerHeight*0.76),Math.min(available,innerHeight*0.85,frame.clientWidth*0.71+58));
+ frame.style.height=Math.floor(height)+'px';
+}
+const rosterSizeObserver=new ResizeObserver(()=>{
+ if(primaryRosterMode&&!$('roster-preview').hidden)fitRosterPanel();
+});
+function watchRosterPanel(frame){
+ const panel=frame.closest('.dialog-body');
+ panel.scrollTop=0;
+ fitRosterPanel();
+ for(const el of [panel,$('roster-message'),rosterPicker.field.closest('.roster-filters')])rosterSizeObserver.observe(el);
+ requestAnimationFrame(()=>{
+  if(!frame.hidden&&primaryRosterMode)frame.scrollIntoView({block:'nearest',behavior:'instant'});
+ });
+}
+function invalidateRoster(){rosterSizeObserver.disconnect();$('roster-preview').style.removeProperty('height');certificatePrintJob=null;certificateCandidates=[];resetCertificateFinder();$('certificate-students').replaceChildren();rosterReady=false;$('roster-print').disabled=true;$('roster-preview').hidden=true;$('roster-message').textContent='';}
 function rosterGrade(s){return /تمهيد|روضة/.test(s.grade_name)?0:parseInt(s.grade_code,10);}
 function rosterNames(){
  $('roster-month-title').textContent=rosterMonthTitles[Number($('roster-month').value)];
@@ -1012,31 +1030,34 @@ const rosterFormat=document.createElement('label');
 rosterFormat.hidden=true;
 rosterFormat.innerHTML='نموذج الطباعة<select id="roster-format"></select>';
 rosterPicker.field.before(rosterFormat);
+let primaryRosterMode=false;
 function resetRosterFormat(){
- const kind=$('roster-kind').value,format=$('roster-format');
- rosterFormat.hidden=certificateModeActive||kind==='monthly';
- format.replaceChildren();
- if(rosterFormat.hidden)return;
- format.add(new Option(kind==='mid'?'المعتمد (١–٨)':'المعتمد (١–٨) · كشفان','all'));
- if(kind==='final'){
-  format.add(new Option('الناجحون فقط','passed'));
-  format.add(new Option('الراسبون فقط','failed'));
+ const final=$('roster-kind').value==='final';
+ rosterFormat.hidden=!primaryRosterMode||!final;
+ const format=$('roster-format');
+ format.replaceChildren(new Option('الناجحون، الراسبون','all'));
+ if(primaryRosterMode&&final){
+  format.add(new Option('الناجحون','passed'));
+  format.add(new Option('الراسبون','failed'));
  }
- format.add(new Option('فارغ للرصد اليدوي','blank'));
-}
-function officialRosterSelected(){
- return !certificateModeActive&&!rosterFormat.hidden&&$('roster-format').value!=='blank';
 }
 function refreshRosterScope(){
  if(!rosterOptions||certificateModeActive)return;
  const items=rosterOptions.sections;
- rosterPicker.reset(officialRosterSelected()?items.filter(s=>rosterGrade(s)>=1&&rosterGrade(s)<=8):items,false,true);
+ rosterPicker.reset(primaryRosterMode?items.filter(s=>rosterGrade(s)>=1&&rosterGrade(s)<=8):items,false,true);
 }
 $('roster-format').onchange=()=>{invalidateRoster();refreshRosterScope();};
 const rosterButtons=document.createElement('div');
 rosterButtons.className='report-inline-buttons';
-async function openAcademicReport(certificates){
+async function openAcademicReport(certificates,primary=false){
  certificateModeActive=certificates;
+ const kind=$('roster-kind');
+ if(primaryRosterMode!==primary){
+  primaryRosterMode=primary;
+  kind.value=primary?'mid':'monthly';
+  kind.querySelector('[value="monthly"]').hidden=primary;
+  kind.querySelector('[value="monthly"]').disabled=primary;
+ }
  resetRosterFormat();
  $('certificate-teachers-panel').hidden=true;
  $('certificate-actions').hidden=!certificates;
@@ -1059,7 +1080,8 @@ async function openAcademicReport(certificates){
  try{
   rosterOptions=await api(directoryPath('monthly-marks'));
   if(certificates)rosterPicker.reset(rosterOptions.sections);else refreshRosterScope();
-  $('roster-message').textContent=certificates?'اختر نوع الشهادة والنطاق. النهائي: وجه وخلف بالعرض للصفوف ١–٨ والأول ثانوي والثاني ثانوي علمي.':'اختر نوع الكشف والصفوف والشعب. الرصد المعتمد للنصفي والنهائي من الأول إلى الثامن.';
+  $('roster-message').textContent=certificates?'اختر نوع الشهادة والنطاق. النهائي: وجه وخلف بالعرض للصفوف ١–٨ والأول ثانوي والثاني ثانوي علمي.':
+   primary?'اختر الصفوف والشعب من الأول إلى الثامن لعرض الدرجات المعتمدة.':'اختر الصفوف والشعب لعرض كشف فارغ للرصد اليدوي.';
  }catch(e){$('roster-message').textContent=e.message;}
 }
 $('academic-reports-open').onclick=()=>openAcademicReport(false);
@@ -1077,7 +1099,7 @@ $('roster-show').onclick=async()=>{
  try{
   const input=certificateSelection();
   if(input.kind==='monthly'&&!input.month)throw new Error('اختر الشهر من 1 إلى 6');
-  const official=officialRosterSelected();
+  const official=primaryRosterMode;
   if(official){input.official=true;input.outcome=$('roster-format').value;}
   const primary=official?await import('/primary-roster.js'):null;
   if(!official)await ensureRosterGenerator();
@@ -1093,6 +1115,7 @@ $('roster-show').onclick=async()=>{
   const count=data.groups.reduce((n,g)=>n+g.students.length,0);
   $('roster-message').textContent=official?count+' طالب · '+data.groups.length+' كشف · A3 بالعرض'+notice:
    data.groups.length+' شعبة · '+count+' طالب · خانات الدرجات فارغة للرصد اليدوي.';
+  if(official)watchRosterPanel(frame);
  }catch(e){$('roster-message').textContent=e.message;}
  finally{rosterBusy=false;for(const field of controls)field.disabled=false;}
 };

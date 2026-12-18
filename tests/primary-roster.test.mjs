@@ -73,12 +73,30 @@ test('25 lines per page, real first and last names and separate page counters',(
   groups:[group,{...group,outcome:'راسب',students:[students[0]]}]});
  const pages=html.split('<article ').slice(1);
  assert.equal(pages.length,3);
- assert.match(pages[0],/\(ناجح\)/);
+ assert.match(pages[0],/\(الناجحون\)/);
+ assert.match(pages[0],/class="result">ناجح</);
  assert.match(pages[0],/\(1-2\)/);
  assert.match(pages[0],/<span>اسم 0<\/span><span>اسم 24<\/span>/);
  assert.match(pages[1],/<span>اسم 25<\/span><span>اسم 25<\/span>/);
- assert.match(pages[2],/\(راسب\)/);
+ assert.match(pages[2],/\(الراسبون\)/);
+ assert.match(pages[2],/class="result">راسب</);
  assert.match(pages[2],/\(1-1\)/);
  for(const page of pages)assert.equal(page.split('<tbody>')[1].match(/<tr>/g).length,25);
  assert.doesNotMatch(html,/<school>|style="/);
+});
+
+test('primary printout keeps the declaration directly below the table and marks actual failed totals only',()=>{
+ const marks=[[25,24,49],[25,25,50],[0,0,0],...Array(7).fill([null,null,null])];
+ const group={gradeCode:4,section:'ب',outcome:'راسب',students:[{name:'طالب',marks,maximum:300,total:99}]};
+ const report={school:{},groups:[group],kind:'final'};
+ const html=buildPrimaryRosterDocument(report);
+ assert.match(html,/class="sheet final failed"/);
+ assert.match(html,/failed-mark">49<\/td>/);
+ assert.match(html,/failed-mark">0<\/td>/);
+ assert.equal(html.match(/failed-mark/g).length,2);
+ for(const page of [html,buildPrimaryRosterDocument({...report,kind:'mid'})]){
+  assert.doesNotMatch(page,/class="explain"|تُستكمل الدرجات السنوية/);
+  assert.match(page,/<\/table>\s*<p class="statement"><b>إقرار وتعهد<\/b> أقرّ/);
+ }
+ assert.doesNotMatch(buildPrimaryRosterDocument({...report,kind:'mid'}),/failed-mark|final failed/);
 });
