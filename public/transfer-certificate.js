@@ -3,9 +3,12 @@ globalThis.buildTransferCertificate=function(data){
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const digits=n=>esc(n).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[Number(d)]);
  const {early,rows}=data;
- if(!rows?.length||!data.columns?.length||rows.some(r=>r.scores.length!==data.columns.length+1||!r.scores.every(Number.isFinite)))throw Error('استكمل درجات الشهادة قبل الطباعة.');
+ const blank=i=>data.columns[i]?.included===false;
+ if(!rows?.length||data.columns?.length!==(early?8:9)||rows.some(r=>
+  r.scores.length!==data.columns.length+1||!r.scores.every((v,i)=>blank(i)?v===null:Number.isFinite(v))
+ ))throw Error('استكمل درجات الشهادة قبل الطباعة.');
  const columns=['index','name',...data.columns.map(col=>col.type),'number','words'];
- const totals=rows[0].scores.map((_,i)=>rows.reduce((s,row)=>s+row.scores[i],0));
+ const totals=rows[0].scores.map((_,i)=>blank(i)?null:rows.reduce((s,row)=>s+row.scores[i],0));
  function row(n,name,scores){
   const total=scores.at(-1);
   return `<tr><td>${digits(n)}</td><td>${esc(name)}</td>${scores.map((v,i)=>'<td class="'+(data.columns[i]?.type||'total')+'">'+digits(v)+'</td>').join('')}<td>${total==null?'':certificateScoreWords(total)}</td></tr>`;
@@ -20,7 +23,7 @@ globalThis.buildTransferCertificate=function(data){
  const perPage=Math.ceil(rows.length/count);
  for(let start=0;start<rows.length;start+=perPage){
   const page=rows.slice(start,start+perPage);
-  sheets.push(`<main class="certificate-sheet transfer-sheet ${columns.length<11?'few':''} ${early?'early':''} ${page.length>9?'dense':''}">
+  sheets.push(`<main class="certificate-sheet transfer-sheet ${early?'early':''} ${page.length>9?'dense':''}">
 <header>
 <div class="gov"><b>${esc(data.country)}</b>${esc(office)}<br>${esc([gov,data.district&&!office.includes(data.district)?data.district:''].filter(Boolean).join(' · '))}</div>
 <div class="emblem"><span>بسم الله الرحمن الرحيم</span><img src="/transfer-emblem.jpg" alt="شعار الجمهورية اليمنية"></div>

@@ -197,21 +197,27 @@ export function studentTransferCertificate(db,uid,sid,input){
  const {days,present,excused}=details||{};
  if(![days,present,excused].every(v=>Number.isInteger(v)&&v>=0&&v<=366)||days<1||present>days||excused>days-present)
   fail('تحقق من أيام الدراسة والحضور والغياب بعذر قبل الطباعة.');
+ // Keep the full paper form even when a period is disabled or not requested.
+ // Only selected, validated scores can populate its slots.
  const columns=[];
  function addTerm(term){
-  const indexes=selected.map((key,i)=>key!=='mid'&&Math.ceil(Number(key)/3)===term?i:-1).filter(i=>i!==-1);
-  if(!indexes.length)return;
+  const indexes=[];
   const max=early?50:20;
-  for(const i of indexes)columns.push({label:labels[i],type:'month',max,index:i});
-  columns.push({label:term===1?'المحصلة الأولى':'المحصلة الثانية',type:'avg',max,indexes});
+  for(let month=term===1?1:4;month<=term*3;month++){
+   const index=selected.indexOf(String(month));
+   if(index>=0)indexes.push(index);
+   columns.push({label:'الشهر '+names[month],type:'month',max,index,included:index>=0});
+  }
+  columns.push({label:term===1?'المحصلة الأولى':'المحصلة الثانية',type:'avg',max,indexes,included:indexes.length>0});
  }
  addTerm(1);
- if(selected.includes('mid'))columns.push({label:'امتحان الفصل الأول',type:'exam',max:30,index:selected.indexOf('mid')});
+ if(!early)columns.push({label:'امتحان الفصل الأول',type:'exam',max:30,index:selected.indexOf('mid'),included:selected.includes('mid')});
  addTerm(2);
- const maximum=columns.reduce((sum,col)=>sum+(col.type==='month'?0:col.max),0);
+ const maximum=columns.reduce((sum,col)=>sum+(col.included&&col.type!=='month'?col.max:0),0);
  const output=subjects.map(({name,values})=>{
   let total=0;
   const scores=columns.map(col=>{
+   if(!col.included)return null;
    const score=col.type==='avg'?Math.round(col.indexes.reduce((s,i)=>s+values[i],0)/col.indexes.length):values[col.index];
    if(col.type!=='month')total+=score;
    return score;
