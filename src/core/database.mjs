@@ -6,7 +6,7 @@ export function openDatabase(path=':memory:') {
  db.function('ahmed_filter',{deterministic:true},ahmedFilter);
  db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
  const {user_version:version}=db.prepare('PRAGMA user_version').get();
- if(version>64){db.close();throw new Error('Unsupported database version');}
+ if(version>65){db.close();throw new Error('Unsupported database version');}
  if(version===0){db.exec('BEGIN IMMEDIATE');try{db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));db.exec('PRAGMA user_version=1; COMMIT');}catch(e){db.exec('ROLLBACK');db.close();throw e;}}
  if(version<2){db.exec('BEGIN IMMEDIATE');try{db.exec("ALTER TABLE users ADD COLUMN can_manage_branch_users INTEGER NOT NULL DEFAULT 0 CHECK(can_manage_branch_users IN (0,1)); PRAGMA user_version=2; COMMIT");}catch(e){db.exec('ROLLBACK');db.close();throw e;}}
  if(version<3){db.exec('BEGIN IMMEDIATE');try{db.exec(`ALTER TABLE schools ADD COLUMN name_en TEXT NOT NULL DEFAULT ''; ALTER TABLE schools ADD COLUMN profile_json TEXT NOT NULL DEFAULT '{}';
@@ -215,6 +215,21 @@ PRAGMA user_version=51;COMMIT`);}catch(e){db.exec('ROLLBACK');db.close();throw e
    PRIMARY KEY(enrollment_id,kind,month)
   );
   PRAGMA user_version=64;`));
+ }
+ if(version<65){
+  // Keep issued numbers occupied even if the enrollment is subsequently removed.
+  transaction(db,()=>db.exec(`CREATE TABLE IF NOT EXISTS issued_document_references(
+   school_id TEXT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+   branch_id TEXT NOT NULL REFERENCES branches(id) ON DELETE CASCADE,
+   period_id TEXT NOT NULL REFERENCES school_periods(id) ON DELETE CASCADE,
+   document_code INTEGER NOT NULL, grade_number INTEGER NOT NULL,
+   serial INTEGER NOT NULL CHECK(serial>0),
+   enrollment_id TEXT REFERENCES student_enrollments(id) ON DELETE SET NULL,
+   issued_at TEXT NOT NULL, issued_by TEXT NOT NULL,
+   PRIMARY KEY(school_id,branch_id,period_id,document_code,grade_number,serial),
+   UNIQUE(school_id,branch_id,period_id,document_code,grade_number,enrollment_id)
+  );
+  PRAGMA user_version=65;`));
  }
  return db;
 }

@@ -1,22 +1,60 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fixture} from './monthly-marks.test.mjs';
+import {saveStudent,saveEnrollment} from '../src/modules/students.mjs';
 import {workspaceScope} from '../src/core/workspace-scope.mjs';
 import {studentTransferCertificate,saveMonthlyMarks,saveStudentTermExams,saveCourseworkSettings,certificatePreview} from '../src/modules/monthly-marks.mjs';
 import '../public/class-labels.js';
 import '../public/certificate-preview.js';
 import '../public/transfer-certificate.js';
 
-const details={reference:'55',days:60,present:55,excused:2,remarks:'جيد',office:'المكتب',governorate:'محافظة',teacher:'مرشد',principal:'مدير'};
+const details={days:60,present:55,excused:2,remarks:'جيد',office:'المكتب',governorate:'محافظة',teacher:'مرشد',principal:'مدير'};
 function scenario(code,work){
  const f=fixture();
  try{
   f.db.prepare('UPDATE academic_sections SET grade_code=? WHERE id=?').run(code,f.section);
-  const get=(periods,info=details)=>studentTransferCertificate(f.db,f.uid,f.sid,{enrollmentId:f.eid,periods,details:info});
+  const get=(periods,info=details,issue=false)=>studentTransferCertificate(f.db,f.uid,f.sid,{enrollmentId:f.eid,periods,details:info,issue});
   const save=(month,values)=>saveMonthlyMarks(f.db,f.uid,f.sid,{month,sectionId:f.section,subjectName:'الرياضيات',rows:[{enrollmentId:f.eid,revision:0,values}]});
   workspaceScope.run(f.context,()=>work(f,get,save));
  }finally{f.db.close();}
 }
+test('transfer: a preview never reserves a serial, competing prints and retries reuse the correct reference',()=>{
+ scenario('2',(f,get,save)=>{
+  const {db,uid,sid}=f;
+  const count=()=>db.prepare('SELECT count(*) AS n FROM issued_document_references').get().n;
+  const studentId=saveStudent(db,f.owner,sid,{name:'Second Student',branchId:f.bid});
+  const enrollmentId=saveEnrollment(db,f.owner,sid,{studentId,periodId:f.p.id,fileNumber:'2',formNumber:'2',sectionId:f.section});
+  const second=issue=>studentTransferCertificate(db,uid,sid,{enrollmentId,periods:['1'],details,issue});
+  save('1',[10,10,10,18]);
+  saveMonthlyMarks(db,uid,sid,{month:'1',sectionId:f.section,subjectName:'الرياضيات',rows:[{enrollmentId,revision:0,values:[9,9,9,15]}]});
+  assert.throws(()=>get(['2'],details,true),/استكمل/);
+  assert.throws(()=>get(['1'],{...details,present:61},true));
+  assert.throws(()=>workspaceScope.run({...f.context,branchId:'other'},()=>get(['1'],details,true)));
+  assert.equal(get(['1']).reference,'10.2.0001');
+  assert.equal(second(false).reference,'10.2.0001');
+  assert.equal(count(),0);
+  assert.equal(second(true).reference,'10.2.0001');
+  const first=get(['1'],details,true);
+  assert.equal(first.reference,'10.2.0002');
+  assert.match(buildTransferCertificate(first),/dir="ltr">10\.2\.0002<\/bdi>/);
+  assert.equal(second(true).reference,'10.2.0001');
+  db.prepare('UPDATE issued_document_references SET issued_at=? WHERE enrollment_id=?').run('2025-01-01T22:00:00Z',f.eid);
+  assert.equal(get(['1']).date,'02/01/2025');
+  assert.equal(get(['1'],details,true).reference,first.reference);
+  assert.equal(count(),2);
+ });
+});
+test('transfer: serials start separately by grade and do not wrap after 9999',()=>{
+ scenario('3',(f,get,save)=>{
+  save('1',[10,10,10,20]);
+  f.db.prepare(`INSERT INTO issued_document_references
+   (school_id,branch_id,period_id,document_code,grade_number,serial,issued_at,issued_by)
+   VALUES(?,?,?,10,2,9999,?,?)`).run(f.sid,f.bid,f.p.id,new Date().toISOString(),f.uid);
+  assert.equal(get(['1'],details,true).reference,'10.3.0001');
+  f.db.prepare("UPDATE academic_sections SET grade_code='2' WHERE id=?").run(f.section);
+  assert.equal(get(['1'],details,true).reference,'10.2.10000');
+ });
+});
 test('transfer: grades 1–3 only print a completed first average and never total unfinished terms',()=>{
  for(const grade of ['1','2','3'])scenario(grade,(f,get,save)=>{
   const keys=get().available;
@@ -96,7 +134,7 @@ test('transfer: only selected periods, missing and partial grades block, zero is
   broken.rows[0].scores[0]=null;
   assert.throws(()=>buildTransferCertificate(broken),/استكمل/);
   assert.throws(()=>get(['1'],{...details,days:null}));
-  assert.throws(()=>get(['1'],{...details,reference:' '}));
+  assert.equal(get(['1'],{...details,reference:'99.0.1234'}).reference,'10.4.0001');
   assert.throws(()=>get(['1'],{...details,present:61}));
   assert.throws(()=>workspaceScope.run({...f.context,branchId:'other'},()=>get(['1'])));
  });
@@ -107,6 +145,7 @@ test('transfer: upper grade 40-point months displayed out of 20, midterm 30, no 
   saveStudentTermExams(f.db,f.uid,f.sid,{term:1,enrollmentId:f.eid,rows:[{subjectName:'الرياضيات',mark:28,revision:0}]});
   const before=f.db.prepare('SELECT total_changes() n').get().n;
   const data=get(['4','mid','1','2']);
+  assert.equal(data.reference,'10.12.0001');
   assert.deepEqual(data.rows[0].scores,[19.5,19,null,19,28,20,null,null,20,67]);
   assert.equal(data.maximum,70);
   assert.deepEqual(get(['mid']).rows[0].scores,[null,null,null,null,28,null,null,null,null,28]);

@@ -139,8 +139,32 @@ export function courseworkSettings(db,uid,sid){const {divisor}=courseworkContext
 export function monthlyReviewRoster(db,uid,sid,input){return baseMonthlyRoster(db,uid,sid,input);}
 
 
-// Read the posted marks only. No new enrollment, grade, or certificate-print baseline.
+// Allocate only on a validated print request. BEGIN IMMEDIATE serializes competing issuers.
 export function studentTransferCertificate(db,uid,sid,input){
+ const build=()=>buildStudentTransfer(db,uid,sid,input);
+ return input?.issue===true?transaction(db,build):build();
+}
+
+function transferReference(db,uid,sid,c,gradeCode,enrollmentId,issue){
+ const documentCode=10;
+ const grade=Number.parseInt(gradeCode,10);
+ const keys=[sid,c.branchId,c.periodId,documentCode,grade];
+ const where='school_id=? AND branch_id=? AND period_id=? AND document_code=? AND grade_number=?';
+ const existing=db.prepare('SELECT serial,issued_at FROM issued_document_references WHERE '+where+' AND enrollment_id=?').get(...keys,enrollmentId);
+ const serial=existing?.serial??db.prepare('SELECT COALESCE(MAX(serial),0)+1 AS next FROM issued_document_references WHERE '+where).get(...keys).next;
+ const issuedAt=existing?.issued_at??new Date().toISOString();
+ if(issue&&!existing){
+  db.prepare(`INSERT INTO issued_document_references
+   (school_id,branch_id,period_id,document_code,grade_number,serial,enrollment_id,issued_at,issued_by)
+   VALUES(?,?,?,?,?,?,?,?,?)`).run(...keys,serial,enrollmentId,issuedAt,uid);
+ }
+ return {
+  reference:[documentCode,grade,String(serial).padStart(4,'0')].join('.'),
+  date:new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Aden'}).format(new Date(issuedAt))
+ };
+}
+
+function buildStudentTransfer(db,uid,sid,input){
  const {enrollmentId,periods,details}=input||{};
  if(typeof enrollmentId!=='string'||!enrollmentId)fail('اختر الطالب أولًا.');
  const {a,c,p}=scope(db,uid,sid);
@@ -194,7 +218,7 @@ export function studentTransferCertificate(db,uid,sid,input){
  if(missing.length)fail('استكمل الدرجات قبل طباعة شهادة النقل. '+missing.join('، '));
  if(![student.name,school.name,section.grade_name,section.section_name,p.name].every(v=>v?.trim())||
     !['morning','evening'].includes(section.study_shift))fail('أكمل بيانات الطالب والصف والشعبة والفترة والمدرسة أولًا.');
- const fields={reference:'رقم الصادر',teacher:'اسم المرشد',principal:'اسم المدير',office:'مكتب التربية والتعليم',governorate:'المحافظة',remarks:'ملاحظات المرشد'};
+ const fields={teacher:'اسم المرشد',principal:'اسم المدير',office:'مكتب التربية والتعليم',governorate:'المحافظة',remarks:'ملاحظات المرشد'};
  const info={};
  for(const [key,label] of Object.entries(fields)){
   const value=defaults[key]?.trim()||details?.[key];
@@ -236,7 +260,7 @@ export function studentTransferCertificate(db,uid,sid,input){
  return {...info,days,present,absent:days-present,excused,columns,maximum,early,rows:output,period:p.name,
   school:school.name,student:student.name,gradeCode:section.grade_code,shift:section.study_shift,
   country:profile.country||'الجمهورية اليمنية',district:profile.district||'',
-  date:new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Aden'}).format(new Date())};
+  ...transferReference(db,uid,sid,c,section.grade_code,enrollmentId,input.issue===true)};
 }
 
 export function studentGradeSummary(db,uid,sid,enrollmentId){const first=studentMonthlyRoster(db,uid,sid,{enrollmentId,month:'1'}),second=studentMonthlyRoster(db,uid,sid,{enrollmentId,month:'4'});const {c,p}=scope(db,uid,sid);const early=first.scheme.maximum===50;const calculate=(row,info)=>{const valid=row.values.every(v=>Number.isInteger(v));const count=row.coursework.otherCount+(valid?1:0);const raw=(row.coursework.otherTotal+(valid?row.values.reduce((a,b)=>a+b,0):0))/info.divisor;return {value:count?Math.round(raw):null,provisional:count*first.scheme.maximum/info.divisor<info.maximum,over:raw>info.maximum,count};};return {school:db.prepare('SELECT name FROM schools WHERE id=?').get(sid).name,period:p.name,branch:db.prepare('SELECT name FROM branches WHERE id=?').get(c.branchId).name,early,maximum:first.coursework.maximum,rows:first.rows.map((r,i)=>{const a=calculate(r,first.coursework),b=calculate(second.rows[i],second.coursework);const exams=db.prepare('SELECT term,mark FROM term_exam_marks WHERE enrollment_id=? AND subject_name=?').all(enrollmentId,r.name);const midExam=early?null:exams.find(x=>x.term===1)?.mark??null,finalExam=early?null:exams.find(x=>x.term===2)?.mark??null;const term1=r.kind===1?(early?a.value:a.value!==null&&midExam!==null?a.value+midExam:null):null,term2=r.kind===1?(early?b.value:b.value!==null&&finalExam!==null?b.value+finalExam:null):null;return {number:r.number,name:r.name,kind:r.kind,first:a,second:b,midExam,finalExam,term1,term2,total:term1!==null&&term2!==null?term1+term2:null};})};}

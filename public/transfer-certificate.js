@@ -28,7 +28,7 @@ globalThis.buildTransferCertificate=function(data){
 <header>
 <div class="gov"><b>${esc(data.country)}</b>${esc(office)}<br>${esc([gov,data.district&&!office.includes(data.district)?data.district:''].filter(Boolean).join(' · '))}</div>
 <div class="emblem"><span>بسم الله الرحمن الرحيم</span><img src="/transfer-emblem.jpg" alt="شعار الجمهورية اليمنية"></div>
-<div class="meta"><div><b>الرقم</b><span class="date">${digits(data.reference)}</span></div><div><b>التاريخ</b><span class="date">${date}</span></div></div>
+<div class="meta"><div><b>الرقم</b><bdi class="date" dir="ltr">${esc(data.reference)}</bdi></div><div><b>التاريخ</b><span class="date">${date}</span></div></div>
 </header>
 <div class="hero"><h1>استمارة درجات أعمال السنة للعام الدراسي <span class="year"><bdi dir="ltr">${digits(data.period)}</bdi>${/م\s*$/.test(data.period)?'':' م'}</span></h1>
 <div>يتم تعبئة هذه الاستمارة للتلميذ / للتلميذة الراغب في الانتقال من المدرسة خلال العام الدراسي</div></div>
@@ -80,15 +80,15 @@ async function loadTransferForm(student,request){
  const guidance=config.early
   ?'تظهر المحصلة الأولى عند اختيار الأشهر الثلاثة الأولى واكتمال درجاتها. تبقى المحصلة الثانية والإجمالي فارغين حتى إصدار الشهادة النهائية.'
   :'تُحسب محصلة كل فصل من متوسط الأشهر المحددة فيه.'+(config.available.includes('3')?'':' الشهران الثالث والسادس غير مفعّلين في إعدادات المحصلة.');
- add(form,'small',guidance+' تُستخدم البيانات التالية لهذه الطباعة فقط.');
+ add(form,'small',guidance+' يُثبّت رقم الصادر تلقائيًا عند أول طلب طباعة. تُستخدم البيانات التالية لهذه الطباعة فقط.');
  const fields=add(form,'div');
  const inputs={};
- for(const [key,title] of Object.entries({reference:'رقم الصادر',teacher:'اسم المرشد',principal:'اسم المدير',office:'مكتب التربية والتعليم',governorate:'المحافظة',days:'أيام الدراسة',present:'الحضور',excused:'الغياب بعذر',remarks:'ملاحظات المرشد'})){
+ for(const [key,title] of Object.entries({teacher:'اسم المرشد',principal:'اسم المدير',office:'مكتب التربية والتعليم',governorate:'المحافظة',days:'أيام الدراسة',present:'الحضور',excused:'الغياب بعذر',remarks:'ملاحظات المرشد'})){
   const preset=config.defaults[key]?.trim();
   if(preset)continue;
   const label=add(fields,'label',title);
   const input=inputs[key]=add(label,'input');
-  input.name=key;input.autocomplete='off';input.type='text';input.maxLength=key==='reference'?20:key==='remarks'?100:60;
+  input.name=key;input.autocomplete='off';input.type='text';input.maxLength=key==='remarks'?100:60;
   if(['days','present','excused'].includes(key)){input.inputMode='numeric';input.maxLength=3;label.className='short';}
   if(key==='remarks')label.className='remarks';
  }
@@ -112,7 +112,7 @@ async function loadTransferForm(student,request){
   if(printing&&!popup){status.textContent='اسمح بفتح نافذة الطباعة ثم أعد المحاولة.';return;}
   print.disabled=true;view.disabled=true;status.textContent='جارٍ التحقق من البيانات والدرجات…';
   try{
-   const result=await api(endpoint,{method:'POST',body:{enrollmentId,periods,details}});
+   const result=await api(endpoint,{method:'POST',body:{enrollmentId,periods,details,issue:printing}});
    if(!current()||id!==revision){popup?.close();return;}
    const html=buildTransferCertificate(result);
    if(printing&&ready===html){
