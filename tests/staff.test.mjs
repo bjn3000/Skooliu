@@ -132,7 +132,7 @@ test('staff: version 66 migration preserves prior accounts and references',t=>{
  db.prepare('VACUUM INTO ?').run(file);
  const upgraded=openDatabase(file);
  try{
-  assert.equal(upgraded.prepare('PRAGMA user_version').get().user_version,70);
+  assert.equal(upgraded.prepare('PRAGMA user_version').get().user_version,71);
   assert.deepEqual(upgraded.prepare('SELECT * FROM users ORDER BY id').all(),before);
   assert.equal(upgraded.prepare('SELECT count(*) n FROM staff_records').get().n,0);
   assert.deepEqual(upgraded.prepare('PRAGMA foreign_key_check').all(),[]);

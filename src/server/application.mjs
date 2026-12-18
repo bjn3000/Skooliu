@@ -41,6 +41,7 @@ import {feeNoticeOptions,feeNotice} from '../modules/fee-notices.mjs';
 import {financialReport,reportPeriods} from '../modules/reports.mjs';
 import {listDailys,saveDaily,postDaily} from '../modules/daily.mjs';
 import {listReceipts,saveReceipt,postReceipt} from '../modules/receipts.mjs';
+import {receiptFamily} from '../modules/receipt-allocations.mjs';
 import {listTreasury,saveTreasury} from '../modules/treasury.mjs';
 import {previewOpeningImport} from '../modules/opening-import.mjs';
 import {listOpenings,saveOpening,postOpening} from '../modules/opening.mjs';
@@ -299,6 +300,10 @@ export function createApplication({db,origin,setupToken,onSetup=()=>{},baseDomai
   if(recordsPath){const [,sid,id]=recordsPath;if(req.method==='GET'){send(200,id==='requirements'?documentRequirements(db,session.actor.id,sid):id?studentRecordDetail(db,session.actor.id,sid,id):studentRecords(db,session.actor.id,sid,Object.fromEntries(url.searchParams)));return;}if(req.method==='POST'&&id){const input=await body(req);send(200,id==='requirements'?saveDocumentRequirements(db,session.actor.id,sid,input):id==='delivery'?saveStudentDelivery(db,session.actor.id,sid,input):saveStudentRecord(db,session.actor.id,sid,id,input));return;}}
   const directoryPath=path.match(new RegExp('^/api/schools/([a-f0-9-]{36})/(student-directory|guardians|students|enrollments|academic-sections)$'));
   if(directoryPath){const sid=directoryPath[1],kind=directoryPath[2];if(req.method==='GET'&&kind==='student-directory'){send(200,studentDirectory(db,session.actor.id,sid,{viewBranch:url.searchParams.get('viewBranch')}));return;}if(req.method==='POST'&&kind!=='student-directory'){send(200,{id:(kind==='guardians'?saveGuardian:kind==='enrollments'?saveEnrollment:kind==='academic-sections'?saveAcademicSection:saveStudentForm)(db,session.actor.id,sid,await body(req))});return;}}
+  const familyPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/receipts\/family$/);
+  if(familyPath&&req.method==='GET'){
+   send(200,receiptFamily(db,session.actor.id,familyPath[1],Object.fromEntries(url.searchParams)));return;
+  }
   const receiptPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/receipts(?:\/([a-f0-9-]{36})\/post)?$/);
   if(receiptPath){const sid=receiptPath[1],id=receiptPath[2];if(req.method==='GET'&&!id){send(200,{items:listReceipts(db,session.actor.id,sid)});return;}if(req.method==='POST'){send(200,{id:id?postReceipt(db,session.actor.id,sid,id):saveReceipt(db,session.actor.id,sid,await body(req))});return;}}
   const treasuryPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/treasury(?:\/([a-f0-9-]{36}))?$/);

@@ -1793,3 +1793,54 @@
   }
  }
 }
+
+@media screen{
+ #receipt-distribution{margin:9px 0 3px;border:1px solid #cbdfe0;border-radius:10px;overflow:hidden;background:#fff;color:#193b50;min-width:0;max-width:100%;font-size:14px;line-height:1.5}
+ #receipt-distribution [hidden],#receipt-distribution[hidden],#distribution-note:empty{display:none!important}
+ #receipt-distribution .distribution-head{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;background:#edf7f5;padding:6px 12px;margin:0;color:#11584f}
+ #receipt-distribution strong{font-size:15px;font-weight:800}
+ #receipt-distribution .distribution-head.ahmed-tools label{display:flex;flex-direction:row;align-items:center;gap:8px;margin-inline-start:auto;font-size:13px}
+ #receipt-distribution #distribution-mode{width:auto;min-width:105px;min-height:32px;height:32px;padding:2px 8px;font:inherit;color:#07594d;background:white;border:1px solid #9dbfba;border-radius:6px}
+ #distribution-count{border-radius:12px;padding:1px 9px;background:#d3ebe6;font-size:13px;font-weight:700}
+ #distribution-info,#distribution-summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 23px;padding:6px 12px;font-size:13px}
+ #distribution-info bdi,#distribution-summary bdi{font-weight:800;font-variant-numeric:tabular-nums;margin-inline:5px}
+ #distribution-summary{background:#fff8e9;color:#74440a}
+ #distribution-summary.balanced{color:#06564b;background:#edf8f4}
+ #distribution-note{font-size:13px;padding:4px 12px;color:#465f70}
+ #receipt-distribution .distribution-scroll{overflow:auto;max-height:265px;border-block:1px solid #dbe6ec}
+ #receipt-distribution .ahmed-table{width:100%;min-width:0;table-layout:auto;margin:0;border:none;border-collapse:collapse;font-size:14px}
+ #receipt-distribution :is(th,td){padding:4px 9px;white-space:nowrap;text-align:center;border:0;border-bottom:1px solid #e4ebef;vertical-align:middle;font-variant-numeric:tabular-nums}
+ #receipt-distribution th{background:#f1f5f9;color:#304f66;position:sticky;top:0;z-index:1;font-size:13px}
+ #receipt-distribution :is(th,td):nth-child(3){text-align:right;white-space:normal;min-width:160px;overflow-wrap:anywhere}
+ #receipt-distribution td small{display:none}
+ #receipt-distribution td label{display:block;font-size:14px;font-weight:700;cursor:pointer;margin:0}
+ #receipt-distribution tr:last-child td{border-bottom:none}
+ #receipt-distribution tr.chosen td{background:#f6fcfb}
+ #receipt-distribution input[type=checkbox]{width:17px;height:17px;min-height:0;min-width:0;accent-color:#087567;vertical-align:middle;cursor:pointer;margin:3px}
+ #receipt-distribution input[type=text]{box-sizing:border-box;width:13ch;min-width:0;min-height:30px;height:30px;padding:2px 7px;text-align:center;border-radius:6px;border:1px solid #9ebdbb;font:inherit;font-weight:700;color:#095850}
+ #receipt-distribution input[type=text]:disabled{opacity:1;color:#174956;background:transparent;border-color:transparent}
+ #receipt-distribution input:focus-visible{outline:2px solid #168980;outline-offset:1px}
+ @media(max-width:760px),(pointer:coarse){
+  #receipt-distribution .distribution-head{padding:8px}
+  #receipt-distribution .distribution-head.ahmed-tools label{margin-inline-start:0}
+  #receipt-distribution :is(th,td){padding:4px 6px}
+  #receipt-distribution input[type=checkbox]{width:21px;height:21px;margin:7px}
+  #receipt-distribution #distribution-mode,#receipt-distribution input[type=text]{height:39px;font-size:16px}
+  #receipt-distribution :is(th,td):first-child{position:sticky;right:0;background:#f2f8f8;z-index:1}
+  #receipt-distribution th:first-child{z-index:2}
+ }
+ @media(max-width:660px){
+  #receipt-distribution .distribution-head.ahmed-tools label{width:100%;justify-content:space-between}
+  #receipt-distribution :is(th,td):is(:nth-child(2),:nth-child(4),:nth-child(5)){display:none}
+  #receipt-distribution :is(th,td):nth-child(3){min-width:0}
+  #receipt-distribution td small{display:block;line-height:1.6;font-size:11px;color:#4c6373;white-space:normal}
+  #receipt-distribution :is(th,td){padding:5px 3px}
+  #receipt-distribution th:last-child{white-space:normal}
+  #receipt-distribution .ahmed-table{table-layout:fixed}
+  #receipt-distribution :is(th,td):first-child{width:36px}
+  #receipt-distribution :is(th,td):last-child{width:34%}
+  #receipt-distribution input[type=text]{width:100%;font-size:14px;padding:2px}
+  #receipt-distribution input[type=text]:disabled{font-size:13px}
+  #distribution-info,#distribution-summary{padding:6px 8px}
+ }
+}

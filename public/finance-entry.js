@@ -33,6 +33,7 @@ function showFinanceEntry(kind,row){
  $(kind+'-close').onclick=()=>{if(inline){$(kind+'-history').open=true;$(kind+'-history').scrollIntoView({behavior:'smooth',block:'start'});}else if(financeCanLeave())dialog.close();};
  $(kind+'-period').required=false;
  if(!row)financeSetPeriod(kind);
+ if(kind==='receipt')receiptDistribution.open(row,writable);
  if(kind==='daily'){$('daily-number').value=row?.number??'يُمنح تلقائيًا عند الحفظ';$('daily-branch').closest('label').hidden=true;$('daily-add-line').hidden=!writable;if(writable)ensureDailySpare();dailyGridValidity();}
  if(kind!=='daily'){
   $(kind+'-approve').hidden=!accessAllowed(kind==='receipt'?'receipts.post':'payments.post')||row?.state==='posted';
@@ -56,7 +57,8 @@ async function financeSubmit(kind,event){
   }else{
    const row=kind==='receipt'?receiptEditing:paymentEditing,treasury=treasuryData.items.find(t=>t.id===$(kind+'-treasury').value);
    if(!treasury||treasury.branch_id!==branch)throw new Error('اختر صندوقًا أو بنكًا تابعًا للفرع الحالي.');
-   payload={id:row?.id,periodId:periods[0].id,date,treasuryId:treasury.id,counterId:$(kind+'-counter').value,amount:unformatAmount($(kind+'-amount').value),currency:$(kind+'-currency').value,exchangeRate:$(kind+'-rate').value,payer:$(kind+'-payer').value,memo:$(kind+'-memo').value};
+   payload={id:row?.id,periodId:periods[0].id,date,treasuryId:treasury.id,counterId:$(kind+'-counter').value,amount:unformatAmount(ahmedFilter($(kind+'-amount').value)),currency:$(kind+'-currency').value,exchangeRate:$(kind+'-rate').value,payer:$(kind+'-payer').value,memo:$(kind+'-memo').value};
+   if(kind==='receipt')receiptDistribution.apply(payload);
   }
  }catch(e){$(kind+'-error').textContent=e.message;return;}
  financeEntrySaving=true;const controls=[...$(kind+'-form').querySelectorAll('input,select,button')].map(el=>[el,el.disabled]);for(const [el]of controls)el.disabled=true;$(kind+'-error').textContent='';let saved=false;
@@ -149,3 +151,172 @@ function installFinanceEntry(){
  window.addEventListener('beforeunload',e=>{if(financeEntryDirty||financeEntrySaving){e.preventDefault();e.returnValue='';}});
 }
 installFinanceEntry();
+
+// The voucher remains a single accounting entry. These rows describe its recipients.
+function installReceiptDistribution(){
+ const panel=document.createElement('section');
+ panel.id='receipt-distribution';panel.hidden=true;panel.setAttribute('aria-label','توزيع سند القبض على الأبناء');
+ $('receipt-journal').before(panel);
+ panel.innerHTML=`<div class="distribution-head ahmed-tools">
+  <strong>توزيع المبلغ على الأبناء</strong>
+  <span id="distribution-count"></span>
+  <label>طريقة التوزيع <select id="distribution-mode"><option value="equal">بالتساوي</option><option value="manual">يدوي</option></select></label>
+ </div>
+ <div id="distribution-info"></div>
+ <div class="distribution-scroll" tabindex="0"><table class="ahmed-table" aria-label="أبناء ولي الأمر">
+ <thead><tr><th><input type="checkbox" id="distribution-all" aria-label="تحديد جميع الأبناء" title="تحديد الكل"></th><th>رقم الملف</th><th>اسم الطالب</th><th>الصف والشعبة</th><th>مسدّد سابقًا</th><th>نصيب الطالب</th></tr></thead>
+ <tbody></tbody></table></div>
+ <div id="distribution-summary" role="status"></div>
+ <div id="distribution-note" role="status"></div>`;
+ const all=$('distribution-all'),mode=$('distribution-mode'),amount=$('receipt-amount'),counter=$('receipt-counter');
+ const info=$('distribution-info'),summary=$('distribution-summary'),note=$('distribution-note');
+ const grid=panel.querySelector('.distribution-scroll'),body=panel.querySelector('tbody'),header=panel.querySelector('thead tr');
+ const base=()=>openingData.baseCurrency||'YER',currency=()=>$('receipt-currency').value;
+ const moneyText=n=>(n<0?'−':'')+formatAmount((Math.abs(n)/100).toFixed(2));
+ const cents=text=>{
+  const value=unformatAmount(ahmedFilter(text));
+  if(!/^\d{1,12}(?:\.\d{0,2})?$/.test(value))return 0;
+  const [whole,fraction='']=value.split('.');
+  return Number(whole)*100+Number(fraction.padEnd(2,'0'));
+ };
+ let familyBalance=null,autoName='',revision=0,items=[],account='',loadedDate='',state='idle',editable=false;
+ const selected=()=>items.filter(r=>r.check.checked);
+ function setMessage(text){
+  panel.hidden=!text;grid.hidden=summary.hidden=info.hidden=mode.parentElement.hidden=true;
+  $('distribution-count').textContent='';note.textContent=text;
+ }
+ function metric(parent,label,number,unit){
+  const item=document.createElement('span'),value=document.createElement('bdi');
+  value.textContent=moneyText(number)+' '+unit;
+  item.append(label+' ',value);parent.append(item);
+ }
+ function update(){
+  if(state!=='ready')return;
+  const chosen=selected(),count=chosen.length,total=cents(amount.value);
+  const split=mode.value==='equal',unit=currency();
+  header.cells[5].textContent='نصيب الطالب ('+unit+')';
+  all.checked=count>0&&count===items.length;
+  all.indeterminate=count>0&&!all.checked;
+  $('distribution-count').textContent=count+' من '+items.length;
+  let sum=0,index=0,invalid=false;
+  for(const item of items){
+   const {check,input}=item;
+   input.disabled=!editable||!check.checked||split;
+   input.closest('tr').classList.toggle('chosen',check.checked);
+   if(!check.checked){input.value='';continue;}
+   if(split&&editable)input.value=moneyText(Math.floor(total/count)+(index++<total%count?1:0));
+   const part=cents(input.value);
+   invalid ||= !part;sum+=part;
+  }
+  summary.replaceChildren();
+  metric(summary,'الموزّع',sum,unit);
+  if(editable)metric(summary,sum>total?'الزيادة':'المتبقي للتوزيع',Math.abs(total-sum),unit);
+  const valid=!!count&&sum===total&&!invalid;
+  summary.classList.toggle('balanced',valid);
+  note.textContent=!editable?'':!count?'حدّد طالبًا واحدًا أو أكثر.':!total?'أدخل مبلغ السند.':
+   invalid?'يلزم مبلغ موجب لكل طالب محدد.':sum!==total?'طابق مجموع الحصص مع مبلغ السند قبل الحفظ.':
+   familyBalance!==null&&unit===base()&&total>familyBalance?'تنبيه: مبلغ القبض يتجاوز الدين المرحّل. راجع المبلغ قبل الحفظ.':
+   split&&total%count?'وُزّع فرق التقريب على أول الأسماء المحددة.':'';
+ }
+ function render(students,saved,hasPaid){
+  body.replaceChildren();items=[];
+  grid.hidden=summary.hidden=mode.parentElement.hidden=false;
+  mode.disabled=all.disabled=!editable;
+  mode.value=saved[0]?.mode||'equal';
+  header.cells[4].hidden=!hasPaid;
+  header.cells[4].textContent='مسدّد سابقًا ('+base()+')';
+  for(const child of students){
+   const tr=body.insertRow(),check=document.createElement('input'),input=document.createElement('input');
+   const old=saved.find(r=>r.enrollmentId===child.enrollmentId);
+   check.type='checkbox';check.checked=!!old;check.disabled=!editable;
+   check.setAttribute('aria-label','تحديد '+child.name);tr.insertCell().append(check);
+   tr.insertCell().textContent=child.file||'—';
+   const label=document.createElement('label');check.id='receipt-child-'+items.length;label.htmlFor=check.id;
+   label.textContent=child.name+(child.active===0?' (غير نشط)':'');tr.insertCell().append(label);
+   tr.insertCell().textContent=[classLabels.grade(child.grade),classLabels.section(child.section)].filter(Boolean).join(' ');
+   const paid=tr.insertCell();paid.hidden=!hasPaid;
+   if(hasPaid)paid.textContent=moneyText(child.paid);
+   input.type='text';input.dir='ltr';input.inputMode='decimal';input.autocomplete='off';input.placeholder='—';
+   input.setAttribute('aria-label','نصيب '+child.name);
+   if(old)input.value=moneyText(old.cents);
+   tr.insertCell().append(input);
+   items.push({child,check,input});
+   check.onchange=update;input.oninput=update;
+   const detail=document.createElement('small');
+   detail.textContent='ملف '+(child.file||'—')+' · '+tr.cells[3].textContent+(hasPaid?' · مسدّد '+moneyText(child.paid)+' '+base():'');
+   tr.cells[2].append(detail);
+   input.onblur=()=>{if(cents(input.value))input.value=moneyText(cents(input.value));};
+   input.onkeydown=e=>{
+    if(e.key==='Enter'){e.preventDefault();const fields=selected().map(r=>r.input);
+     (fields[fields.indexOf(input)+1]||$('receipt-save')).focus();}
+   };
+  }
+  state='ready';update();
+ }
+ async function load(row=null,preserve=false){
+  const request=++revision,id=counter.value,date=storageDate($('receipt-date').value);
+  const payer=$('receipt-payer');
+  if(account!==id&&payer.value===autoName)payer.value='';
+  if(account!==id)autoName='';
+  const saved=preserve&&id===account&&state==='ready'?selected().map(r=>({enrollmentId:r.child.enrollmentId,cents:cents(r.input.value),mode:mode.value})):row?.allocations||[];
+  familyBalance=null;account=id;loadedDate=date;items=[];state='idle';setMessage('');body.replaceChildren();
+  if(!accessAllowed('students.read'))return;
+  if(!editable){
+   if(saved.length){setMessage('تفاصيل');render(saved,saved,false);}
+   return;
+  }
+  if(!id)return;
+  const periods=financePeriod('receipt',date);
+  if(periods.length!==1){state='invalid';setMessage('راجع تاريخ السند لعرض توزيع الأبناء.');return;}
+  state='loading';setMessage('جارٍ التحقق من الحساب…');
+  try{
+   const params=new URLSearchParams({accountId:id,periodId:periods[0].id,date});
+   const result=await api(receiptPath()+'/family?'+params);
+   if(revision!==request||id!==counter.value)return;
+   if(!result.linked){state='idle';setMessage('');return;}
+   if(!result.students.length){state='empty';setMessage('لا يوجد أبناء مسجلون لهذا الحساب في العام الحالي. يبقى السند على حساب ولي الأمر.');return;}
+   if(!payer.value.trim())payer.value=autoName=result.name;
+   info.replaceChildren();info.hidden=result.balance===undefined;
+   if(!info.hidden){
+    familyBalance=result.balance;
+    metric(info,'الرصيد السابق غير الموزّع',result.unallocated,base());
+    if(result.unallocated!==result.balance)metric(info,result.balance<0?'رصيد دائن للأسرة':'رصيد الحساب المرحّل',Math.abs(result.balance),base());
+   }
+   render(result.students,saved,!info.hidden);
+   if(saved.some(s=>!items.some(r=>r.child.enrollmentId===s.enrollmentId))){
+    items.forEach(r=>r.check.checked=false);update();
+    note.textContent='تغيّر ارتباط أحد الأبناء. أعد اختيار الطلاب والتوزيع.';
+   }
+  }catch(e){
+   if(revision===request){state='invalid';setMessage(e.message+' أعد اختيار الحساب للمحاولة مجددًا.');}
+  }
+ }
+ all.onchange=()=>{for(const item of items)item.check.checked=all.checked;update();};
+ mode.onchange=update;amount.addEventListener('input',update);$('receipt-currency').addEventListener('change',update);
+ counter.addEventListener('change',()=>load());
+ $('receipt-treasury').addEventListener('change',()=>load(null,true));
+ $('receipt-date').addEventListener('change',()=>load(null,true));
+ return {
+  open(row,write){autoName='';editable=write;load(row);},
+  apply(payload){
+   if(!accessAllowed('students.read'))return;
+   if(state==='loading')throw Error('انتظر اكتمال تحميل الأبناء.');
+   if(account!==payload.counterId||loadedDate!==payload.date||state==='invalid'){
+    load(null,true);throw Error('تحقق من الحساب والتاريخ ثم راجع التوزيع.');
+   }
+   if(state!=='ready'){
+    if(receiptEditing?.allocations?.length){
+     if(!confirm('هل تريد حفظ السند دون توزيعه السابق على الأبناء؟'))throw Error('راجع الحساب والتوزيع.');
+     payload.distribution=null;
+    }
+    return;
+   }
+   update();
+   const rows=selected().map(({child,input})=>({enrollmentId:child.enrollmentId,cents:cents(input.value)}));
+   if(!rows.length||rows.some(r=>!r.cents)||rows.reduce((n,r)=>n+r.cents,0)!==cents(payload.amount))
+    throw Error('حدّد الأبناء ووزّع مبلغ السند كاملًا قبل الحفظ.');
+   payload.distribution={mode:mode.value,rows};
+  }
+ };
+}
+const receiptDistribution=installReceiptDistribution();

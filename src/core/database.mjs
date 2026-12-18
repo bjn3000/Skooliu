@@ -6,7 +6,7 @@ export function openDatabase(path=':memory:') {
  db.function('ahmed_filter',{deterministic:true},ahmedFilter);
  db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
  const {user_version:version}=db.prepare('PRAGMA user_version').get();
- if(version>70){db.close();throw new Error('Unsupported database version');}
+ if(version>71){db.close();throw new Error('Unsupported database version');}
  if(version===0){db.exec('BEGIN IMMEDIATE');try{db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));db.exec('PRAGMA user_version=1; COMMIT');}catch(e){db.exec('ROLLBACK');db.close();throw e;}}
  if(version<2){db.exec('BEGIN IMMEDIATE');try{db.exec("ALTER TABLE users ADD COLUMN can_manage_branch_users INTEGER NOT NULL DEFAULT 0 CHECK(can_manage_branch_users IN (0,1)); PRAGMA user_version=2; COMMIT");}catch(e){db.exec('ROLLBACK');db.close();throw e;}}
  if(version<3){db.exec('BEGIN IMMEDIATE');try{db.exec(`ALTER TABLE schools ADD COLUMN name_en TEXT NOT NULL DEFAULT ''; ALTER TABLE schools ADD COLUMN profile_json TEXT NOT NULL DEFAULT '{}';
@@ -293,6 +293,28 @@ PRAGMA user_version=51;COMMIT`);}catch(e){db.exec('ROLLBACK');db.close();throw e
     DELETE FROM teacher_staff_links WHERE user_id=OLD.id;
    END;
    PRAGMA user_version=70;`));
+ }
+ if(version<71){
+  // Academic details are a receipt snapshot. Resetting enrolments must not erase posted history.
+  transaction(db,()=>db.exec(`
+   CREATE TABLE IF NOT EXISTS receipt_allocations(
+    receipt_id TEXT NOT NULL REFERENCES receipts(id) ON DELETE CASCADE,
+    enrollment_id TEXT NOT NULL,student_id TEXT NOT NULL,guardian_id TEXT NOT NULL,academic_period_id TEXT NOT NULL,
+    student_name TEXT NOT NULL,file_number TEXT,grade_code TEXT,section_name TEXT,
+    mode TEXT NOT NULL CHECK(mode IN ('equal','manual')),
+    original_cents INTEGER NOT NULL CHECK(original_cents>0),base_cents INTEGER NOT NULL CHECK(base_cents>=0),
+    PRIMARY KEY(receipt_id,enrollment_id)
+   ) STRICT;
+   CREATE INDEX IF NOT EXISTS receipt_allocations_student ON receipt_allocations(student_id,guardian_id);
+   CREATE TRIGGER IF NOT EXISTS allocation_insert BEFORE INSERT ON receipt_allocations
+    WHEN NOT EXISTS(SELECT 1 FROM receipts WHERE id=NEW.receipt_id AND state='draft' AND voucher_kind='receipt')
+    BEGIN SELECT RAISE(ABORT,'invalid allocation target'); END;
+   CREATE TRIGGER IF NOT EXISTS allocation_update BEFORE UPDATE ON receipt_allocations
+    BEGIN SELECT RAISE(ABORT,'replace draft allocations together'); END;
+   CREATE TRIGGER IF NOT EXISTS allocation_delete BEFORE DELETE ON receipt_allocations
+    WHEN EXISTS(SELECT 1 FROM receipts WHERE id=OLD.receipt_id AND state='posted')
+    BEGIN SELECT RAISE(ABORT,'posted allocation immutable'); END;
+   PRAGMA user_version=71;`));
  }
  return db;
 }

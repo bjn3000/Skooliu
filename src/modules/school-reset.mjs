@@ -31,6 +31,7 @@ const plans=[
  ['school_study_settings',direct,'فترات دوام المدرسة'],['academic_sections',direct,'الصفوف والشعب'],['coursework_settings',direct,'إعدادات المحصلة'],['academic_rating_settings',direct,'إعدادات التقديرات'],
  ['subject_plans',direct,'خطط المواد'],['subject_catalog',direct,'دليل المواد'],['section_catalog',direct,'دليل الشعب'],
  ['fee_schedules',direct,'جداول الرسوم'],['bus_fees',direct,'خطوط النقل'],
+ ['receipt_allocations','receipt_id IN(SELECT id FROM receipts WHERE school_id=?)','توزيع سندات القبض'],
  ['receipt_lines','receipt_id IN(SELECT id FROM receipts WHERE school_id=?)','بنود السندات'],['receipts',direct,'سندات القبض والصرف'],
  ['opening_lines','entry_id IN(SELECT id FROM opening_entries WHERE school_id=?)','بنود الأرصدة الافتتاحية'],['opening_entries',direct,'الأرصدة الافتتاحية'],
  ['daily_lines','entry_id IN(SELECT id FROM daily_entries WHERE school_id=?)','بنود القيود'],['daily_entries',direct,'القيود اليومية'],
@@ -38,7 +39,7 @@ const plans=[
  ['workspace_sessions','branch_id IN(SELECT id FROM branches WHERE school_id=?)','سياق جلسات الدخول'],
  ['school_periods',direct,'السنوات والفترات']
 ];
-const deleteLocks=['opening_no_delete','opening_line_locked_delete','receipt_lock_delete','receipt_line_delete','daily_no_delete','daily_line_locked_delete'];
+const deleteLocks=['opening_no_delete','opening_line_locked_delete','allocation_delete','receipt_lock_delete','receipt_line_delete','daily_no_delete','daily_line_locked_delete'];
 function authorize(db,uid,sid){const a=actorFor(db,uid);requireRole(a,['platform_owner']);const school=db.prepare('SELECT id,name FROM schools WHERE id=?').get(sid);if(!school)fail('المدرسة غير موجودة');return school;}
 const archivePlans=[['certificate_archive_versions','archive_id IN(SELECT id FROM certificate_archive WHERE school_id=?)','نسخ الشهادات وتصحيحاتها'],['certificate_archive',direct,'أرشيف الشهادات لجميع السنوات']];
 const groups=[
@@ -48,7 +49,7 @@ const groups=[
  {key:'students',label:'ملفات الطلاب وأولياء الأمور',requires:['enrollments'],tables:['student_document_files','student_import_baselines','students','guardian_accounts','guardians']},
  {key:'academics',label:'المواد والشعب والمربون وإعدادات الدرجات',requires:['enrollments'],tables:['staff_teaching_assignments','teacher_assignments','school_study_settings','certificate_teachers','academic_sections','coursework_settings','academic_rating_settings','subject_plans','subject_catalog','section_catalog']},
  {key:'fees',label:'لوائح الرسوم وخطوط النقل',requires:['enrollments'],tables:['fee_schedules','bus_fees']},
- {key:'finance',label:'الحسابات والسندات والقيود والإعدادات المالية',requires:[],tables:['fee_notices','guardian_accounts','receipt_lines','receipts','opening_lines','opening_entries','daily_lines','daily_entries','treasury_accounts','accounts','exchange_rates','accounting_settings']},
+ {key:'finance',label:'الحسابات والسندات والقيود والإعدادات المالية',requires:[],tables:['fee_notices','guardian_accounts','receipt_allocations','receipt_lines','receipts','opening_lines','opening_entries','daily_lines','daily_entries','treasury_accounts','accounts','exchange_rates','accounting_settings']},
  {key:'periods',label:'السنوات والفترات الدراسية والمالية',requires:['academics','fees','finance'],tables:['workspace_sessions','school_periods']},
  {key:'archive',label:'أرشيف الشهادات وجميع نسخه وتصحيحاته',requires:[],tables:['certificate_archive_versions','certificate_archive']}
 ];
