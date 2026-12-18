@@ -24,6 +24,7 @@ const normalize = value => String(value).normalize('NFKC').replace(/[\u064B-\u06
 const aliases = new Map(Object.entries({
   'المواد الاجتماعية':'الاجتماعيات','العلوم':'العلوم والصحة','الكمبيوتر':'الحاسوب',
   'التربية الرياضية':'التربية البدنية','المجتمع اليمني':'مجتمع يمني',
+  'المجتمع':'مجتمع يمني','المجتمع المدني':'مجتمع يمني',
 }).map(([a,b])=>[normalize(a),normalize(b)]));
 export const subjectKey = name => aliases.get(normalize(name)) || normalize(name);
 

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fixture} from './monthly-marks.test.mjs';
 import {workspaceScope} from '../src/core/workspace-scope.mjs';
-import {saveStudent,saveEnrollment,saveAcademicSection} from '../src/modules/students.mjs';
+import {saveStudent,saveEnrollment,saveAcademicSection,saveSubjectPlan,gradeCodes} from '../src/modules/students.mjs';
 import {primaryRosterReport,saveMonthlyMarks} from '../src/modules/monthly-marks.mjs';
 import '../public/class-labels.js';
 import {buildPrimaryRosterDocument} from '../public/primary-roster.js';
@@ -99,4 +99,63 @@ test('primary printout keeps the declaration directly below the table and marks 
   assert.match(page,/<\/table>\s*<p class="statement"><b>إقرار وتعهد<\/b> أقرّ/);
  }
  assert.doesNotMatch(buildPrimaryRosterDocument({...report,kind:'mid'}),/failed-mark|final failed/);
+});
+
+test('secondary rosters use posted terms, round the annual share once and keep it out of the total',()=>{
+ const f=fixture();
+ try{
+  const subjects=['القرآن الكريم','التربية الإسلامية','اللغة العربية','اللغة الإنجليزية','الرياضيات',
+   'الفيزياء','الكيمياء','الأحياء','الجغرافيا','التاريخ','المجتمع','الكمبيوتر'];
+  saveSubjectPlan(f.db,f.owner,f.sid,{periodId:f.p.id,rows:subjects.map((name,i)=>({
+   name,kinds:gradeCodes.map(c=>Number(c==='10'||(c==='11S'&&(i<8||i===11))||(name==='الرياضيات'&&c==='2')))
+  }))});
+  const sections=['10','11S','11L','12S'].map((gradeCode,i)=>{
+   const sectionId=saveAcademicSection(f.db,f.owner,f.sid,{branchId:f.bid,periodId:f.p.id,
+    gradeName:['الأول الثانوي','الثاني الثانوي العلمي','الثاني الثانوي الأدبي','الثالث الثانوي العلمي'][i],gradeCode,sectionName:'أ'});
+   return {sectionId,id:enroll(f,'طالب تجريبي '+i,100+i,sectionId)};
+  });
+  workspaceScope.run(f.context,()=>{
+   const report=(kind,idx=[0,1])=>primaryRosterReport(f.db,f.uid,f.sid,{
+    ...input,kind,gradeFrom:10,gradeTo:11,sectionIds:idx.map(i=>sections[i].sectionId)
+   });
+   assert.throws(()=>report('final',[2]));
+   assert.throws(()=>report('mid',[3]));
+   assert.equal(report('final').incomplete,2);
+   const exam=f.db.prepare('INSERT INTO term_exam_marks VALUES(?,?,?,?,1,?,?)');
+   for(const [i,{sectionId,id}] of sections.slice(0,2).entries()){
+    for(const [j,subjectName] of subjects.entries()){
+     if(i===1&&j>=8&&j<11)continue;
+     for(const month of ['1','2','4','5'])saveMonthlyMarks(f.db,f.uid,f.sid,{
+      month,sectionId,subjectName,rows:[{enrollmentId:id,revision:0,values:[5,10,5,20]}]
+     });
+     exam.run(id,subjectName,1,30,f.uid,new Date().toISOString());
+     exam.run(id,subjectName,2,[18,30,17][j]??25,f.uid,new Date().toISOString());
+    }
+   }
+   const mid=report('mid'),final=report('final');
+   const html=buildPrimaryRosterDocument(mid);
+   assert.doesNotMatch(html,/ناجح|راسب|failed-mark/);
+   assert.equal(mid.incomplete,0);
+   for(const group of mid.groups){
+    const s=group.students[0];
+    assert.equal(s.total,group.gradeKey==='10'?600:450);
+    assert.equal(s.rate,'100.0');
+    assert(s.marks.every(m=>m.slice(1).every(x=>x===null)));
+   }
+   assert.deepEqual(final.groups.map(g=>g.gradeKey),['10','11S']);
+   for(const group of final.groups){
+    const s=group.students[0],first=group.gradeKey==='10';
+    assert.deepEqual(s.marks.slice(0,3).map(m=>m[3]),[18,20,17]);
+    assert.equal(s.maximum,first?1200:900);
+    assert.equal(s.total,first?1130:845);
+    assert.equal(s.rate,first?'94.2':'93.9');
+    assert.equal(s.marks.at(-3)[2],95);
+    assert.equal(s.marks.at(-1)[3],null);
+    const page=buildPrimaryRosterDocument({...final,groups:[group]});
+    assert.equal(page.split('<tbody>')[1].split('</tr>')[0].match(/<td /g).length,first?53:41);
+    assert.equal(page.includes('المجتمع المدني'),first);
+    assert.match(page,/class="end weight">18</);
+   }
+  });
+ }finally{f.db.close();}
 });

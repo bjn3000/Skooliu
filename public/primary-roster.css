@@ -138,3 +138,73 @@ td.code{white-space:nowrap;direction:ltr}
 .sheet .fit-17{font-size:17px!important}
 .sheet .fit-18{font-size:18px!important}
 .sheet .fit-19{font-size:19px!important}
+
+/* A3 secondary mark sheets, four columns per subject. */
+.secondary .excel img{right:45.8%;width:8.4%;height:18mm}
+.secondary .excel .cell12{grid-area:4/1/5/22;padding-left:1.7mm}
+.secondary .excel .cell13{grid-area:4/22/5/26;justify-content:center}
+.secondary .excel .cell3{grid-area:2/18/3/21}
+.secondary .excel .cell14{grid-area:5/8/7/20}
+.secondary .excel h1.pt{font-size:18.8px}
+.secondary .excel .cell15{grid-area:5/21/7/31}
+.secondary .excel .office{font-size:15.6px}
+.secondary .excel .val{font-size:18px}
+.secondary .excel .category{font-size:19.5px}
+.secondary .excel .cell9{grid-area:3/24/4/28}
+.secondary .excel .cell10{font-size:16px}
+.secondary .excel .cell11{font-size:17px}
+.secondary table thead th{font-size:12.1px;line-height:1.22}
+.secondary table thead th.main{height:8mm;font-size:14px}
+.secondary.common table thead th.main{font:700 13px/1.4 'IBM Plex Sans Arabic'}
+.secondary table thead th.short{font-family:'IBM Plex Sans Arabic'}
+.secondary table thead th.short{font-size:11px}
+.secondary table tr.sub th{position:relative;height:19mm}
+.secondary table tr.sub th span{position:absolute;display:block;white-space:nowrap;width:19mm;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-90deg);font:600 12px/1.1 'IBM Plex Sans Arabic'}
+.secondary table th.main span{display:block;white-space:nowrap;transform-origin:center}
+.secondary table tr.cap th{font:700 11px Arial;height:5mm}
+.secondary table tr.cap th.weight{font-size:9.9px}
+.secondary table tbody td{height:6.57mm;font-size:13.1px}
+.secondary table td.name{font-size:13.2px;padding-inline:1.35mm}
+.secondary table td.index,article table td.code{font-size:12.2px}
+.secondary table td.all{font-size:14.2px}
+.secondary table td.rate{font-size:12.3px;font-variant-numeric:tabular-nums}
+.secondary table td.result{font-size:12.8px}
+.secondary table th.all small{font-size:12.8px}
+.secondary table td.weight{font-weight:500;font-size:12.2px}
+.secondary table td.sum{font-weight:700}
+.secondary.science table tr.sub th{font-size:12.1px}
+.secondary.science table tbody td{font-size:14px}
+.secondary.science table td.name{font-size:14.4px}
+.secondary .statement{padding:1.75mm 0 1.2mm}
+.secondary .sign{grid-template-columns:1.15fr .92fr 1fr 1.03fr 1.18fr 1.05fr;margin-top:1mm;border-top:1px solid black;padding-top:1.6mm}
+.secondary.common .sign{grid-template-columns:1.26fr .94fr .94fr 1.03fr 1.07fr 1.26fr 1.06fr}
+.secondary .sign section{padding-inline:2.5mm}
+.secondary .sign h3{font-size:12.7px;margin-bottom:.45mm}
+.secondary .sign .field{line-height:1.52}
+.secondary .sign .writer .field{line-height:1.19;font-size:12.3px}
+.secondary.science .sign .writer .field{line-height:1.65}
+.secondary .sign .approve b{font-size:12.2px}
+.common col.serial{width:6mm}
+.common col.school-no{width:14mm}
+.common col.student-name{width:55mm}
+.common col.term{width:5.5418mm}
+.common col.annual{width:6.2345mm}
+.common col.share{width:5.7727mm}
+.common col.computer{width:12mm}
+.common col.art{width:10mm}
+.common col.sports{width:10mm}
+.common col.overall{width:14mm}
+.common col.average{width:13mm}
+.common col.note{width:14mm}
+.science col.serial{width:7mm}
+.science col.school-no{width:16mm}
+.science col.student-name{width:63mm}
+.science col.term{width:7.02mm}
+.science col.annual{width:7.8975mm}
+.science col.share{width:7.3125mm}
+.science col.computer{width:14mm}
+.science col.art{width:11mm}
+.science col.sports{width:11mm}
+.science col.overall{width:16mm}
+.science col.average{width:14mm}
+.science col.note{width:16mm}

@@ -1044,7 +1044,7 @@ function resetRosterFormat(){
 function refreshRosterScope(){
  if(!rosterOptions||certificateModeActive)return;
  const items=rosterOptions.sections;
- rosterPicker.reset(primaryRosterMode?items.filter(s=>rosterGrade(s)>=1&&rosterGrade(s)<=8):items,false,true);
+ rosterPicker.reset(primaryRosterMode?items.filter(s=>/^(?:[1-8]|10|11S)$/.test(s.grade_code)):items,false,true);
 }
 $('roster-format').onchange=()=>{invalidateRoster();refreshRosterScope();};
 const rosterButtons=document.createElement('div');
@@ -1081,7 +1081,7 @@ async function openAcademicReport(certificates,primary=false){
   rosterOptions=await api(directoryPath('monthly-marks'));
   if(certificates)rosterPicker.reset(rosterOptions.sections);else refreshRosterScope();
   $('roster-message').textContent=certificates?'اختر نوع الشهادة والنطاق. النهائي: وجه وخلف بالعرض للصفوف ١–٨ والأول ثانوي والثاني ثانوي علمي.':
-   primary?'اختر الصفوف والشعب من الأول إلى الثامن لعرض الدرجات المعتمدة.':'اختر الصفوف والشعب لعرض كشف فارغ للرصد اليدوي.';
+   primary?'اختر الصفوف والشعب للصفوف ١–٨ والأول الثانوي والثاني الثانوي العلمي لعرض الدرجات المعتمدة.':'اختر الصفوف والشعب لعرض كشف فارغ للرصد اليدوي.';
  }catch(e){$('roster-message').textContent=e.message;}
 }
 $('academic-reports-open').onclick=()=>openAcademicReport(false);

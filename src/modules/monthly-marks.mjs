@@ -278,7 +278,9 @@ export function primaryRosterReport(db,uid,sid,input){
  const mid=input.kind==='mid', filter=input.outcome??'all';
  if(!['mid','final'].includes(input.kind)||!['all','passed','failed'].includes(filter)||(mid&&filter!=='all'))
   fail('اختر كشفًا نصفيًا أو نهائيًا ونتيجة مناسبة');
- if(Number(input.gradeFrom)<1||Number(input.gradeTo)>8)fail('الكشف المعتمد للصفوف من الأول إلى الثامن فقط');
+ const supportedRange=n=>[1,2,3,4,5,6,7,8,10,11].includes(Number(n));
+ if(!supportedRange(input.gradeFrom)||!supportedRange(input.gradeTo))
+  fail('الكشف المعتمد للأول حتى الثامن والأول الثانوي والثاني الثانوي العلمي');
  const report=academicRosterReport(db,uid,sid,input);
  const departments=new Map(db.prepare('SELECT name_ar,department FROM section_catalog WHERE school_id=?').all(sid).map(r=>[r.name_ar,r.department]));
  const info=db.prepare('SELECT s.external_school_number AS schoolNumber FROM students s JOIN student_enrollments e ON e.student_id=s.id WHERE e.id=? AND e.school_id=?');
@@ -286,6 +288,8 @@ export function primaryRosterReport(db,uid,sid,input){
  let incomplete=0;
  for(const group of report.groups){
   const {gradeKey,gradeCode,grade,section,students}=group;
+  const secondary=gradeKey==='10'||gradeKey==='11S';
+  if(!secondary&&!/^[1-8]$/.test(gradeKey))fail('الصف غير مدعوم في الكشوفات النصفية والنهائية');
   const buckets=new Map((mid?['']:['ناجح','راسب']).map(label=>[label,[]]));
   // A selected section may exceed the certificate generator's single batch limit.
   for(let start=0;start<students.length;start+=300){
@@ -299,11 +303,18 @@ export function primaryRosterReport(db,uid,sid,input){
     if(!ready){incomplete++;if(!mid)continue;}
     const outcome=mid?'':cert.result==='ناجح'?'ناجح':'راسب';
     if(filter!=='all'&&outcome!==(filter==='passed'?'ناجح':'راسب'))continue;
+    const total=mid?(ready?active.reduce((n,r)=>n+r.first,0):null):cert.total;
+    const maximum=mid?cert.maximum/2:cert.maximum;
+    const marks=cert.rows.map(r=>{
+     const values=mid?[r.first,null,null]:[r.first,r.second,r.total];
+     // A rounded annual contribution is displayed separately and never added to the total.
+     if(secondary)values.push(mid||r.total===null?null:Math.round(r.total/5));
+     return values;
+    });
     buckets.get(outcome).push({
      name:cert.student.name,schoolNumber:cert.student.schoolNumber,
-     marks:cert.rows.map(r=>mid?[r.first,null,null]:[r.first,r.second,r.total]),
-     total:mid?(ready?active.reduce((n,r)=>n+r.first,0):null):cert.total,
-     maximum:mid?cert.maximum/2:cert.maximum,
+     marks,total,maximum,
+     ...(secondary?{rate:total===null||!maximum?null:(total*100/maximum).toFixed(1)}:{}),
     });
    }
   }

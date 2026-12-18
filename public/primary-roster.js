@@ -1,4 +1,4 @@
-// Official primary stage mark sheets, one section and one outcome per page sequence.
+// Official basic and secondary mark sheets, one section and one outcome per page sequence.
 const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const pageSize=25;
 const counts=['','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة',
@@ -12,28 +12,58 @@ const cols=[0,1,2,3,3,4,3,3,4,3,3,4,3,3,4,3,3,4,3,3,4,3,3,4,5,6,6,7,8,9].map(i=>
 const trs=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
 const td=(v,cl='')=>'<td class="'+cl+'">'+esc(v)+'</td>';
 
+const secondarySubjects=['القرآن الكريم','التربية الإسلامية','اللغة العربية','اللغة الإنجليزية','الرياضيات','الفيزياء','الكيمياء','الأحياء','الجغرافيا','التاريخ','المجتمع المدني'];
+const secondarySignatures=sci=>'<div class="sign"><section class="writer">'+(sci?['كتبه','راجعه']:['كتبه','أملاه','راجعه']).map(t=>field('<b>'+t+'</b> &nbsp; الاسم')+field('التوقيع')).join('')+'</section>'+[...(sci?[]:['الوكيل الفني']),'مدير المدرسة','رئيس قسم الاختبارات','مدير إدارة التربية','مدير إدارة الاختبارات بالمحافظة'].map(role=>'<section><h3>'+role+'</h3>'+field('الاسم')+field('التوقيع')+field('الختم')+'</section>').join('')+'<section class="approve"><h3>يعتمد</h3><b>مدير مكتب التربية والتعليم</b>'+field('الاسم')+field('التوقيع والختم')+'</section></div>';
+
+function secondaryHeader(subjects,max){
+ const columns=['serial','school-no','student-name',...subjects.flatMap(()=>['term','term','annual','share']),
+  'computer','art','sports','overall','average','note'];
+ return `<colgroup>${columns.map(key=>'<col class="'+key+'">').join('')}</colgroup>
+ <thead><tr><th rowspan="3">م</th><th rowspan="3">الرقم<br>المدرسي</th><th rowspan="3" class="end">اسم الطالب / الطالبة<span class="small">الرباعي مع اللقب</span></th>
+ ${subjects.map(v=>'<th class="main end" colspan="4"><span>'+v+'</span></th>').join('')}
+ <th rowspan="3" class="short">الحاسوب</th><th rowspan="3" class="short">الفنية</th><th rowspan="3" class="short end">البدنية</th><th rowspan="3" class="all end">المجموع<br>الكلي<small>${esc(max)}</small></th><th rowspan="3">المعدل<br>٪</th><th rowspan="3">ملاحظات</th></tr>
+ <tr class="sub">${trs(subjects.length,()=>'<th><span>الفصل الأول</span></th><th><span>الفصل الثاني</span></th><th class="sum"><span>المجموع</span></th><th class="end"><span>من المجموع</span></th>')}</tr>
+ <tr class="cap">${trs(subjects.length,()=>'<th>50</th><th>50</th><th class="sum">100</th><th class="weight end" dir="ltr">20%</th>')}</tr></thead>`;
+}
+
+function primaryHeader(max){
+ return `<colgroup>${cols}</colgroup>
+ <thead><tr><th rowspan="3">م</th><th rowspan="3">الرقم<br>المدرسي</th><th rowspan="3" class="end">اسم التلميذ / التلميذة<span class="small">رباعيًا مع اللقب</span></th>
+ ${subjects.map(v=>'<th class="main end" colspan="3">'+v+'</th>').join('')}
+ <th rowspan="3">الحاسوب</th><th rowspan="3">الفنية</th><th rowspan="3" class="end">البدنية</th><th rowspan="3" class="all end">المجموع<br>الكلي<small>${esc(max)}</small></th><th rowspan="3">النتيجة<br>النهائية</th><th rowspan="3">ملاحظات</th></tr>
+ <tr class="sub">${trs(7,()=>'<th class="first">الفصل<br>الأول</th><th>الفصل<br>الثاني</th><th class="sum end">المجموع</th>')}</tr>
+ <tr class="cap">${trs(7,()=>'<th class="first">50</th><th>50</th><th class="sum end">100</th>')}</tr></thead>`;
+}
+
 function sheet(report,group,students,page,pages){
  const mid=report.kind==='mid',profile=report.school.profile||{};
  const department={boys:' (بنين)',girls:' (بنات)'}[group.department]||'';
- const cls=classLabels.grade(group.gradeCode)+' '+classLabels.section(group.section)+department;
+ const science=group.gradeKey==='11S',secondary=science||group.gradeKey==='10';
+ const names=secondary?(science?secondarySubjects.slice(0,8):secondarySubjects):subjects;
+ const grade=classLabels.grade(group.gradeCode);
+ const cls=grade+' '+classLabels.section(group.section)+department;
+ const stage=secondary?'الثانوي ( الصف '+esc(grade)+' )'+(science?' القسم العلمي':''):'الأساسي ( الصف الأول - التاسع )';
  const max=group.students.every(s=>s.maximum===group.students[0].maximum)?group.students[0].maximum||'':'';
  const title=mid?'كشف رصد درجات الفصل الدراسي الأول':'كشف رصد درجات أعمال السنة واختبار النقل';
  const rows=trs(pageSize,i=>{
   const student=students[i];
   const failed=value=>!mid&&group.outcome==='راسب'&&Number.isFinite(value)&&value<50?' failed-mark':'';
-  const grades=trs(7,j=>{
-   const [first,second,total]=student?.marks[j]||[];
-   return td(first,'first')+td(mid?'':second)+td(mid?'':total,'sum end'+failed(total));
+  const grades=trs(names.length,j=>{
+   const [first,second,total,share]=student?.marks[j]||[];
+   const pair=td(first,'first')+td(mid?'':second);
+   if(secondary)return pair+td(mid?'':total,'sum'+failed(total))+td(mid?'':share,'end weight'+failed(total));
+   return pair+td(mid?'':total,'sum end'+failed(total));
   });
   const extra=trs(3,j=>{
-   const mark=student?.marks[7+j][mid?0:2];
+   const mark=student?.marks[names.length+j][mid?0:2];
    return td(mark,(j===2?'end':'')+failed(mark));
   });
   return '<tr>'+td(student?(page-1)*pageSize+i+1:'','index')+td(student?.schoolNumber,'code')+
    td(student?.name,'name end')+grades+extra+td(student?.total,'all end')+
-   td(student&&!mid?group.outcome:'','result')+td('')+'</tr>';
+   (secondary?td(student?.rate,'rate')+td(student&&!mid?group.outcome:'','result'):
+    td(student&&!mid?group.outcome:'','result')+td(''))+'</tr>';
  });
- return `<article class="sheet ${mid?'mid':group.outcome==='راسب'?'final failed':'final'}">
+ return `<article class="sheet ${secondary?(science?'secondary science ':'secondary common '):''}${mid?'mid':group.outcome==='راسب'?'final failed':'final'}">
  <header class="excel">
  <div class="ministry cell0">${esc(profile.country||'الجمهورية اليمنية')}</div>
  <div class="ministry cell1">${esc(profile.ministry||'وزارة التربية و التعليم')}</div>
@@ -41,27 +71,22 @@ function sheet(report,group,students,page,pages){
  <img src="/transfer-emblem.jpg" alt="شعار الجمهورية اليمنية">
  <div class="category cell3">${mid?'':group.outcome==='راسب'?'(الراسبون)':'(الناجحون)'}</div>
  <div class="cell4">مديرية :</div><div class="val cell5">${esc(profile.district)}</div>
- <div class="cell6">مدرسة :</div><div class="val cell7">${esc(report.school.name)}</div>
+ <div class="cell6">${secondary?'ثانوية':'مدرسة'} :</div><div class="val cell7">${esc(report.school.name)}</div>
  <div class="cell8">الصف :</div><div class="val cell9">${esc(cls)}</div>
  <div class="cell10">رقم الصفحة</div>
  <div class="pt pageNo cell11" dir="ltr">(${page}-${pages})</div>
- <h1 class="pt cell12">${title} في مرحلة التعليم الأساسي ( الصف الأول - التاسع ) للعام الدراسي</h1>
+ <h1 class="pt cell12">${title} في مرحلة التعليم ${stage} للعام الدراسي</h1>
  <div class="pt period cell13" dir="ltr">${esc(report.year)}</div>
  <div class="pt count cell14">العدد (${students.length}) ${counts[students.length]} لا غير</div>
  <div class="idBox cell15">
-  <b>اسم أول تلميذ / تلميذة</b><b>اسم آخر تلميذ / تلميذة</b>
+  ${secondary?'<b>اسم أول طالب / طالبة</b><b>اسم آخر طالب / طالبة</b>':'<b>اسم أول تلميذ / تلميذة</b><b>اسم آخر تلميذ / تلميذة</b>'}
   <span>${esc(students[0].name)}</span><span>${esc(students.at(-1).name)}</span>
  </div>
  </header>
- <table><colgroup>${cols}</colgroup>
- <thead><tr><th rowspan="3">م</th><th rowspan="3">الرقم<br>المدرسي</th><th rowspan="3" class="end">اسم التلميذ / التلميذة<span class="small">رباعيًا مع اللقب</span></th>
- ${subjects.map(v=>'<th class="main end" colspan="3">'+v+'</th>').join('')}
- <th rowspan="3">الحاسوب</th><th rowspan="3">الفنية</th><th rowspan="3" class="end">البدنية</th><th rowspan="3" class="all end">المجموع<br>الكلي<small>${esc(max)}</small></th><th rowspan="3">النتيجة<br>النهائية</th><th rowspan="3">ملاحظات</th></tr>
- <tr class="sub">${trs(7,()=>'<th class="first">الفصل<br>الأول</th><th>الفصل<br>الثاني</th><th class="sum end">المجموع</th>')}</tr>
- <tr class="cap">${trs(7,()=>'<th class="first">50</th><th>50</th><th class="sum end">100</th>')}</tr></thead>
+ <table>${secondary?secondaryHeader(names,max):primaryHeader(max)}
  <tbody>${rows}</tbody></table>
  <p class="statement"><b>إقرار وتعهد</b> أقرّ أنا مدير المدرسة بأن جميع الطلاب الواردة أسماؤهم أعلاه مقيدون بالمدرسة ومنتظمون في الدراسة في صفوفهم الدراسية بحسب ما تنص عليه اللوائح والأدلة المنظمة لعملية القيد والقبول والتسجيل، وعلى مسؤوليتي صحة ما ورد في هذا الكشف من معلومات وبيانات.</p>
- ${signatures}</article>`;
+ ${secondary?secondarySignatures(science):signatures}</article>`;
 }
 
 export function buildPrimaryRosterDocument(report){
@@ -75,7 +100,7 @@ export function buildPrimaryRosterDocument(report){
 
 export function fitPrimaryRoster(doc){
  // CSS classes survive printing a serialized preview under the application CSP.
- const cells=[...doc.querySelectorAll('.name,.code,.val,.ministry,.idBox span,.period,h1')];
+ const cells=[...doc.querySelectorAll('.name,.code,.val,.ministry,.idBox span,.period,h1,.secondary th.main,.secondary th.short')];
  const sizes=cells.map(el=>{
   if(!el.textContent)return 0;
   const range=doc.createRange();
