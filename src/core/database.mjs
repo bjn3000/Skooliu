@@ -6,7 +6,7 @@ export function openDatabase(path=':memory:') {
  db.function('ahmed_filter',{deterministic:true},ahmedFilter);
  db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
  const {user_version:version}=db.prepare('PRAGMA user_version').get();
- if(version>67){db.close();throw new Error('Unsupported database version');}
+ if(version>68){db.close();throw new Error('Unsupported database version');}
  if(version===0){db.exec('BEGIN IMMEDIATE');try{db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));db.exec('PRAGMA user_version=1; COMMIT');}catch(e){db.exec('ROLLBACK');db.close();throw e;}}
  if(version<2){db.exec('BEGIN IMMEDIATE');try{db.exec("ALTER TABLE users ADD COLUMN can_manage_branch_users INTEGER NOT NULL DEFAULT 0 CHECK(can_manage_branch_users IN (0,1)); PRAGMA user_version=2; COMMIT");}catch(e){db.exec('ROLLBACK');db.close();throw e;}}
  if(version<3){db.exec('BEGIN IMMEDIATE');try{db.exec(`ALTER TABLE schools ADD COLUMN name_en TEXT NOT NULL DEFAULT ''; ALTER TABLE schools ADD COLUMN profile_json TEXT NOT NULL DEFAULT '{}';
@@ -247,22 +247,28 @@ PRAGMA user_version=51;COMMIT`);}catch(e){db.exec('ROLLBACK');db.close();throw e
   );
   PRAGMA user_version=66;`));
  }
- if(version<67){
-  // Staff records belong to a branch across academic years, independent of login users.
-  transaction(db,()=>db.exec(`CREATE TABLE IF NOT EXISTS staff_records(
+ if(version<68){
+  // Version 67 constrained department to a single section. Rebuild atomically to allow shared staff.
+  transaction(db,()=>{
+   if(version===67)db.exec('ALTER TABLE staff_records RENAME TO staff_records_v67');
+   db.exec(`CREATE TABLE IF NOT EXISTS staff_records(
    id TEXT PRIMARY KEY, school_id TEXT NOT NULL REFERENCES schools(id),
    branch_id TEXT NOT NULL, number INTEGER NOT NULL CHECK(number>0),
    name TEXT NOT NULL CHECK(length(trim(name))>0), category TEXT NOT NULL,
-   department TEXT NOT NULL CHECK(department IN ('boys','girls')),
+   department TEXT NOT NULL CHECK(department IN ('boys','girls','both')),
    active INTEGER NOT NULL CHECK(active IN (0,1)), employee_code TEXT NOT NULL DEFAULT '',
    job_title TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '',
    revision INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
    FOREIGN KEY(branch_id,school_id) REFERENCES branches(id,school_id),
    UNIQUE(school_id,branch_id,number)
   );
-  CREATE UNIQUE INDEX IF NOT EXISTS staff_code_per_branch
+  `);
+   if(version===67)db.exec(`INSERT INTO staff_records SELECT * FROM staff_records_v67;
+    DROP TABLE staff_records_v67;`);
+   db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS staff_code_per_branch
    ON staff_records(school_id,branch_id,employee_code) WHERE employee_code<>'';
-  PRAGMA user_version=67;`));
+   PRAGMA user_version=68;`);
+  });
  }
  return db;
 }

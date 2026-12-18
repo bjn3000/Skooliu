@@ -95,6 +95,34 @@ test('staff: requires school administrator and exact school and branch context',
   assert.throws(()=>saveStaffRecord(db,uid,sid,{...example,branchId:bid}));
  });
 });
+test('staff: version 67 keeps records and permits one shared record without changing logins',t=>{
+ const {db,sid,bid,uid,run}=setup(t),dir=mkdtempSync(join(tmpdir(),'staff-shared-'));
+ const file=join(dir,'test.db');
+ t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ initializeStaff(db,sid,bid,[example]);
+ const original=db.prepare('SELECT * FROM staff_records').get();
+ const users=db.prepare('SELECT * FROM users ORDER BY id').all();
+ db.exec('PRAGMA user_version=67');
+ db.prepare('VACUUM INTO ?').run(file);
+ const upgraded=openDatabase(file);
+ try{
+  assert.deepEqual(upgraded.prepare('SELECT * FROM staff_records').get(),original);
+  run(()=>{
+   const list=()=>staffDirectory(upgraded,uid,sid).rows;
+   const save=r=>saveStaffRecord(upgraded,uid,sid,{branchId:bid,...r});
+   const [row]=list();
+   save({...row,department:'both'});
+   assert.deepEqual(list(),[{...row,department:'both',revision:row.revision+1}]);
+   assert.throws(()=>save({...example,department:'boys'}));
+   assert.throws(()=>save({...list()[0],department:'all'}));
+   save({...list()[0],department:'boys'});
+   assert.equal(list()[0].department,'boys');
+  });
+  assert.deepEqual(upgraded.prepare('SELECT * FROM users ORDER BY id').all(),users);
+  assert.deepEqual(upgraded.prepare('PRAGMA foreign_key_check').all(),[]);
+  assert.equal(upgraded.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE name='staff_code_per_branch'").get().n,1);
+ }finally{upgraded.close();}
+});
 test('staff: version 66 migration preserves prior accounts and references',t=>{
  const {db}=setup(t),dir=mkdtempSync(join(tmpdir(),'skooliu-staff-'));
  const file=join(dir,'test.db');
@@ -104,7 +132,7 @@ test('staff: version 66 migration preserves prior accounts and references',t=>{
  db.prepare('VACUUM INTO ?').run(file);
  const upgraded=openDatabase(file);
  try{
-  assert.equal(upgraded.prepare('PRAGMA user_version').get().user_version,67);
+  assert.equal(upgraded.prepare('PRAGMA user_version').get().user_version,68);
   assert.deepEqual(upgraded.prepare('SELECT * FROM users ORDER BY id').all(),before);
   assert.equal(upgraded.prepare('SELECT count(*) n FROM staff_records').get().n,0);
   assert.deepEqual(upgraded.prepare('PRAGMA foreign_key_check').all(),[]);

@@ -20,7 +20,7 @@ test('grade names have fixed complete ordered codes and preserve academic record
   const newSection=saveAcademicSection(f.db,f.owner,f.sid,{branchId:f.bid,periodId:f.p.id,gradeName:'اسم قديم',gradeCode:'2',sectionName:'ب'});assert.equal(f.db.prepare('SELECT grade_name FROM academic_sections WHERE id=?').get(newSection).grade_name,'الثاني الأساسي');
   assert.equal(saveGradeCatalog(f.db,f.uid,f.sid,input(saved)).revision,1);
   const reset=input(saved);reset.rows.find(r=>r.code==='2').name='الثاني';const restored=saveGradeCatalog(f.db,f.uid,f.sid,reset);assert.equal(restored.names['2'],undefined);assert.equal(f.db.prepare('SELECT grade_name FROM academic_sections WHERE id=?').get(newSection).grade_name,'الثاني');
-  assert.equal(f.db.prepare('PRAGMA user_version').get().user_version,67);
+  assert.equal(f.db.prepare('PRAGMA user_version').get().user_version,68);
  }finally{f.db.close();}
 });
 test('catalog rejects missing rows, changed codes, duplicates, extra fields and unauthorized users',()=>{

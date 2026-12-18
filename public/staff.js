@@ -8,7 +8,7 @@ globalThis.renderStaffDirectory=async function(){
  <form class="ahmed-tools">
   <label>البحث<input type="search" name="query" autocomplete="off" placeholder="الاسم أو الرقم أو المسمى"></label>
   <label>الفئة<select name="category"><option value="">جميع الفئات</option></select></label>
-  <label>القسم<select name="department"><option value="">الكل</option><option value="boys">البنين</option><option value="girls">البنات</option></select></label>
+  <label>القسم<select name="department"><option value="">الكل</option><option value="boys">البنين</option><option value="girls">البنات</option><option value="both">البنين والبنات</option></select></label>
   <label>الحالة<select name="state"><option value="">الكل</option><option value="1" selected>نشط</option><option value="0">غير نشط</option></select></label>
   <button type="reset" class="secondary">مسح الفلاتر</button>
  </form>
@@ -21,7 +21,7 @@ globalThis.renderStaffDirectory=async function(){
   <div class="ahmed-tools">
    <label>الاسم الكامل<input required name="name" maxlength="180"></label>
    <label>الفئة<input name="category" required maxlength="65" list="staff-categories"><datalist id="staff-categories"></datalist></label>
-   <label>القسم<select name="department" required><option value="">اختر القسم</option><option value="boys">البنين</option><option value="girls">البنات</option></select></label>
+   <label>القسم<select name="department" required><option value="">اختر القسم</option><option value="boys">البنين</option><option value="girls">البنات</option><option value="both">البنين والبنات</option></select></label>
    <label>الحالة<select name="state"><option value="1">نشط</option><option value="0">غير نشط</option></select></label>
    <label>الرقم الوظيفي<input name="employeeCode" maxlength="45"></label>
    <label>المادة أو المسمى الوظيفي<input name="jobTitle" maxlength="150"></label>
@@ -50,7 +50,7 @@ globalThis.renderStaffDirectory=async function(){
   }
   dialog.showModal();edit.elements.namedItem('name').focus();
  }
- const section=r=>r.department==='boys'?'البنين':'البنات';
+ const section=r=>({boys:'البنين',girls:'البنات',both:'البنين والبنات'})[r.department];
  const table=body.closest('table'),group=table.querySelector('colgroup'),head=table.tHead.rows[0];
  const button=columnsButton.cloneNode(true);
  button.id='staff-columns';button.hidden=false;button.setAttribute('aria-expanded','false');
@@ -58,7 +58,7 @@ globalThis.renderStaffDirectory=async function(){
  add.after(button);
  const catalog=[
   ['number','م',48],['name','الاسم الكامل',matchMedia('(max-width:700px)').matches?166:235],
-  ['category','الفئة',85],['department','القسم',75],['active','الحالة',88],['edit','تعديل',74],
+  ['category','الفئة',85],['department','القسم',106],['active','الحالة',88],['edit','تعديل',74],
   ['employeeCode','الرقم الوظيفي',112],['jobTitle','المادة أو المسمى الوظيفي',187],['phone','الجوال',122]
  ];
  let columns=[];
@@ -86,7 +86,7 @@ globalThis.renderStaffDirectory=async function(){
  head.oncontextmenu=e=>{e.preventDefault();openStudentColumns(e.clientX,e.clientY,context);};
  function render(){
   const matches=ahmedMatcher(query.value);
-  const visible=rows.filter(r=>(!category.value||r.category===category.value)&&(!department.value||r.department===department.value)&&
+  const visible=rows.filter(r=>(!category.value||r.category===category.value)&&(!department.value||r.department==='both'||r.department===department.value)&&
    (!state.value||Number(state.value)===Number(r.active))&&matches(r.name,r.phone,r.employeeCode,r.jobTitle,r.category,r.number));
   const n=visible.filter(r=>r.active).length;
   count.textContent=visible.length?'المعروض '+visible.length+' من '+rows.length+'   ·   نشط '+n+'   ·   غير نشط '+(visible.length-n):

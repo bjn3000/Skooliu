@@ -22,7 +22,7 @@ function validate(input){
   if(typeof v!=='string'||v.length>max||/[\u0000-\u001f]/.test(v)||(required&&!v.trim()))invalid('تحقق من اسم الموظف والفئة والحقول النصية.');
   return v.trim();
  };
- if(!['boys','girls'].includes(input.department)||typeof input.active!=='boolean')invalid('اختر القسم والحالة.');
+ if(!['boys','girls','both'].includes(input.department)||typeof input.active!=='boolean')invalid('اختر القسم والحالة.');
  return [clean('name',180,true),clean('category',65,true),input.department,Number(input.active),clean('employeeCode',45),clean('jobTitle',150),clean('phone',40)];
 }
 const fields='name,category,department,active,employee_code,job_title,phone';
