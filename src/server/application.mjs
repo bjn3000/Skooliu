@@ -49,7 +49,7 @@ import {readFileSync} from 'node:fs';
 import {timingSafeEqual,randomUUID,createHash} from 'node:crypto';
 import {DomainError} from '../core/errors.mjs';
 import {digest,needsPasswordChange,createSchoolAccount,authenticateNumber,completeFirstLogin,setupOwner,authenticate,issueSession,resolveSession,revokeSession,publicActor} from '../modules/auth.mjs';
-import {teacherOptions,teacherRoster,teacherAssignmentOptions,saveTeacherAssignments} from '../modules/teacher-access.mjs';
+import {teacherOptions,teacherRoster,teacherAssignmentOptions,saveTeacherAssignments,createStaffTeacherAccount} from '../modules/teacher-access.mjs';
 import {gradeCatalog,saveGradeCatalog} from '../modules/grade-catalog.mjs';
 import {listSchools,addSchool,updateSchool} from '../modules/schools.mjs';
 const staticFiles={
@@ -255,6 +255,10 @@ export function createApplication({db,origin,setupToken,onSetup=()=>{},baseDomai
   const cashMonitorPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/cash-monitor$/);
   if(cashMonitorPath&&req.method==='GET'){send(200,cashMonitorOptions(db,session.actor.id,cashMonitorPath[1]));return;}
   if(cashMonitorPath&&req.method==='POST'){send(200,cashMonitor(db,session.actor.id,cashMonitorPath[1],await body(req)));return;}
+  const staffLoginPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/staff\/teacher-account$/);
+  if(staffLoginPath&&req.method==='POST'){
+   send(201,await createStaffTeacherAccount(db,session.actor.id,staffLoginPath[1],await body(req)));return;
+  }
   const staffPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/staff$/);
   if(staffPath&&req.method==='GET'){send(200,staffDirectory(db,session.actor.id,staffPath[1]));return;}
   if(staffPath&&req.method==='POST'){send(200,saveStaffRecord(db,session.actor.id,staffPath[1],await body(req)));return;}

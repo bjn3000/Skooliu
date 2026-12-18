@@ -19,6 +19,20 @@ export function revokeSession(db,token){db.prepare('DELETE FROM sessions WHERE t
 
 const numberKey=value=>{const text=String(value??'').trim().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));if(!/^[1-9][0-9]{0,11}$/.test(text))throw new DomainError('INVALID_INPUT','رقم المستخدم موجب، والصفر محجوز للدعم الفني');return text;};
 export function needsPasswordChange(db,id){return !!db.prepare('SELECT must_change FROM school_credentials WHERE user_id=?').get(id)?.must_change;}
-export async function createSchoolAccount(db,actorId,input){const number=numberKey(input.userNumber);const hash=await hashPassword('1',true);return transaction(db,()=>{const a=actorFor(db,actorId);requireSchool(a,input.schoolId);if(db.prepare('SELECT user_id FROM school_credentials WHERE user_number=?').get(number))throw new DomainError('INVALID_INPUT','رقم المستخدم مستخدم بالفعل، اختر رقمًا آخر');const id=createUser(db,actorId,{...input,name:input.name?.trim()||'مستخدم '+number});db.prepare('INSERT INTO school_credentials(user_id,school_id,user_number,password_hash) VALUES(?,?,?,?)').run(id,input.schoolId,number,hash);return {id,userNumber:number,mustChangePassword:true};});}
+// Keep credential creation and any dependent links inside the caller's write transaction.
+export function insertSchoolAccount(db,actorId,input,hash){
+ if(!db.isTransaction)throw Error('Account creation requires a transaction');
+ const number=numberKey(input.userNumber);
+ const a=actorFor(db,actorId);requireSchool(a,input.schoolId);
+ if(db.prepare('SELECT user_id FROM school_credentials WHERE user_number=?').get(number))throw new DomainError('INVALID_INPUT','رقم المستخدم مستخدم بالفعل، اختر رقمًا آخر');
+ const id=createUser(db,actorId,{...input,name:input.name?.trim()||'مستخدم '+number});
+ db.prepare('INSERT INTO school_credentials(user_id,school_id,user_number,password_hash) VALUES(?,?,?,?)').run(id,input.schoolId,number,hash);
+ return {id,userNumber:number,mustChangePassword:true};
+}
+export async function createSchoolAccount(db,actorId,input){
+ const userNumber=numberKey(input.userNumber);
+ const hash=await hashPassword('1',true);
+ return transaction(db,()=>insertSchoolAccount(db,actorId,{...input,userNumber},hash));
+}
 export async function authenticateNumber(db,userNumber,password){let row;if(String(userNumber)==='0'){row=db.prepare("SELECT c.* FROM credentials c JOIN users u ON u.id=c.user_id WHERE u.role='platform_owner' ORDER BY u.created_at LIMIT 1").get();}else{row=db.prepare('SELECT c.* FROM school_credentials c WHERE c.user_number=?').get(String(userNumber||'').trim().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)));}const valid=await verify(password,row?.password_hash||dummy);if(!row||!valid)throw new DomainError('LOGIN_FAILED','بيانات الدخول غير صحيحة أو الحساب غير متاح');try{return actorFor(db,row.user_id);}catch{throw new DomainError('LOGIN_FAILED','بيانات الدخول غير صحيحة أو الحساب غير متاح');}}
 export async function completeFirstLogin(db,userId,{name,password}){if(typeof name!=='string'||!name.trim()||name.length>200)throw new DomainError('INVALID_INPUT','الاسم مطلوب');const hash=await hashPassword(password,false,6);return transaction(db,()=>{const a=actorFor(db,userId);if(!needsPasswordChange(db,userId))throw new DomainError('INVALID_INPUT','تم إكمال الدخول الأول سابقًا');db.prepare('UPDATE school_credentials SET password_hash=?,must_change=0 WHERE user_id=? AND must_change=1').run(hash,userId);db.prepare('UPDATE users SET name=? WHERE id=?').run(name.trim(),userId);db.prepare('DELETE FROM sessions WHERE user_id=?').run(userId);});}

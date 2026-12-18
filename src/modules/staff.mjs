@@ -31,8 +31,13 @@ const insert=`INSERT INTO staff_records(id,school_id,branch_id,number,${fields},
 
 export function staffDirectory(db,uid,sid){
  const branch=scope(db,uid,sid);
- const rows=db.prepare(`SELECT id,number,name,category,department,active,employee_code AS employeeCode,
-  job_title AS jobTitle,phone,revision FROM staff_records WHERE school_id=? AND branch_id=? ORDER BY number`).all(sid,branch.id);
+ const rows=db.prepare(`SELECT r.id,r.number,r.name,r.category,r.department,r.active,r.employee_code AS employeeCode,
+  r.job_title AS jobTitle,r.phone,r.revision,c.user_number AS loginNumber,u.active AS loginActive,
+  l.user_id IS NOT NULL AS linked, r.active=1 AND r.category IN ('معلم','معلمة','بدنية') AND l.user_id IS NULL AS canCreateLogin
+  FROM staff_records r LEFT JOIN teacher_staff_links l ON l.staff_id=r.id
+  LEFT JOIN users u ON u.id=l.user_id AND u.school_id=r.school_id AND u.branch_id=r.branch_id AND u.role='teacher'
+  LEFT JOIN school_credentials c ON c.user_id=u.id AND c.school_id=r.school_id
+  WHERE r.school_id=? AND r.branch_id=? ORDER BY r.number`).all(sid,branch.id);
  return {branch:branch.name,branchId:branch.id,rows:rows.map(r=>({...r,active:!!r.active}))};
 }
 

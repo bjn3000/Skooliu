@@ -17,7 +17,7 @@ globalThis.renderStaffDirectory=async function(){
   <table><colgroup></colgroup><thead><tr></tr></thead><tbody></tbody></table>
  </div>
  <dialog aria-labelledby="staff-title"><form>
-  <h2 id="staff-title"></h2><p>بيانات الموظف مستقلة عن حسابات الدخول.</p>
+  <h2 id="staff-title"></h2><p>حفظ بيانات الموظف لا ينشئ حساب دخول. يمكنك إنشاؤه للمعلم من السجل.</p>
   <div class="ahmed-tools">
    <label>الاسم الكامل<input required name="name" maxlength="180"></label>
    <label>الفئة<input name="category" required maxlength="65" list="staff-categories"><datalist id="staff-categories"></datalist></label>
@@ -28,7 +28,22 @@ globalThis.renderStaffDirectory=async function(){
    <label>رقم الجوال<input name="phone" type="tel" maxlength="40" dir="ltr"></label>
   </div>
   <p role="alert"></p><div class="ahmed-tools"><button class="primary" type="submit">حفظ</button><button class="secondary" type="button">إلغاء</button></div>
- </form></dialog>`;
+ </form></dialog>
+ <dialog id="staff-account" aria-labelledby="staff-account-title">
+  <h2 id="staff-account-title">إنشاء حساب معلم</h2>
+  <strong id="staff-account-name"></strong>
+  <p id="staff-account-details"></p>
+  <p id="staff-account-hint"></p>
+  <dl hidden>
+   <dt>رقم المستخدم</dt><dd dir="ltr"></dd>
+   <dt>كلمة المرور المؤقتة</dt><dd dir="ltr"></dd>
+  </dl>
+  <p role="alert"></p>
+  <footer class="ahmed-tools">
+   <button type="button" class="primary">إنشاء وربط الحساب</button>
+   <button type="button" class="secondary">إلغاء</button>
+  </footer>
+ </dialog>`;
  const filters=root.querySelector('form'),{query,category,department,state}=filters.elements;
  const defaultState=state.value;
  const count=root.querySelector('[role=status]'),body=root.querySelector('tbody'),scroll=body.closest('.ahmed-table');
@@ -51,6 +66,47 @@ globalThis.renderStaffDirectory=async function(){
   dialog.showModal();edit.elements.namedItem('name').focus();
  }
  const section=r=>({boys:'البنين',girls:'البنات',both:'البنين والبنات'})[r.department];
+ const account=root.querySelector('#staff-account'),create=account.querySelector('.primary'),cancel=account.querySelector('.secondary');
+ const result=account.querySelector('dl'),[number,password]=result.querySelectorAll('dd');
+ const hint=account.querySelector('#staff-account-hint'),error=account.querySelector('[role=alert]');
+ const title=account.querySelector('h2');
+ let target=null;
+ function confirmAccount(r){
+  target=r;
+  title.textContent='إنشاء حساب معلم';
+  account.querySelector('strong').textContent=r.name;
+  account.querySelector('#staff-account-details').textContent='موظف رقم '+r.number+' · '+section(r)+' · '+root.querySelector('header span').textContent;
+  hint.textContent='سيُنشأ رقم مستخدم تلقائيًا. سيظهر للمعلم ما أُسند إليه فقط، وتتحدث صلاحياته مع تكليفاته. إذا كان لديه حساب سابق فاربطه من «صفوف المعلمين وموادهم».';
+  error.textContent='';
+  result.hidden=true;create.hidden=false;cancel.textContent='إلغاء';
+  account.showModal();cancel.focus();
+ }
+ cancel.onclick=()=>account.close();
+ account.oncancel=e=>{if(create.disabled)e.preventDefault();};
+ account.onclose=()=>{password.textContent=number.textContent='';target=null;};
+ create.onclick=async()=>{
+  if(create.disabled||!target||!active())return;
+  const row=target;
+  create.disabled=cancel.disabled=true;
+  create.textContent='جارٍ الإنشاء…';error.textContent='';
+  try{
+   const data=await api(url+'/teacher-account',{method:'POST',body:{staffId:row.id,revision:row.revision,branchId}});
+   if(!active()||!account.open)return;
+   title.textContent='تم إنشاء الحساب وربطه';
+   number.textContent=data.userNumber;password.textContent=data.temporaryPassword;
+   result.hidden=false;create.hidden=true;cancel.textContent='إغلاق';
+   hint.textContent='احفظ بيانات الدخول وسلّمها للمعلم فقط. ستختفي كلمة المرور عند الإغلاق، ويجب تغييرها عند أول دخول.';
+   Object.assign(row,{linked:true,canCreateLogin:false,loginNumber:data.userNumber,loginActive:true});
+   target=null;render();
+  }catch(e){
+   error.textContent=e.message;
+   if(active())await load();
+   if(!rows.some(r=>r.id===row.id&&r.canCreateLogin&&r.revision===row.revision))create.hidden=true;
+  }finally{
+   create.disabled=cancel.disabled=false;create.textContent='إنشاء وربط الحساب';
+   if(account.open)cancel.focus();
+  }
+ };
  const table=body.closest('table'),group=table.querySelector('colgroup'),head=table.tHead.rows[0];
  const button=columnsButton.cloneNode(true);
  button.id='staff-columns';button.hidden=false;button.setAttribute('aria-expanded','false');
@@ -58,6 +114,7 @@ globalThis.renderStaffDirectory=async function(){
  add.after(button);
  const catalog=[
   ['number','م',48],['name','الاسم الكامل',matchMedia('(max-width:700px)').matches?166:235],
+  ['login','حساب الدخول',116],
   ['category','الفئة',85],['department','القسم',106],['active','الحالة',88],['edit','تعديل',74],
   ['employeeCode','الرقم الوظيفي',112],['jobTitle','المادة أو المسمى الوظيفي',187],['phone','الجوال',122]
  ];
@@ -87,7 +144,7 @@ globalThis.renderStaffDirectory=async function(){
  function render(){
   const matches=ahmedMatcher(query.value);
   const visible=rows.filter(r=>(!category.value||r.category===category.value)&&(!department.value||r.department==='both'||r.department===department.value)&&
-   (!state.value||Number(state.value)===Number(r.active))&&matches(r.name,r.phone,r.employeeCode,r.jobTitle,r.category,r.number));
+   (!state.value||Number(state.value)===Number(r.active))&&matches(r.name,r.phone,r.employeeCode,r.jobTitle,r.category,r.number,r.loginNumber||''));
   const n=visible.filter(r=>r.active).length;
   count.textContent=visible.length?'المعروض '+visible.length+' من '+rows.length+'   ·   نشط '+n+'   ·   غير نشط '+(visible.length-n):
    rows.length?'لا توجد نتائج مطابقة.':'لا يوجد موظفون مسجلون في هذا الفرع.';
@@ -98,6 +155,16 @@ globalThis.renderStaffDirectory=async function(){
     if(key==='active'){
      const badge=document.createElement('span');badge.className=r.active?'on':'off';badge.textContent=r.active?'نشط':'غير نشط';
      td.append(badge);
+    }else if(key==='login'){
+     if(r.linked){
+      const badge=document.createElement('span');badge.className=r.loginActive?'on':'off';
+      badge.textContent=(r.loginNumber||'مرتبط')+(r.loginActive?'':' · موقوف');td.append(badge);
+     }else if(r.canCreateLogin){
+      const action=document.createElement('button');
+      action.type='button';action.className='primary';action.textContent='إنشاء حساب';
+      action.setAttribute('aria-label','إنشاء حساب دخول للمعلم '+r.name);
+      action.onclick=()=>confirmAccount(r);td.append(action);
+     }else td.textContent='—';
     }else if(key==='edit'){
      const action=document.createElement('button');
      action.type='button';action.className='secondary';action.textContent='تعديل';action.setAttribute('aria-label','تعديل '+r.name);

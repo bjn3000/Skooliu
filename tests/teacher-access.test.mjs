@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {fixture} from './monthly-marks.test.mjs';
 import {workspaceScope} from '../src/core/workspace-scope.mjs';
 import {createUser,updateSchoolUser} from '../src/modules/organization.mjs';
-import {teacherAssignmentOptions,saveTeacherAssignments,teacherOptions,teacherRoster} from '../src/modules/teacher-access.mjs';
+import {teacherAssignmentOptions,saveTeacherAssignments,teacherOptions,teacherRoster,createStaffTeacherAccount} from '../src/modules/teacher-access.mjs';
 import {saveGradeRequest,transitionGradeRequest,gradeRequests} from '../src/modules/grade-requests.mjs';
 import {saveMonthlyMarks,academicPortal,certificatePreview} from '../src/modules/monthly-marks.mjs';
 import {studentDirectory,saveStudent,saveAcademicSection,saveSectionCatalog} from '../src/modules/students.mjs';
-import {initializeStaff} from '../src/modules/staff.mjs';
-import {createSchoolAccount} from '../src/modules/auth.mjs';
+import {initializeStaff,staffDirectory} from '../src/modules/staff.mjs';
+import {createSchoolAccount,authenticateNumber,completeFirstLogin,needsPasswordChange} from '../src/modules/auth.mjs';
 import {accessUserPreview} from '../src/modules/access-control.mjs';
 
 async function linkedSetup(t){
@@ -26,6 +26,56 @@ async function linkedSetup(t){
  const read=(id=login)=>f.run(id,()=>teacherOptions(db,id,sid).assignments);
  return {...f,get,save,staffId,login,read,row,account};
 }
+test('staff login: concurrent creation links once and authenticates only as the assigned teacher',async t=>{
+ const {db,sid,bid,uid,run,save,read,staffId,login}=await linkedSetup(t);
+ save({});
+ const list=()=>run(uid,()=>staffDirectory(db,uid,sid).rows);
+ const staff=list().find(s=>s.id===staffId);
+ assert.ok(staff.canCreateLogin);
+ const create=()=>run(uid,()=>createStaffTeacherAccount(db,uid,sid,{staffId,revision:staff.revision,branchId:bid,
+  role:'school_admin',name:'wrong',userNumber:'2001',loginId:login}));
+ const before=db.prepare('SELECT count(*) n FROM users').get().n;
+ const results=await Promise.allSettled([create(),create()]);
+ assert.equal(results.filter(r=>r.status==='rejected').length,1);
+ const {userNumber,temporaryPassword,mustChangePassword}=results.find(r=>r.status==='fulfilled').value;
+ assert.equal(db.prepare('SELECT count(*) n FROM users').get().n,before+1);
+ assert.equal(mustChangePassword,true);
+ assert.notEqual(userNumber,'2001');
+ const actor=await authenticateNumber(db,userNumber,temporaryPassword);
+ assert.equal(actor.role,'teacher');assert.equal(actor.branch_id,bid);assert.equal(actor.name,staff.name);
+ assert.ok(needsPasswordChange(db,actor.id));
+ const row=list().find(s=>s.id===staffId);
+ assert.equal(row.loginNumber,userNumber);assert.ok(row.linked&&!row.canCreateLogin);
+ assert.ok(list().find(s=>s.id!==staffId).canCreateLogin);
+ assert.equal(read(actor.id).length,1);assert.deepEqual(read(login),[]);
+ assert.equal(db.prepare("SELECT count(*) n FROM audit_events WHERE action='teacher.login.changed'").get().n,1);
+ assert.ok(!JSON.stringify([list(),db.prepare('SELECT * FROM audit_events').all()]).includes(temporaryPassword));
+ await completeFirstLogin(db,actor.id,{name:actor.name,password:'new-passphrase'});
+ await assert.rejects(authenticateNumber(db,userNumber,temporaryPassword));
+ assert.equal((await authenticateNumber(db,userNumber,'new-passphrase')).id,actor.id);
+ save({rows:[]});assert.deepEqual(read(actor.id),[]);
+ db.prepare('UPDATE users SET active=0 WHERE id=?').run(actor.id);
+ assert.ok(!list().find(s=>s.id===staffId).canCreateLogin);
+ await assert.rejects(create());
+});
+test('staff login: rejects wrong scope, stale, inactive and non-teaching staff, rolls back on link failure',async t=>{
+ const {db,sid,bid,uid,run,staffId,login}=await linkedSetup(t);
+ const row=run(uid,()=>staffDirectory(db,uid,sid).rows.find(s=>s.id===staffId));
+ const create=(overrides={},id=uid)=>run(id,()=>createStaffTeacherAccount(db,id,sid,{staffId,branchId:bid,revision:row.revision,...overrides}));
+ const counts=()=>['users','school_credentials','teacher_staff_links','audit_events'].map(table=>db.prepare('SELECT count(*) n FROM '+table).get().n);
+ const before=counts();
+ await assert.rejects(create({},login));
+ await assert.rejects(create({branchId:'other'}));
+ await assert.rejects(create({revision:row.revision+1}));
+ db.prepare('UPDATE staff_records SET active=0 WHERE id=?').run(staffId);
+ await assert.rejects(create());
+ db.prepare("UPDATE staff_records SET active=1,category='إداري' WHERE id=?").run(staffId);
+ await assert.rejects(create());
+ db.prepare("UPDATE staff_records SET category='بدنية' WHERE id=?").run(staffId);
+ db.exec("CREATE TRIGGER reject_link BEFORE INSERT ON teacher_staff_links BEGIN SELECT RAISE(ABORT,'link failed'); END");
+ await assert.rejects(create(),/link failed/);
+ assert.deepEqual(counts(),before);
+});
 test('linked login follows staff duties immediately, including revocation during grading and disabled staff',async t=>{
  const {db,sid,uid,run,login,get,save,read,staffId,row}=await linkedSetup(t);
  const roster=()=>run(login,()=>teacherRoster(db,login,sid,{...row,kind:'monthly',key:'1'}).rows);

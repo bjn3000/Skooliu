@@ -1,4 +1,5 @@
-import {randomUUID,createHash} from 'node:crypto';
+import {randomUUID,createHash,randomBytes} from 'node:crypto';
+import {hashPassword,insertSchoolAccount} from './auth.mjs';
 import {actorFor,requireRole,requireSchool,requireBranch} from '../core/access.mjs';
 import {workspaceScope,checkWorkspacePeriod} from '../core/workspace-scope.mjs';
 import {transaction} from '../core/database.mjs';
@@ -73,6 +74,9 @@ function linkTeacher(db,uid,sid,scope,current,teacher,loginId){
   if(!login||!login.loginNumber)deny();
   if(login.staffId)fail('الحساب مرتبط بموظف آخر. افصل ارتباطه أولًا.');
  }
+ writeTeacherLink(db,uid,sid,scope,teacher,loginId);
+}
+function writeTeacherLink(db,uid,sid,scope,teacher,loginId){
  const now=new Date().toISOString();
  if(teacher.loginId){
   db.prepare('UPDATE teacher_staff_links SET staff_id=NULL,updated_at=? WHERE staff_id=? AND user_id=?')
@@ -85,6 +89,34 @@ function linkTeacher(db,uid,sid,scope,current,teacher,loginId){
  }
  db.prepare('INSERT INTO audit_events VALUES(?,?,?,?,?,?,?,?)').run(randomUUID(),sid,scope.branchId,uid,
   'teacher.login.changed',teacher.id,JSON.stringify({before:teacher.loginId,after:loginId}),now);
+}
+export async function createStaffTeacherAccount(db,uid,sid,input){
+ const target=()=>{
+  const {actor,scope}=teacherScope(db,uid,sid);
+  requireRole(actor,['school_admin']);
+  checkProfilePermission(db,actor,'teachers.assign');
+  if(input.branchId!==scope.branchId||typeof input.staffId!=='string')deny();
+  const teacher=db.prepare(`SELECT r.id,r.name,r.revision,l.user_id loginId FROM staff_records r
+   JOIN branches b ON b.id=r.branch_id AND b.school_id=r.school_id AND b.active=1
+   LEFT JOIN teacher_staff_links l ON l.staff_id=r.id
+   WHERE r.school_id=? AND r.branch_id=? AND r.id=? AND r.active=1 AND r.category IN ('معلم','معلمة','بدنية')`)
+   .get(sid,scope.branchId,input.staffId);
+  if(!teacher)deny();
+  if(teacher.loginId)fail('للمعلم حساب مرتبط بالفعل. حدّث سجل الموظفين.');
+  if(teacher.revision!==input.revision)fail('تغيّرت بيانات المعلم. حدّث سجل الموظفين قبل إنشاء الحساب.');
+  return {teacher,scope};
+ };
+ target();
+ const temporaryPassword=randomBytes(12).toString('base64url');
+ const hash=await hashPassword(temporaryPassword);
+ return transaction(db,()=>{
+  // Recheck the exact staff record after hashing, while holding the write lock.
+  const {teacher,scope}=target();
+  const {n}=db.prepare('SELECT coalesce(max(CAST(user_number AS INTEGER)),1000)+1 n FROM school_credentials').get();
+  const account=insertSchoolAccount(db,uid,{schoolId:sid,branchId:scope.branchId,role:'teacher',name:teacher.name,userNumber:String(n)},hash);
+  writeTeacherLink(db,uid,sid,scope,teacher,account.id);
+  return {userNumber:account.userNumber,temporaryPassword,mustChangePassword:account.mustChangePassword};
+ });
 }
 function saveStaffTeaching(db,uid,sid,scope,current,input){
  if(input.token!==current.staffToken)fail('تغيّرت التكليفات أو بيانات المعلمين. أعد فتح القائمة.');

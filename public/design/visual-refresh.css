@@ -1689,6 +1689,16 @@
  #staff-register .ahmed-table button{font-size:13px;min-height:26px;padding:2px 7px}
  #staff-register dialog{width:min(540px,95vw);max-height:90dvh;border:1px solid #c3d6df;border-radius:12px;padding:18px;color:inherit}
  #staff-register dialog::backdrop{background:#0d223f66}
+ #staff-register #staff-account{width:min(420px,94vw);overflow-wrap:anywhere;box-shadow:0 15px 50px #16375026}
+ #staff-account strong{display:block;font-size:17px;color:#086256;margin-top:8px}
+ #staff-account p{font-size:14px;line-height:1.65;margin:6px 0}
+ #staff-account #staff-account-details{color:#486479;margin-top:0}
+ #staff-account dl:not([hidden]){display:grid;gap:4px;padding:10px 12px;border-radius:8px;background:#edf7f6;margin:10px 0}
+ #staff-account dt{font-weight:600;font-size:13px}
+ #staff-account dd{margin:0;text-align:right;user-select:all;font:700 17px/1.5 Consolas,monospace;color:#07483f}
+ #staff-account footer{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+ #staff-account button{min-height:38px}
+ #staff-account [hidden]{display:none}
  #staff-register dialog .ahmed-tools:first-of-type{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
  #staff-register dialog label:first-child{grid-column:1/-1}
  #staff-register dialog :is(input,select){width:100%}
