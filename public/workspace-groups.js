@@ -41,6 +41,7 @@ const workspaceGroups=[
   {key:'periods',label:'السنوات والفترات',icon:'CalendarDays',page:'system-overview',system:'periods',allowed:groupAdmin},
   {key:'appearance',label:'رابط المدرسة ومظهر الدخول',icon:'PanelsTopLeft',page:'system-overview',system:'appearance',allowed:groupAdmin},
   {key:'applications',label:'إدارة التطبيقات',icon:'LayoutGrid',page:'applications',action:'applications',allowed:groupAdmin},
+  {key:'staff',label:'سجل الموظفين',section:'المستخدمون والوصول',icon:'Contact',page:'system-overview',system:'staff',allowed:groupAdmin},
   {key:'users',label:'المستخدمون والصلاحيات',icon:'UsersRound',page:'system-overview',system:'users',allowed:()=>delegatedCapability('roles.delegate')},
   {key:'teacher-assignments',label:'صفوف المعلمين وموادهم',icon:'BookOpenCheck',page:'system-overview',system:'teacher-assignments',allowed:()=>['school_admin','branch_manager'].includes(actor?.role)},
   {key:'role-access',label:'الأدوار والصلاحيات',icon:'ShieldCheck',page:'system-overview',system:'role-access',allowed:()=>delegatedCapability('roles.delegate')},
@@ -221,6 +222,7 @@ const groupedOriginalNavigation=applyShellNavigation;applyShellNavigation=functi
 const groupedOriginalBasic=selectBasicTab;selectBasicTab=async function(which){await groupedOriginalBasic(which);if(schoolPage==='basic'&&!workspaceGroupBusy){workspaceGroup='basic';workspaceTab=which;refreshWorkspaceGroups();}};
 const groupedOriginalVoucher=selectVoucherTab;selectVoucherTab=function(which){groupedOriginalVoucher(which);if(schoolPage==='vouchers'&&!workspaceGroupBusy){workspaceGroup='finance';workspaceTab=which;refreshWorkspaceGroups();}};
 async function renderSystemOverview(tab){
+ if(tab==='staff'){++systemGroupRequest;return renderStaffDirectory();}
  if(tab==='annual-closings')return renderAnnualClosings();
  if(tab==='study-shifts')return renderStudyShifts();
  const request=++systemGroupRequest,root=$('system-overview'),school=schools.find(s=>s.id===actor.schoolId);root.innerHTML='<p role="status">جارٍ تحميل بيانات الإدارة…</p>';

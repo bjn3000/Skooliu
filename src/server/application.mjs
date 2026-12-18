@@ -35,6 +35,7 @@ import {assignEnrollmentBus,busFees,saveBusFees,feeSchedule,saveFeeSchedule,sect
 import {currencySettings,setCurrency,listRates,saveRate} from '../modules/currency.mjs';
 import {studentContactOptions,studentContactReport} from '../modules/student-contact-report.mjs';
 import {cashMonitorOptions,cashMonitor} from '../modules/cash-monitor.mjs';
+import {staffDirectory,saveStaffRecord} from '../modules/staff.mjs';
 import {feeNoticeOptions,feeNotice} from '../modules/fee-notices.mjs';
 import {financialReport,reportPeriods} from '../modules/reports.mjs';
 import {listDailys,saveDaily,postDaily} from '../modules/daily.mjs';
@@ -53,6 +54,7 @@ import {gradeCatalog,saveGradeCatalog} from '../modules/grade-catalog.mjs';
 import {listSchools,addSchool,updateSchool} from '../modules/schools.mjs';
 const staticFiles={
  '/transfer-emblem.jpg':['transfer-emblem.jpg','image/jpeg'],
+ '/staff.js':['staff.js','text/javascript; charset=utf-8'],
  '/fee-notices.js':['fee-notices.js','text/javascript; charset=utf-8'],
  '/fee-notice.css':['fee-notice.css','text/css; charset=utf-8'],
  '/transfer-certificate.js':['transfer-certificate.js','text/javascript; charset=utf-8'],
@@ -253,6 +255,9 @@ export function createApplication({db,origin,setupToken,onSetup=()=>{},baseDomai
   const cashMonitorPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/cash-monitor$/);
   if(cashMonitorPath&&req.method==='GET'){send(200,cashMonitorOptions(db,session.actor.id,cashMonitorPath[1]));return;}
   if(cashMonitorPath&&req.method==='POST'){send(200,cashMonitor(db,session.actor.id,cashMonitorPath[1],await body(req)));return;}
+  const staffPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/staff$/);
+  if(staffPath&&req.method==='GET'){send(200,staffDirectory(db,session.actor.id,staffPath[1]));return;}
+  if(staffPath&&req.method==='POST'){send(200,saveStaffRecord(db,session.actor.id,staffPath[1],await body(req)));return;}
   const feePath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/fee-notices$/);
   if(feePath&&req.method==='GET'){send(200,feeNoticeOptions(db,session.actor.id,feePath[1]));return;}
   if(feePath&&req.method==='POST'){send(200,feeNotice(db,session.actor.id,feePath[1],await body(req)));return;}
