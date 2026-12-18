@@ -1,0 +1,124 @@
+@font-face{font-family:ExcelHeading;src:local('PT Bold Heading');font-weight:400}
+@font-face{font-family:ExcelLabel;src:local('Calibri Bold');font-weight:700}
+@page {size:420mm 297mm;margin:0}
+*{box-sizing:border-box}
+html,body{padding:0;margin:0}
+body{color:#000;direction:rtl;font-family:'IBM Plex Sans Arabic',Tahoma;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+article{width:420mm;height:296.7mm;padding:7mm 9mm 6mm;break-after:page;background:white;position:relative}
+article:last-child{break-after:auto}
+h1,h2,h3,p{margin:0}
+table{width:100%;border-collapse:collapse;table-layout:fixed;direction:rtl;border:1.45px solid #000;font-size:14px;line-height:1.18}
+th,td{border:.8px solid #000;text-align:center;vertical-align:middle;padding:0}
+th{font:700 13px/1.4 Cairo;border-color:#000}
+th.main{height:7.5mm;font-size:14px;white-space:nowrap}
+tr.sub th{font:600 12px/1.1 'IBM Plex Sans Arabic';height:8.3mm}
+tr.cap th{height:4.8mm;font:700 12px/1.2 Arial}
+th .small{display:block;font:500 13px/1.65 'IBM Plex Sans Arabic'}
+thead{border-bottom:1.7px solid #000}
+tbody td{height:6.62mm;font:500 14.5px/1 Arial,sans-serif;font-variant-numeric:tabular-nums}
+tbody tr:nth-child(5n):not(:last-child) td{border-bottom:1.35px solid #000}
+tbody td.name{font:600 14.8px/1.4 'IBM Plex Sans Arabic';text-align:right;padding-inline:2.3mm;white-space:nowrap}
+tbody td.index{font-weight:bold;font-size:13px}
+tbody td.code{font-size:13px}
+.end{border-left:1.4px solid #000}
+.sum{font-weight:bold}
+td.result{font:600 14px/1.4 'IBM Plex Sans Arabic'}
+.mid td.first{font-weight:bold}
+td.all{font-weight:bold;font-size:15px}
+th.all small{display:block;font:700 13.3px/1.4 Arial;margin-top:1mm}
+.explain{height:6.8mm;display:flex;align-items:center;justify-content:space-between;font-size:12.7px;font-weight:500}
+.explain b{font-weight:600}
+.statement{display:flex;align-items:center;gap:4mm;border-top:1.4px solid #000;border-bottom:.9px solid #000;height:11.5mm;font-size:13.5px;line-height:1.5;font-weight:500}
+.statement b{font:800 15px/1.65 Cairo;white-space:nowrap;padding-left:4mm;border-left:1px solid #000}
+.sign{display:grid;grid-template-columns:1.08fr .93fr .97fr 1.03fr 1.18fr 1fr;align-items:stretch;margin-top:2.6mm}
+.sign section{padding-inline:4mm;line-height:1.75;font-weight:500;font-size:13px}
+.sign section:first-child{padding-right:0}
+.sign section:last-child{padding-left:0}
+.sign section+section{border-right:1px solid #000}
+h3{font:800 13.8px/1.6 Cairo;text-align:center;margin-bottom:.9mm}
+.field{display:flex;align-items:baseline;gap:1.8mm}
+.field i{flex:1;border-bottom:1px dotted #000;height:1em}
+.writer b{font-weight:600}
+.sign .writer .field{line-height:1.64}
+.sign .approve{text-align:center}
+.approve b{font:700 13px/1.4 Cairo}
+.approve .field{margin-top:1.25mm}
+
+tr.sub .sum{font-size:11.7px}
+tr.sub .first,tr.sub th:not(.sum){font-size:11.6px}
+/* Match the workbook's grayscale header and totals. */
+article .platform-print-footer{color:#000}
+article header img{filter:grayscale(1) contrast(1.4)}
+
+.excel{display:grid;width:100%;height:46mm;align-items:stretch;position:relative;
+ grid-template-columns:44fr 96fr 410fr 53fr 53fr 54fr 53fr 53fr 54fr 53fr 53fr 54fr 53fr 53fr 53fr 53fr 53fr 54fr 53fr 53fr 54fr 53fr 53fr 54fr 65fr 65fr 65fr 89fr 77fr 65fr;
+ grid-template-rows:repeat(3,33.75fr) repeat(3,35.25fr) 13.5fr;
+ font:700 18.8px/1.05 ExcelLabel,Calibri,Arial;white-space:nowrap}
+.excel>div,.excel h1{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
+.excel .ministry{grid-column:3/4;font:700 18px/1.05 Arial}
+.excel .office{font-size:15.7px}
+.excel .val{justify-content:flex-start}
+.excel .category{font:700 18px/1.1 Arial}
+.excel img{position:absolute;right:48.12%;width:9.38%;height:18.3mm;top:.95mm;display:block}
+.excel .pt{font:400 19.2px/1.16 ExcelHeading,'PT Bold Heading',Cairo}
+.excel h1.pt{justify-content:flex-end;padding-left:2.6mm;font-size:19px}
+.excel .period{border-bottom:1.4px solid #000;align-self:center;height:85%;font-weight:700;justify-content:flex-end;padding-right:1mm}
+.excel .pageNo{font-weight:700}
+.excel .idBox{display:grid;grid-template-columns:minmax(0,291fr) minmax(0,296fr);align-items:stretch;grid-template-rows:1fr 1fr;border:1.1px solid #000}
+.excel .idBox>*{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;font:700 17px/1 ExcelLabel,Calibri,Arial}
+.excel .idBox>*:nth-child(odd){border-left:1px solid #000}
+.excel .idBox b{border-bottom:1px solid #000;font:700 15.2px/1.06 Arial}
+article table thead th,article header .idBox b{background-color:#ebebeb!important}
+article table tbody td.sum,article table tbody td.all{background-color:#f1f1f1!important}
+article table thead th.sum,article table thead th.all{background-color:#e2e2e2!important}
+
+.excel .idBox{margin-top:1.2mm}
+.excel .period{height:84%;align-self:start}
+
+.excel .cell0{grid-row:1}
+.excel .cell1{grid-row:2}
+.excel .cell2{grid-row:3}
+.excel .cell3{grid-area:2/18/3/21}
+.excel .cell4{grid-area:1/21/2/24}
+.excel .cell5{grid-area:1/24/2/30}
+.excel .cell6{grid-area:2/21/3/24}
+.excel .cell7{grid-area:2/24/3/30}
+.excel .cell8{grid-area:3/21/4/24}
+.excel .cell9{grid-area:3/24/4/28}
+.excel .cell10{grid-area:3/28/4/30}
+.excel .cell11{grid-area:4/28/5/30}
+.excel .cell12{grid-area:4/1/5/23}
+.excel .cell13{grid-area:4/23/5/27}
+.excel .cell14{grid-area:5/8/6/21}
+.excel .cell15{grid-area:5/22/7/31}
+col.w0{width:8mm}
+col.w1{width:18mm}
+col.w2{width:67mm}
+col.w3{width:9.25mm}
+col.w4{width:12.55mm}
+col.w5{width:16.2mm}
+col.w6{width:12mm}
+col.w7{width:17mm}
+col.w8{width:16mm}
+col.w9{width:18.45mm}
+td.code{white-space:nowrap;direction:ltr}
+@media screen{article{margin:0 auto 12px;box-shadow:0 1px 5px #bbb}}
+.sheet .fit-1{font-size:1px!important}
+.sheet .fit-2{font-size:2px!important}
+.sheet .fit-3{font-size:3px!important}
+.sheet .fit-4{font-size:4px!important}
+.sheet .fit-5{font-size:5px!important}
+.sheet .fit-6{font-size:6px!important}
+.sheet .fit-7{font-size:7px!important}
+.sheet .fit-8{font-size:8px!important}
+.sheet .fit-9{font-size:9px!important}
+.sheet .fit-10{font-size:10px!important}
+.sheet .fit-11{font-size:11px!important}
+.sheet .fit-12{font-size:12px!important}
+.sheet .fit-13{font-size:13px!important}
+.sheet .fit-14{font-size:14px!important}
+.sheet .fit-15{font-size:15px!important}
+.sheet .fit-16{font-size:16px!important}
+.sheet .fit-17{font-size:17px!important}
+.sheet .fit-18{font-size:18px!important}
+.sheet .fit-19{font-size:19px!important}

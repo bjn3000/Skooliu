@@ -1,4 +1,5 @@
 import {listMemos,createMemo,changeMemo} from '../modules/personal-memos.mjs';
+import {primaryRosterReport} from '../modules/monthly-marks.mjs';
 import {saveStudentForm} from '../modules/student-form.mjs';
 import {enforceProfileRoute} from '../core/permission-policy.mjs';
 import {accessOverview,previewAccessRole,saveAccessRole,previewAccessAssignment,assignAccessRole,accessUserPreview} from '../modules/access-control.mjs';
@@ -55,6 +56,8 @@ import {listSchools,addSchool,updateSchool} from '../modules/schools.mjs';
 const staticFiles={
  '/transfer-emblem.jpg':['transfer-emblem.jpg','image/jpeg'],
  '/staff.js':['staff.js','text/javascript; charset=utf-8'],
+ '/primary-roster.js':['primary-roster.js','text/javascript; charset=utf-8'],
+ '/primary-roster.css':['primary-roster.css','text/css; charset=utf-8'],
  '/fee-notices.js':['fee-notices.js','text/javascript; charset=utf-8'],
  '/fee-notice.css':['fee-notice.css','text/css; charset=utf-8'],
  '/transfer-certificate.js':['transfer-certificate.js','text/javascript; charset=utf-8'],
@@ -201,7 +204,11 @@ export function createApplication({db,origin,setupToken,onSetup=()=>{},baseDomai
   const contactReportPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/student-contact-report$/);
   if(contactReportPath){if(req.method==='GET'){send(200,studentContactOptions(db,session.actor.id,contactReportPath[1]));return;}if(req.method==='POST'){send(200,studentContactReport(db,session.actor.id,contactReportPath[1],await body(req)));return;}}
   const rosterReportPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/academic-roster-report$/);
-  if(rosterReportPath&&req.method==='POST'){send(200,academicRosterReport(db,session.actor.id,rosterReportPath[1],await body(req)));return;}
+  if(rosterReportPath&&req.method==='POST'){
+   const input=await body(req);
+   const generate=input.official===true?primaryRosterReport:academicRosterReport;
+   send(200,generate(db,session.actor.id,rosterReportPath[1],input));return;
+  }
   const classTermPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/class-term-exams$/);
   if(classTermPath){if(req.method==='GET'){send(200,classTermExams(db,session.actor.id,classTermPath[1],Object.fromEntries(url.searchParams)));return;}if(req.method==='POST'){send(200,legacyGradeDraft(db,session.actor.id,classTermPath[1],'class-term',await body(req)));return;}}
   const termPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/student-term-exams$/);

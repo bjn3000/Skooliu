@@ -263,7 +263,58 @@ function buildStudentTransfer(db,uid,sid,input){
   ...transferReference(db,uid,sid,c,section.grade_code,enrollmentId,input.issue===true)};
 }
 
-export function studentGradeSummary(db,uid,sid,enrollmentId){const first=studentMonthlyRoster(db,uid,sid,{enrollmentId,month:'1'}),second=studentMonthlyRoster(db,uid,sid,{enrollmentId,month:'4'});const {c,p}=scope(db,uid,sid);const early=first.scheme.maximum===50;const calculate=(row,info)=>{const valid=row.values.every(v=>Number.isInteger(v));const count=row.coursework.otherCount+(valid?1:0);const raw=(row.coursework.otherTotal+(valid?row.values.reduce((a,b)=>a+b,0):0))/info.divisor;return {value:count?Math.round(raw):null,provisional:count*first.scheme.maximum/info.divisor<info.maximum,over:raw>info.maximum,count};};return {school:db.prepare('SELECT name FROM schools WHERE id=?').get(sid).name,period:p.name,branch:db.prepare('SELECT name FROM branches WHERE id=?').get(c.branchId).name,early,maximum:first.coursework.maximum,rows:first.rows.map((r,i)=>{const a=calculate(r,first.coursework),b=calculate(second.rows[i],second.coursework);const exams=db.prepare('SELECT term,mark FROM term_exam_marks WHERE enrollment_id=? AND subject_name=?').all(enrollmentId,r.name);const midExam=early?null:exams.find(x=>x.term===1)?.mark??null,finalExam=early?null:exams.find(x=>x.term===2)?.mark??null;const term1=r.kind===1?(early?a.value:a.value!==null&&midExam!==null?a.value+midExam:null):null,term2=r.kind===1?(early?b.value:b.value!==null&&finalExam!==null?b.value+finalExam:null):null;return {number:r.number,name:r.name,kind:r.kind,first:a,second:b,midExam,finalExam,term1,term2,total:term1!==null&&term2!==null?term1+term2:null};})};}
+// Summaries need the posted marks, without calculating a class ranking for every pupil.
+function summaryMonth(db,uid,sid,input){
+ const data=baseStudentMonthlyRoster(db,uid,sid,input);
+ return withCoursework(db,uid,sid,input,data,data.student.section_id);
+}
+export function studentGradeSummary(db,uid,sid,enrollmentId){const first=summaryMonth(db,uid,sid,{enrollmentId,month:'1'}),second=summaryMonth(db,uid,sid,{enrollmentId,month:'4'});const {c,p}=scope(db,uid,sid);const early=first.scheme.maximum===50;const calculate=(row,info)=>{const valid=row.values.every(v=>Number.isInteger(v));const count=row.coursework.otherCount+(valid?1:0);const raw=(row.coursework.otherTotal+(valid?row.values.reduce((a,b)=>a+b,0):0))/info.divisor;return {value:count?Math.round(raw):null,provisional:count*first.scheme.maximum/info.divisor<info.maximum,over:raw>info.maximum,count};};return {school:db.prepare('SELECT name FROM schools WHERE id=?').get(sid).name,period:p.name,branch:db.prepare('SELECT name FROM branches WHERE id=?').get(c.branchId).name,early,maximum:first.coursework.maximum,rows:first.rows.map((r,i)=>{const a=calculate(r,first.coursework),b=calculate(second.rows[i],second.coursework);const exams=db.prepare('SELECT term,mark FROM term_exam_marks WHERE enrollment_id=? AND subject_name=?').all(enrollmentId,r.name);const midExam=early?null:exams.find(x=>x.term===1)?.mark??null,finalExam=early?null:exams.find(x=>x.term===2)?.mark??null;const term1=r.kind===1?(early?a.value:a.value!==null&&midExam!==null?a.value+midExam:null):null,term2=r.kind===1?(early?b.value:b.value!==null&&finalExam!==null?b.value+finalExam:null):null;return {number:r.number,name:r.name,kind:r.kind,first:a,second:b,midExam,finalExam,term1,term2,total:term1!==null&&term2!==null?term1+term2:null};})};}
+
+/** Use the final certificate rules, with independent sections for each outcome. */
+export function primaryRosterReport(db,uid,sid,input){
+ const {a}=scope(db,uid,sid);
+ checkProfilePermission(db,a,'grades.read');
+ checkProfilePermission(db,a,'certificates.print');
+ const mid=input.kind==='mid', filter=input.outcome??'all';
+ if(!['mid','final'].includes(input.kind)||!['all','passed','failed'].includes(filter)||(mid&&filter!=='all'))
+  fail('اختر كشفًا نصفيًا أو نهائيًا ونتيجة مناسبة');
+ if(Number(input.gradeFrom)<1||Number(input.gradeTo)>8)fail('الكشف المعتمد للصفوف من الأول إلى الثامن فقط');
+ const report=academicRosterReport(db,uid,sid,input);
+ const departments=new Map(db.prepare('SELECT name_ar,department FROM section_catalog WHERE school_id=?').all(sid).map(r=>[r.name_ar,r.department]));
+ const info=db.prepare('SELECT s.external_school_number AS schoolNumber FROM students s JOIN student_enrollments e ON e.student_id=s.id WHERE e.id=? AND e.school_id=?');
+ const groups=[];
+ let incomplete=0;
+ for(const group of report.groups){
+  const {gradeKey,gradeCode,grade,section,students}=group;
+  const buckets=new Map((mid?['']:['ناجح','راسب']).map(label=>[label,[]]));
+  // A selected section may exceed the certificate generator's single batch limit.
+  for(let start=0;start<students.length;start+=300){
+   const {certificates}=buildYearEndCertificates({
+    report:{groups:[{...group,students:students.slice(start,start+300)}]},input:{mode:'class'},
+    summaryFor:id=>studentGradeSummary(db,uid,sid,id),studentDetails:id=>info.get(id,sid),
+   });
+   for(const cert of certificates){
+    const active=cert.rows.filter(r=>r.active);
+    const ready=mid?active.length>0&&active.every(r=>r.first!==null):cert.complete;
+    if(!ready){incomplete++;if(!mid)continue;}
+    const outcome=mid?'':cert.result==='ناجح'?'ناجح':'راسب';
+    if(filter!=='all'&&outcome!==(filter==='passed'?'ناجح':'راسب'))continue;
+    buckets.get(outcome).push({
+     name:cert.student.name,schoolNumber:cert.student.schoolNumber,
+     marks:cert.rows.map(r=>mid?[r.first,null,null]:[r.first,r.second,r.total]),
+     total:mid?(ready?active.reduce((n,r)=>n+r.first,0):null):cert.total,
+     maximum:mid?cert.maximum/2:cert.maximum,
+    });
+   }
+  }
+  for(const [outcome,rows] of buckets){
+   if(!rows.length)continue;
+   rows.sort(compareStudentNames);
+   groups.push({gradeKey,gradeCode,grade,section,department:departments.get(section),outcome,students:rows});
+  }
+ }
+ return {kind:report.kind,year:report.year,school:{name:report.school.name,profile:report.school.profile},groups,incomplete};
+}
 
 export function studentTermExams(db,uid,sid,input){const term=Number(input.term);if(![1,2].includes(term))fail('اختر الفصل الدراسي');const roster=studentMonthlyRoster(db,uid,sid,{enrollmentId:input.enrollmentId,month:term===1?'1':'4'});if(roster.scheme.maximum===50)fail('الصفوف 1 و2 و3 تعتمد المحصلات الشهرية؛ أدخل درجاتها من الدرجات الشهرية دون اختبار فصلي منفصل');const summary=studentGradeSummary(db,uid,sid,input.enrollmentId);return {term,student:roster.student,rows:summary.rows.filter(r=>r.kind===1).map(r=>{const saved=db.prepare('SELECT mark,revision FROM term_exam_marks WHERE enrollment_id=? AND subject_name=? AND term=?').get(input.enrollmentId,r.name,term);return {...r,coursework:term===1?r.first:r.second,mark:saved?.mark??null,revision:saved?.revision||0};})};}
 export function saveStudentTermExams(db,uid,sid,input){return transaction(db,()=>{const {a,c}=scope(db,uid,sid);const current=studentTermExams(db,uid,sid,input);if(!Array.isArray(input.rows)||!input.rows.length||input.rows.length>100)fail('أدخل درجات المواد');const seen=new Set();for(const row of input.rows){const old=current.rows.find(r=>r.name===row.subjectName);if(!old||seen.has(row.subjectName))fail('مادة غير متاحة أو مكررة');seen.add(row.subjectName);if(row.revision!==old.revision)fail('تغيرت الدرجات من نافذة أخرى؛ أعد تحميلها قبل الحفظ');if(row.mark!==null&&(!Number.isInteger(row.mark)||row.mark<0||row.mark>30))fail('درجة الاختبار عدد صحيح من صفر إلى 30');db.prepare('INSERT INTO term_exam_marks VALUES(?,?,?,?,1,?,?) ON CONFLICT(enrollment_id,subject_name,term) DO UPDATE SET mark=excluded.mark,revision=term_exam_marks.revision+1,updated_by=excluded.updated_by,updated_at=excluded.updated_at').run(input.enrollmentId,row.subjectName,current.term,row.mark,a.id,new Date().toISOString());
