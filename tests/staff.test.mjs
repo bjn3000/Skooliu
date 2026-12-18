@@ -5,10 +5,20 @@ import {workspaceScope} from '../src/core/workspace-scope.mjs';
 import {createUser,requestBranch,activateBranch,createSchool} from '../src/modules/organization.mjs';
 import {initializeStaff,staffDirectory,saveStaffRecord} from '../src/modules/staff.mjs';
 import {openDatabase} from '../src/core/database.mjs';
-import {mkdtempSync,rmSync} from 'node:fs';
+import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import '../public/class-labels.js';
+
+test('staff: directory starts on active staff and resets to the initial status',()=>{
+ const script=readFileSync(new URL('../public/staff.js',import.meta.url),'utf8');
+ const options=script.match(/<select name="state">(.+?)<\/select>/)[1];
+ assert.deepEqual([...options.matchAll(/<option value="(.*?)"( selected)?>(.*?)<\/option>/g)]
+  .map(([,value,selected,label])=>[value,!!selected,label]),
+  [['',false,'الكل'],['1',true,'نشط'],['0',false,'غير نشط']]);
+ assert.match(script,/const defaultState=state\.value;/);
+ assert.match(script,/filters\.onreset=[^}]*state\.value=defaultState;/);
+});
 
 const example={name:'فَاطِمَة أحمد',employeeCode:'0012',department:'girls',active:true,category:'معلمة',phone:'00967'};
 function setup(t){

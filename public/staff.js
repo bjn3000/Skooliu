@@ -9,7 +9,7 @@ globalThis.renderStaffDirectory=async function(){
   <label>البحث<input type="search" name="query" autocomplete="off" placeholder="الاسم أو الرقم أو المسمى"></label>
   <label>الفئة<select name="category"><option value="">جميع الفئات</option></select></label>
   <label>القسم<select name="department"><option value="">الكل</option><option value="boys">البنين</option><option value="girls">البنات</option></select></label>
-  <label>الحالة<select name="state"><option value="">الكل</option><option value="1">نشط</option><option value="0">غير نشط</option></select></label>
+  <label>الحالة<select name="state"><option value="">الكل</option><option value="1" selected>نشط</option><option value="0">غير نشط</option></select></label>
   <button type="reset" class="secondary">مسح الفلاتر</button>
  </form>
  <div role="status" aria-live="polite">جارٍ تحميل السجل…</div>
@@ -30,6 +30,7 @@ globalThis.renderStaffDirectory=async function(){
   <p role="alert"></p><div class="ahmed-tools"><button class="primary" type="submit">حفظ</button><button class="secondary" type="button">إلغاء</button></div>
  </form></dialog>`;
  const filters=root.querySelector('form'),{query,category,department,state}=filters.elements;
+ const defaultState=state.value;
  const count=root.querySelector('[role=status]'),body=root.querySelector('tbody'),scroll=body.closest('.ahmed-table');
  const dialog=root.querySelector('dialog'),edit=dialog.querySelector('form'),alert=dialog.querySelector('[role=alert]');
  const add=root.querySelector('header button'),save=edit.querySelector('[type=submit]');
@@ -87,7 +88,8 @@ globalThis.renderStaffDirectory=async function(){
  filters.oninput=()=>{scroll.scrollTop=0;render();};
  filters.onreset=e=>{
   e.preventDefault();
-  query.value=category.value=department.value=state.value='';
+  query.value=category.value=department.value='';
+  state.value=defaultState;
   scroll.scrollTop=scroll.scrollLeft=0;render();
  };
  add.onclick=()=>open(null);
