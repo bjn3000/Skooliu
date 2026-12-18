@@ -23,10 +23,55 @@ export function teacherAssignmentOptions(db,uid,sid){
  const teachers=db.prepare("SELECT id,name FROM users WHERE school_id=? AND branch_id=? AND role='teacher' AND active=1 ORDER BY name").all(sid,scope.branchId);
  const options=db.prepare(`SELECT DISTINCT a.id AS sectionId,a.grade_code AS gradeCode,a.section_name AS section,es.subject_name AS subjectName FROM academic_sections a JOIN student_enrollments e ON e.section_id=a.id JOIN enrollment_subjects es ON es.enrollment_id=e.id WHERE a.school_id=? AND a.branch_id=? AND a.period_id=? AND a.active=1 AND es.active=1 ORDER BY CAST(a.grade_code AS INTEGER),a.grade_code,a.section_name,es.subject_name`).all(sid,scope.branchId,scope.periodId);
  const rows=db.prepare(`SELECT t.* FROM teacher_assignments t JOIN academic_sections a ON a.id=t.section_id WHERE a.school_id=? AND a.branch_id=? AND a.period_id=? ORDER BY t.user_id,t.section_id,t.subject_name`).all(sid,scope.branchId,scope.periodId);
- return {teachers,options,rows,token:token(rows)};
+ const staff=db.prepare(`SELECT id,name,number,department FROM staff_records WHERE school_id=? AND branch_id=?
+  AND active=1 AND category IN ('معلم','معلمة','بدنية') ORDER BY name,number`).all(sid,scope.branchId);
+ // Staff teaching duties do not grant access to the grade-entry workspace.
+ const teachingOptions=db.prepare(`SELECT DISTINCT a.id sectionId,a.grade_code gradeCode,a.section_name section,
+  COALESCE(c.department,'') department,p.subject_name subjectName
+  FROM academic_sections a
+  LEFT JOIN section_catalog c ON c.school_id=a.school_id AND c.name_ar=a.section_name
+  JOIN subject_plans p ON p.school_id=a.school_id AND p.period_id=a.period_id AND p.grade_code=a.grade_code AND p.kind IN(1,2)
+  LEFT JOIN subject_catalog sc ON sc.school_id=a.school_id AND sc.name=p.subject_name
+  WHERE a.school_id=? AND a.branch_id=? AND a.period_id=? AND a.active=1
+  ORDER BY CAST(a.grade_code AS INTEGER),a.grade_code,c.number,a.section_name,sc.number,p.subject_name`).all(sid,scope.branchId,scope.periodId);
+ const duties=db.prepare(`SELECT t.staff_id,t.section_id,t.subject_name FROM staff_teaching_assignments t
+  JOIN academic_sections a ON a.id=t.section_id JOIN staff_records r ON r.id=t.staff_id
+  WHERE a.school_id=? AND a.branch_id=? AND a.period_id=? AND r.school_id=a.school_id AND r.branch_id=a.branch_id
+  AND r.active=1 AND r.category IN ('معلم','معلمة','بدنية') ORDER BY t.staff_id,t.section_id,t.subject_name`).all(sid,scope.branchId,scope.periodId);
+ return {teachers,options,rows,token:token(rows),staff,teachingOptions,duties,
+  staffToken:token([sid,scope.branchId,scope.periodId,staff,teachingOptions,duties])};
+}
+function saveStaffTeaching(db,uid,sid,scope,current,input){
+ if(input.token!==current.staffToken)fail('تغيّرت التكليفات أو بيانات المعلمين. أعد فتح القائمة.');
+ const {staffId,department,rows}=input;
+ const teacher=current.staff.find(t=>t.id===staffId);
+ if(!teacher||!['boys','girls'].includes(department)||![department,'both'].includes(teacher.department))deny();
+ const key=(section,subject)=>JSON.stringify([section,subject]);
+ const available=new Set(current.teachingOptions.filter(o=>o.department===department).map(o=>key(o.sectionId,o.subjectName)));
+ if(!Array.isArray(rows)||rows.length>available.size)fail('تحقق من الشعب والمواد المختارة.');
+ const keys=new Set();
+ for(const row of rows){
+  const k=key(row?.sectionId,row?.subjectName);
+  if(!available.has(k)||keys.has(k))fail('شعبة أو مادة غير متاحة أو مكررة.');
+  keys.add(k);
+ }
+ // Only replace the selected department in the current branch and academic year.
+ const before=current.duties.filter(r=>r.staff_id===staffId&&available.has(key(r.section_id,r.subject_name)));
+ const remove=db.prepare('DELETE FROM staff_teaching_assignments WHERE staff_id=? AND section_id=? AND subject_name=?');
+ for(const r of before)remove.run(staffId,r.section_id,r.subject_name);
+ const add=db.prepare('INSERT INTO staff_teaching_assignments(staff_id,section_id,subject_name) VALUES(?,?,?)');
+ for(const r of rows)add.run(staffId,r.sectionId,r.subjectName);
+ const after=rows.map(({sectionId,subjectName})=>({sectionId,subjectName}));
+ db.prepare('INSERT INTO audit_events VALUES(?,?,?,?,?,?,?,?)').run(randomUUID(),sid,scope.branchId,uid,'staff.teaching.changed',staffId,
+  JSON.stringify({periodId:scope.periodId,department,before,after}),new Date().toISOString());
+ return teacherAssignmentOptions(db,uid,sid);
 }
 export function saveTeacherAssignments(db,uid,sid,input){return transaction(db,()=>{
  const {actor,scope}=teacherScope(db,uid,sid),current=teacherAssignmentOptions(db,uid,sid);
+ if(input.staffId!==undefined){
+  if(input.userId!==undefined)deny();
+  return saveStaffTeaching(db,uid,sid,scope,current,input);
+ }
  if(input.token!==current.token)fail('تغير توزيع المعلمين؛ حدّث القائمة');
  if(!current.teachers.some(t=>t.id===input.userId))deny();
  if(!Array.isArray(input.rows)||input.rows.length>1000)fail('حدد صفوف المعلم ومواده');

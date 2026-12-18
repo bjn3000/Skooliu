@@ -11,6 +11,7 @@ const fail=message=>{throw new DomainError('INVALID_INPUT',message);};
 const direct='school_id=?';
 const plans=[
  ['fee_notices',direct,'إشعارات الرسوم'],
+ ['staff_teaching_assignments','section_id IN(SELECT id FROM academic_sections WHERE school_id=?)','تكليفات التدريس من سجل الموظفين'],
  ['teacher_assignments','section_id IN(SELECT id FROM academic_sections WHERE school_id=?)','توزيع صفوف المعلمين وموادهم'],
  ['exam_secret_numbers',direct,'الأرقام السرية للاختبارات'],
  ['student_deliveries',direct,'تسليم الكتب والزي'],
@@ -45,7 +46,7 @@ const groups=[
  {key:'exams',label:'قاعات الاختبارات وأرقام الجلوس',requires:[],tables:['exam_secret_numbers','exam_seats','exam_rooms']},
  {key:'enrollments',label:'القيد السنوي ومواد الطلاب ودفعات الاستيراد',requires:['grades','exams'],tables:['student_deliveries','student_import_changes','student_import_batches','enrollment_subjects','student_enrollments']},
  {key:'students',label:'ملفات الطلاب وأولياء الأمور',requires:['enrollments'],tables:['student_document_files','student_import_baselines','students','guardian_accounts','guardians']},
- {key:'academics',label:'المواد والشعب والمربون وإعدادات الدرجات',requires:['enrollments'],tables:['teacher_assignments','school_study_settings','certificate_teachers','academic_sections','coursework_settings','academic_rating_settings','subject_plans','subject_catalog','section_catalog']},
+ {key:'academics',label:'المواد والشعب والمربون وإعدادات الدرجات',requires:['enrollments'],tables:['staff_teaching_assignments','teacher_assignments','school_study_settings','certificate_teachers','academic_sections','coursework_settings','academic_rating_settings','subject_plans','subject_catalog','section_catalog']},
  {key:'fees',label:'لوائح الرسوم وخطوط النقل',requires:['enrollments'],tables:['fee_schedules','bus_fees']},
  {key:'finance',label:'الحسابات والسندات والقيود والإعدادات المالية',requires:[],tables:['fee_notices','guardian_accounts','receipt_lines','receipts','opening_lines','opening_entries','daily_lines','daily_entries','treasury_accounts','accounts','exchange_rates','accounting_settings']},
  {key:'periods',label:'السنوات والفترات الدراسية والمالية',requires:['academics','fees','finance'],tables:['workspace_sessions','school_periods']},

@@ -1705,3 +1705,38 @@
   #staff-register header{gap:5px}
  }
 }
+
+@media screen{
+ #teacher-duty header{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+ #teacher-duty header h2{margin:0;font:800 18px/1.6 Cairo,Tahoma;color:#163750}
+ #teacher-duty header button{background:#086b60;color:white;border:0;border-radius:7px;padding:5px 13px;font-weight:700;min-height:35px}
+ #teacher-duty header button:disabled{opacity:.6}
+ #teacher-duty .ahmed-tools{display:flex;gap:6px 10px;flex-wrap:wrap;align-items:end;margin:7px 0}
+ #teacher-duty label[hidden]{display:none!important}
+ #teacher-duty .ahmed-tools label{min-width:0;max-width:100%;font-size:13px;font-weight:600}
+ #teacher-duty .ahmed-tools :is(input,select){width:auto;max-width:100%;min-width:0;min-height:34px;padding:3px 8px;border:1px solid #b9ceda;border-radius:6px;background:white;font-size:14px}
+ #teacher-duty #duty-search{width:17ch}
+ #teacher-duty #teacher-assignee{width:min(34ch,100%)}
+ #teacher-duty #duty-selected{overflow-wrap:anywhere;color:#153b55}
+ #teacher-duty .ahmed-tools label:has(#teacher-assignee){flex:1 1 220px}
+ #teacher-duty .ahmed-tools label:has(#teacher-assignee) #teacher-assignee{width:100%}
+ #teacher-duty p{font-size:14px;margin:5px 0;color:#435e72}
+ #teacher-duty :is(#duty-count,[role=status]){font-size:14px;color:#086256;font-weight:700}
+ #teacher-duty #duty-count{padding-block:6px}
+ #teacher-duty #teacher-assignment-table{max-width:100%;overflow:auto;max-height:55vh}
+ #teacher-duty #teacher-assignment-table:empty{display:none}
+ #workspace #system-layout #teacher-duty #teacher-assignment-table table{width:100%;min-width:0;max-width:none;border-collapse:separate;border-spacing:0}
+ #teacher-duty thead th{position:sticky;top:0;background:#e8f3f5;z-index:1}
+ #teacher-duty td:not(:last-child){width:1%;white-space:nowrap}
+ #teacher-duty td:last-child div{display:flex;flex-wrap:wrap;gap:5px}
+ #teacher-duty td label{cursor:pointer;display:inline-flex;align-items:center;flex-direction:row;gap:6px;min-height:30px;padding:2px 7px;border:1px solid #d0e0e6;border-radius:6px;font-weight:500;color:#244559;white-space:normal}
+ #teacher-duty td label:has(:checked){background:#e3f6ef;color:#08574e;border-color:#72b7a9}
+ #teacher-duty td input{accent-color:#086b60;flex-shrink:0}
+ @media(max-width:740px),(pointer:coarse){
+  #teacher-duty .ahmed-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  #teacher-duty .ahmed-tools label:has(:is(#teacher-assignee,#duty-search)){grid-column:1/-1}
+  #teacher-duty .ahmed-tools :is(input,select),#teacher-duty #teacher-assignee,#teacher-duty #duty-search{width:100%;font-size:16px;min-height:38px}
+  #teacher-duty td label{min-height:38px}
+  #workspace #system-layout #teacher-duty #teacher-assignment-table table{min-width:290px}
+ }
+}

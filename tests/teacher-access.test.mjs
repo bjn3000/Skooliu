@@ -6,7 +6,47 @@ import {createUser,updateSchoolUser} from '../src/modules/organization.mjs';
 import {teacherAssignmentOptions,saveTeacherAssignments,teacherOptions,teacherRoster} from '../src/modules/teacher-access.mjs';
 import {saveGradeRequest,transitionGradeRequest,gradeRequests} from '../src/modules/grade-requests.mjs';
 import {saveMonthlyMarks,academicPortal,certificatePreview} from '../src/modules/monthly-marks.mjs';
-import {studentDirectory,saveStudent} from '../src/modules/students.mjs';
+import {studentDirectory,saveStudent,saveAcademicSection,saveSectionCatalog} from '../src/modules/students.mjs';
+import {initializeStaff} from '../src/modules/staff.mjs';
+
+test('staff teaching duties: active teachers only, branch, department, plan, concurrency and no login grants',t=>{
+ const f=setup();t.after(()=>f.db.close());
+ const {db,sid,bid,uid,p,owner}=f;
+ const get=()=>f.run(uid,()=>teacherAssignmentOptions(db,uid,sid));
+ const save=input=>f.run(uid,()=>saveTeacherAssignments(db,uid,sid,{token:get().staffToken,...input}));
+ saveSectionCatalog(db,owner,sid,{rows:[{number:1,name_ar:'أ',name_en:'A',department:'boys'},{number:2,name_ar:'ب',name_en:'B',department:'girls'}]});
+ const girls=saveAcademicSection(db,owner,sid,{branchId:bid,periodId:p.id,gradeName:'الرابع',gradeCode:'4',sectionName:'ب'});
+ const common={name:'Test',category:'معلم',department:'boys',active:true};
+ initializeStaff(db,sid,bid,[common,{...common,active:false},{...common,category:'إداري'},
+  {...common,category:'معلمة',department:'both'},{...common,category:'بدنية'}]);
+ f.assign();
+ const before=get(),loginRows=before.rows;
+ assert.deepEqual(before.staff.map(r=>r.number),[1,4,5]);
+ const other=db.prepare('SELECT id FROM branches WHERE school_id=? AND id<>?').get(sid,bid).id;
+ initializeStaff(db,sid,other,[common]);
+ const foreign=db.prepare('SELECT id FROM staff_records WHERE branch_id=?').get(other).id;
+ const shared=before.staff[1].id;
+ const row={sectionId:f.section,subjectName:'الرياضيات'},girl={sectionId:girls,subjectName:'الرياضيات'};
+ const input={staffId:before.staff[0].id,department:'boys',rows:[row]};
+ assert.throws(()=>save({...input,userId:f.teacher}));
+ assert.throws(()=>save({...input,staffId:foreign}));
+ assert.throws(()=>save({...input,rows:[girl]}));
+ assert.throws(()=>save({...input,department:'girls',rows:[girl]}));
+ assert.throws(()=>save({...input,rows:[{...row,subjectName:'other'}]}));
+ assert.throws(()=>save({...input,rows:[row,row]}));
+ save({...input,staffId:shared});
+ assert.throws(()=>save({...input,token:before.staffToken}),/تغي/);
+ save({...input,staffId:shared,department:'girls',rows:[girl]});
+ assert.equal(get().duties.length,2);
+ save({...input,staffId:shared,rows:[]});
+ assert.equal(get().duties[0].section_id,girls);
+ assert.deepEqual(get().rows,loginRows);
+ assert.equal(f.run(f.second,()=>teacherOptions(db,f.second,sid)).assignments.length,0);
+ db.prepare('UPDATE staff_records SET active=0 WHERE id=?').run(input.staffId);
+ assert.throws(()=>save(input));
+ assert.equal(get().duties.length,1);
+ assert.equal(db.prepare("SELECT count(*) n FROM audit_events WHERE action='staff.teaching.changed'").get().n,3);
+});
 import {studentRecords,saveStudentRecord} from '../src/modules/student-records.mjs';
 function setup(){const f=fixture();f.teacher=createUser(f.db,f.uid,{schoolId:f.sid,branchId:f.bid,name:'Teacher',role:'teacher'});f.second=createUser(f.db,f.uid,{schoolId:f.sid,branchId:f.bid,name:'Other teacher',role:'teacher'});f.run=(uid,fn)=>workspaceScope.run({...f.context,userId:uid},fn);f.assign=()=>f.run(f.uid,()=>saveTeacherAssignments(f.db,f.uid,f.sid,{userId:f.teacher,token:teacherAssignmentOptions(f.db,f.uid,f.sid).token,rows:[{sectionId:f.section,subjectName:'الرياضيات'}]}));return f;}
 test('teacher scope is explicit, only own subjects and no direct marks/printing/student access',()=>{const f=setup();try{

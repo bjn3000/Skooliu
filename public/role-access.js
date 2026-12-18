@@ -21,15 +21,141 @@ renderSystemOverview=async function(tab){
  return roleOriginalSystem(tab);
 };
 async function renderTeacherAssignments(){
- const request=++systemGroupRequest,root=$('system-overview');root.innerHTML='<h2>صفوف المعلمين وموادهم</h2><p role="status">جارٍ التحميل…</p>';
- try{let data=await api(directoryPath('teacher-assignments'));if(request!==systemGroupRequest||schoolPage!=='system-overview')return;
- root.innerHTML='<h2>صفوف المعلمين وموادهم</h2><div class="role-toolbar"><label>المعلم<select id="teacher-assignee"></select></label><button id="teacher-assignment-save">حفظ التوزيع</button><span id="teacher-assignment-message" role="status"></span></div><div class="sheet-scroll" id="teacher-assignment-table"></div>';
- receiptOptions('teacher-assignee',data.teachers.map(t=>({id:t.id,name:t.name})));assignmentDirty=false;let selected=$('teacher-assignee').value;
- const draw=()=>{const table=reportTable(['إتاحة','الصف','الشعبة','المادة'],[]),body=table.createTBody();table.classList.add('workspace-sheet');data.options.forEach((o,i)=>{const tr=body.insertRow(),check=document.createElement('input');check.type='checkbox';check.dataset.index=i;check.setAttribute('aria-label',o.gradeCode+' '+classLabels.section(o.section)+' '+o.subjectName);check.checked=data.rows.some(r=>r.user_id===selected&&r.section_id===o.sectionId&&r.subject_name===o.subjectName);check.onchange=()=>{assignmentDirty=true;};tr.insertCell().append(check);for(const value of [o.gradeCode,classLabels.section(o.section),o.subjectName])tr.insertCell().textContent=value;});$('teacher-assignment-table').replaceChildren(table);$('teacher-assignment-save').disabled=!selected;};draw();
- $('teacher-assignee').onchange=()=>{if(assignmentDirty&&!confirm('تجاهل تغييرات توزيع المعلم غير المحفوظة؟')){$('teacher-assignee').value=selected;return;}selected=$('teacher-assignee').value;assignmentDirty=false;draw();};
- $('teacher-assignment-save').onclick=async()=>{const button=$('teacher-assignment-save');button.disabled=true;assignmentBusy=true;try{data=await api(directoryPath('teacher-assignments'),{method:'POST',body:{userId:selected,token:data.token,rows:[...root.querySelectorAll('input:checked')].map(c=>data.options[Number(c.dataset.index)])}});assignmentDirty=false;draw();$('teacher-assignment-message').textContent='تم حفظ نطاق المعلم وتسجيل التغيير.';}catch(e){$('teacher-assignment-message').textContent=e.message;}finally{assignmentBusy=false;button.disabled=!selected;}};
- if(!data.teachers.length)$('teacher-assignment-message').textContent='أضف حساب المعلم في الفرع الحالي من المستخدمين والصلاحيات أولًا.';
- }catch(e){if(request===systemGroupRequest)root.textContent=e.message;}
+ const request=++systemGroupRequest,root=$('system-overview'),url=directoryPath('teacher-assignments');
+ const active=()=>request===systemGroupRequest&&schoolPage==='system-overview';
+ root.innerHTML='<h2>صفوف المعلمين وموادهم</h2><p role="status">جارٍ التحميل…</p>';
+ try{
+  let data=await api(url);if(!active())return;
+  root.innerHTML=`<div id="teacher-duty">
+   <header><h2>صفوف المعلمين وموادهم</h2><button type="button" id="teacher-assignment-save" disabled>حفظ التوزيع</button></header>
+   <div class="ahmed-tools">
+    <label>المصدر<select id="duty-source"><option value="staff">سجل الموظفين</option><option value="login">حسابات الدخول</option></select></label>
+    <label>القسم<select id="duty-department"><option value="boys">البنين</option><option value="girls">البنات</option></select></label>
+    <label>بحث المعلم<input id="duty-search" type="search" autocomplete="off" placeholder="اسم المعلم"></label>
+    <label>المعلم<select id="teacher-assignee"></select></label>
+   </div>
+   <p><strong id="duty-selected"></strong> <span id="duty-note"></span></p>
+   <div class="ahmed-tools">
+    <label>الصف<select id="duty-grade"></select></label>
+    <label>الشعبة<select id="duty-section"></select></label>
+    <label>المادة<select id="duty-subject"></select></label>
+    <span id="duty-count"></span>
+   </div>
+   <p id="teacher-assignment-message" role="status"></p>
+   <div class="ahmed-table" id="teacher-assignment-table" tabindex="0" aria-label="الشعب والمواد"></div>
+  </div>`;
+  const source=$('duty-source'),dept=$('duty-department'),query=$('duty-search'),teacher=$('teacher-assignee');
+  const grade=$('duty-grade'),section=$('duty-section'),subject=$('duty-subject'),area=$('teacher-assignment-table');
+  const save=$('teacher-assignment-save'),status=$('teacher-assignment-message');
+  let mode='staff',department='boys',selected='',options=[],checked=new Set(),original=new Set();
+  const staff=()=>mode==='staff';
+  const people=()=>staff()?data.staff.filter(t=>[department,'both'].includes(t.department)):data.teachers;
+  const key=o=>JSON.stringify([o.sectionId,o.subjectName]);
+  function fill(select,pairs,placeholder,value=''){
+   select.replaceChildren(new Option(placeholder,''),...Array.from(new Map(pairs),([k,v])=>new Option(v,k)));
+   select.value=value;if(select.selectedIndex<0)select.selectedIndex=0;
+  }
+  function listTeachers(){
+   const matches=ahmedMatcher(query.value);
+   const list=people().filter(t=>matches(t.name,t.number));
+   fill(teacher,list.map(t=>[t.id,t.name+(staff()?' · '+t.number:'')]),list.length?'اختر المعلم':'لا توجد نتائج',selected);
+   if(selected&&!list.some(t=>t.id===selected)){
+    const t=people().find(t=>t.id===selected);
+    if(t){teacher.add(new Option(t.name+' (الحالي)',selected));teacher.value=selected;}
+   }
+   return list;
+  }
+  function update(){
+   assignmentDirty=checked.size!==original.size||[...checked].some(k=>!original.has(k));
+   save.disabled=assignmentBusy||!selected||!assignmentDirty;
+   $('duty-count').textContent='التكليفات المحددة '+checked.size;
+  }
+  function draw(){
+   area.replaceChildren();status.textContent='';update();
+   if(!selected){
+    status.textContent=people().length?'اختر المعلم لتحديد الشعب والمواد.':staff()?'لا يوجد معلمون نشطون في هذا القسم.':'لا توجد حسابات معلمين نشطة في الفرع.';
+    return;
+   }
+   const groups=new Map();
+   for(const o of options){
+    if((grade.value&&o.gradeCode!==grade.value)||(section.value&&section.value!==o.section)||(subject.value&&o.subjectName!==subject.value))continue;
+    if(!groups.has(o.sectionId))groups.set(o.sectionId,[]);
+    groups.get(o.sectionId).push(o);
+   }
+   if(!groups.size){status.textContent='لا توجد شعب ومواد مطابقة. راجع دليل الشعب وخطة المواد.';return;}
+   const table=reportTable(['الصف','الشعبة','المواد الدراسية'],[]),body=table.createTBody();
+   for(const group of groups.values()){
+    const first=group[0],tr=body.insertRow(),g=classLabels.grade(first.gradeCode),s=classLabels.section(first.section);
+    tr.insertCell().textContent=g;tr.insertCell().textContent=s;
+    const subjects=document.createElement('div');tr.insertCell().append(subjects);
+    for(const o of group){
+     const k=key(o),label=document.createElement('label'),input=document.createElement('input');
+     input.type='checkbox';input.checked=checked.has(k);input.setAttribute('aria-label',g+' '+s+' '+o.subjectName);
+     input.onchange=()=>{if(input.checked)checked.add(k);else checked.delete(k);status.textContent='';update();};
+     label.append(input,o.subjectName);subjects.append(label);
+    }
+   }
+   area.append(table);
+  }
+  function gradeChanged(){
+   const all=options.filter(o=>!grade.value||o.gradeCode===grade.value);
+   fill(section,all.map(o=>[o.section,classLabels.section(o.section)]),'كل الشعب');
+   fill(subject,all.map(o=>[o.subjectName,o.subjectName]),'كل المواد');
+   draw();
+  }
+  function loadTeacher(){
+   const current=people().find(t=>t.id===selected);
+   $('duty-selected').textContent=current?current.name+(staff()?' · '+current.number:'')+' — ':'';
+   const saved=staff()?data.duties.filter(r=>r.staff_id===selected):data.rows.filter(r=>r.user_id===selected);
+   const savedKeys=new Set(saved.map(r=>JSON.stringify([r.section_id,r.subject_name])));
+   checked=new Set(options.map(key).filter(k=>savedKeys.has(k)));original=new Set(checked);
+   fill(grade,options.map(o=>[o.gradeCode,classLabels.grade(o.gradeCode)]),'كل الصفوف');
+   gradeChanged();
+  }
+  function reset(){
+   query.value='';selected='';dept.parentElement.hidden=!staff();
+   options=staff()?data.teachingOptions.filter(o=>o.department===department):data.options;
+   $('duty-note').textContent=staff()?'التكليف للقسم والعام الحاليين ولا يمنح صلاحيات دخول.':'تحديد الصفوف والمواد المتاحة لحساب المعلم لإدخال الدرجات.';
+   listTeachers();loadTeacher();
+  }
+  const discard=()=>!assignmentDirty||confirm('تجاهل تغييرات توزيع المعلم غير المحفوظة؟');
+  source.onchange=dept.onchange=()=>{
+   if(!discard()){source.value=mode;dept.value=department;return;}
+   mode=source.value;department=dept.value;reset();
+  };
+  teacher.onchange=()=>{
+   if(!discard()){teacher.value=selected;return;}
+   selected=teacher.value;query.value='';listTeachers();loadTeacher();
+  };
+  query.oninput=()=>{
+   const matches=listTeachers();
+   if(!query.value)status.textContent='';
+   else if(!matches.length)status.textContent='لا يوجد معلم مطابق.';
+   else status.textContent='نتائج البحث '+matches.length+' — اختر من قائمة المعلم.';
+  };
+  query.onkeydown=e=>{
+   if(e.key!=='Enter')return;
+   e.preventDefault();const matches=listTeachers();
+   if(matches.length===1&&matches[0].id===selected){query.value='';listTeachers();status.textContent='';}
+   else if(matches.length===1){teacher.value=matches[0].id;teacher.onchange();}
+   else if(matches.length)teacher.focus();
+  };
+  grade.onchange=gradeChanged;section.onchange=subject.onchange=draw;
+  save.onclick=async()=>{
+   if(assignmentBusy||!selected||!assignmentDirty)return;
+   const rows=options.filter(o=>checked.has(key(o))).map(({sectionId,subjectName})=>({sectionId,subjectName}));
+   const target=staff()?{staffId:selected,department,token:data.staffToken}:{userId:selected,token:data.token};
+   assignmentBusy=true;$('teacher-duty').inert=true;update();
+   try{
+    data=await api(url,{method:'POST',body:{...target,rows}});
+    if(!active())return;
+    original=new Set(checked);
+    status.textContent='تم حفظ توزيع المعلم.';
+   }catch(e){if(active())status.textContent=e.message;}
+   finally{assignmentBusy=false;if(active()){$('teacher-duty').inert=false;update();}}
+  };
+  reset();
+ }catch(e){if(active())root.textContent=e.message;}
 }
 function teacherValues(){return teacherRows.map((row,i)=>({...row,values:[...document.querySelectorAll('#teacher-grade-table input[data-row="'+i+'"]')].map(c=>c.value===''?null:Number(c.value))}));}
 function drawTeacherGrades(data,request=null){
