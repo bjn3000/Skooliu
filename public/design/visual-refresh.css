@@ -1718,6 +1718,15 @@
  #teacher-duty #duty-search{width:17ch}
  #teacher-duty #teacher-assignee{width:min(34ch,100%)}
  #teacher-duty #duty-selected{overflow-wrap:anywhere;color:#153b55}
+ #teacher-duty #duty-link[hidden]{display:none!important}
+ #teacher-duty #duty-link{background:#f1f8f7;border:1px solid #cee5df;border-radius:8px;padding:7px 9px;margin-block:8px}
+ #teacher-duty #duty-link .ahmed-tools{margin:0}
+ #teacher-duty #duty-link label:has(#duty-login){flex:1 1 220px}
+ #teacher-duty #duty-link #duty-login{width:100%}
+ #teacher-duty #duty-link-note{font-size:13px;margin:5px 0 0;font-weight:500}
+ @media(max-width:740px),(pointer:coarse){
+  #teacher-duty #duty-link .ahmed-tools{grid-template-columns:minmax(0,1fr)}
+ }
  #teacher-duty .ahmed-tools label:has(#teacher-assignee){flex:1 1 220px}
  #teacher-duty .ahmed-tools label:has(#teacher-assignee) #teacher-assignee{width:100%}
  #teacher-duty p{font-size:14px;margin:5px 0;color:#435e72}

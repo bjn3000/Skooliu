@@ -38,7 +38,7 @@ test('version 64 creates an empty document register and preserves the enrollment
   const path=join(dir,'before.sqlite');
   f.db.prepare('VACUUM INTO ?').run(path);
   upgraded=openDatabase(path);
-  assert.equal(upgraded.prepare('PRAGMA user_version').get().user_version,69);
+  assert.equal(upgraded.prepare('PRAGMA user_version').get().user_version,70);
   assert.deepEqual(upgraded.prepare('SELECT * FROM issued_document_references').all(),[]);
   assert.deepEqual(upgraded.prepare('SELECT * FROM student_enrollments').all(),before);
   assert.deepEqual(upgraded.prepare('PRAGMA foreign_key_check').all(),[]);
@@ -52,7 +52,7 @@ test('version 47 upgrades additively and preserves existing student and enrollme
   f.db.exec('DROP TABLE exam_secret_numbers;DROP TABLE student_deliveries;DROP TABLE student_document_files;DROP TABLE certificate_archive_versions;DROP TABLE certificate_archive;DROP TABLE offline_operations;DROP TABLE offline_devices;DROP TABLE certificate_teachers;ALTER TABLE students DROP COLUMN birth_place;PRAGMA user_version=47;');
   const students=f.db.prepare('SELECT * FROM students').all(),enrollments=f.db.prepare('SELECT * FROM student_enrollments').all();
   const path=join(dir,'before.sqlite');f.db.exec("VACUUM INTO '"+path.replaceAll("'","''")+"'");
-  upgraded=openDatabase(path);assert.equal(upgraded.prepare('PRAGMA user_version').get().user_version,69);
+  upgraded=openDatabase(path);assert.equal(upgraded.prepare('PRAGMA user_version').get().user_version,70);
   const after=upgraded.prepare('SELECT * FROM students').all().map(({birth_place,...old})=>{assert.equal(birth_place,'');return {...old};});assert.deepEqual(after,students.map(s=>({...s})));assert.deepEqual(upgraded.prepare('SELECT * FROM student_enrollments').all(),enrollments);
   assert.deepEqual(upgraded.prepare('PRAGMA foreign_key_check').all(),[]);
  }finally{upgraded?.close();f.db.close();rmSync(dir,{recursive:true,force:true});}

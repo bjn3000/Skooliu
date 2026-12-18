@@ -1,6 +1,7 @@
 import {randomUUID,createHash} from 'node:crypto';
 import {actorFor,requireDelegatedCapability,requireRole,requireSchool} from '../core/access.mjs';
 import {transaction} from '../core/database.mjs';
+import {effectiveTeacherAssignments} from './teacher-access.mjs';
 import {DomainError,requiredText,deny} from '../core/errors.mjs';
 import {roleBases,permissionCatalog,protectedPermissions,validatePermissions,profileFor,defaultProfile} from '../core/permission-policy.mjs';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -104,4 +105,4 @@ export function assignAccessRole(db,uid,sid,input){return transaction(db,()=>{
  log(db,a,sid,'access.user.assigned',c.u.id,{reason,before:c.u,after:{roleId:c.r.id,baseRole:c.r.base_role,branchId:c.branchId,permissions:c.r.permissions},sessionsRevoked:true,teacherAssignmentsCleared:c.clearAssignments});
  return userState(db,sid,c.u.id);
  });}
-export function accessUserPreview(db,uid,sid,id){const a=admin(db,uid,sid),u=userState(db,sid,id);assertUser(db,a,sid,u);const profile=profileFor(db,{...u,school_id:sid});return {user:u,profile,scope:u.role==='teacher'?'الفرع والسنة والصفوف والمواد المسندة فقط':u.branch_id?'الفرع المسند والعام المختار':'المدرسة والفروع المسموح بها',assignments:db.prepare(`SELECT s.grade_code,s.section_name,s.period_id,t.subject_name FROM teacher_assignments t JOIN academic_sections s ON s.id=t.section_id WHERE t.user_id=? AND s.school_id=?`).all(id,sid),note:profile?'الأذونات المحددة لا تتجاوز نطاق الحساب أو التطبيق أو حالة السجل':'الحساب يستخدم سياسة الدور النظامي الحالية؛ لا يوجد دور مخصص مسند'};}
+export function accessUserPreview(db,uid,sid,id){const a=admin(db,uid,sid),u=userState(db,sid,id);assertUser(db,a,sid,u);const profile=profileFor(db,{...u,school_id:sid});return {user:u,profile,scope:u.role==='teacher'?'الفرع والسنة والصفوف والمواد المسندة فقط':u.branch_id?'الفرع المسند والعام المختار':'المدرسة والفروع المسموح بها',assignments:db.prepare(`SELECT s.grade_code,s.section_name,s.period_id,t.subject_name FROM ${effectiveTeacherAssignments} t JOIN academic_sections s ON s.id=t.section_id WHERE t.user_id=? AND s.school_id=?`).all(id,sid),note:profile?'الأذونات المحددة لا تتجاوز نطاق الحساب أو التطبيق أو حالة السجل':'الحساب يستخدم سياسة الدور النظامي الحالية؛ لا يوجد دور مخصص مسند'};}

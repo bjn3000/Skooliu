@@ -6,7 +6,7 @@ export function openDatabase(path=':memory:') {
  db.function('ahmed_filter',{deterministic:true},ahmedFilter);
  db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
  const {user_version:version}=db.prepare('PRAGMA user_version').get();
- if(version>69){db.close();throw new Error('Unsupported database version');}
+ if(version>70){db.close();throw new Error('Unsupported database version');}
  if(version===0){db.exec('BEGIN IMMEDIATE');try{db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));db.exec('PRAGMA user_version=1; COMMIT');}catch(e){db.exec('ROLLBACK');db.close();throw e;}}
  if(version<2){db.exec('BEGIN IMMEDIATE');try{db.exec("ALTER TABLE users ADD COLUMN can_manage_branch_users INTEGER NOT NULL DEFAULT 0 CHECK(can_manage_branch_users IN (0,1)); PRAGMA user_version=2; COMMIT");}catch(e){db.exec('ROLLBACK');db.close();throw e;}}
  if(version<3){db.exec('BEGIN IMMEDIATE');try{db.exec(`ALTER TABLE schools ADD COLUMN name_en TEXT NOT NULL DEFAULT ''; ALTER TABLE schools ADD COLUMN profile_json TEXT NOT NULL DEFAULT '{}';
@@ -279,6 +279,20 @@ PRAGMA user_version=51;COMMIT`);}catch(e){db.exec('ROLLBACK');db.close();throw e
   );
   CREATE INDEX IF NOT EXISTS staff_teaching_section ON staff_teaching_assignments(section_id);
   PRAGMA user_version=69;`));
+ }
+ if(version<70){
+  transaction(db,()=>db.exec(`
+   CREATE TABLE IF NOT EXISTS teacher_staff_links(
+    user_id TEXT PRIMARY KEY NOT NULL REFERENCES users(id),
+    staff_id TEXT UNIQUE REFERENCES staff_records(id),
+    updated_at TEXT NOT NULL
+   );
+   CREATE TRIGGER IF NOT EXISTS teacher_link_scope_change AFTER UPDATE OF role,branch_id,school_id ON users
+   WHEN OLD.role IS NOT NEW.role OR OLD.branch_id IS NOT NEW.branch_id OR OLD.school_id IS NOT NEW.school_id
+   BEGIN
+    DELETE FROM teacher_staff_links WHERE user_id=OLD.id;
+   END;
+   PRAGMA user_version=70;`));
  }
  return db;
 }

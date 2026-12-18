@@ -8,6 +8,73 @@ import {saveGradeRequest,transitionGradeRequest,gradeRequests} from '../src/modu
 import {saveMonthlyMarks,academicPortal,certificatePreview} from '../src/modules/monthly-marks.mjs';
 import {studentDirectory,saveStudent,saveAcademicSection,saveSectionCatalog} from '../src/modules/students.mjs';
 import {initializeStaff} from '../src/modules/staff.mjs';
+import {createSchoolAccount} from '../src/modules/auth.mjs';
+import {accessUserPreview} from '../src/modules/access-control.mjs';
+
+async function linkedSetup(t){
+ const f=setup();t.after(()=>f.db.close());
+ const {db,sid,bid,uid,owner}=f;
+ saveSectionCatalog(db,owner,sid,{rows:[{number:1,name_ar:'أ',name_en:'A',department:'boys'}]});
+ const record={name:'Same name',category:'معلم',department:'boys',active:true};
+ initializeStaff(db,sid,bid,[record,record]);
+ const account=async (userNumber,branchId=bid)=>(await createSchoolAccount(db,owner,{schoolId:sid,branchId,userNumber,name:record.name,role:'teacher'})).id;
+ const login=await account('2001');
+ const get=()=>f.run(uid,()=>teacherAssignmentOptions(db,uid,sid));
+ const row={sectionId:f.section,subjectName:'الرياضيات'};
+ const staffId=get().staff[0].id;
+ const save=fields=>f.run(uid,()=>saveTeacherAssignments(db,uid,sid,{staffId,department:'boys',rows:[row],token:get().staffToken,...fields}));
+ const read=(id=login)=>f.run(id,()=>teacherOptions(db,id,sid).assignments);
+ return {...f,get,save,staffId,login,read,row,account};
+}
+test('linked login follows staff duties immediately, including revocation during grading and disabled staff',async t=>{
+ const {db,sid,uid,run,login,get,save,read,staffId,row}=await linkedSetup(t);
+ const roster=()=>run(login,()=>teacherRoster(db,login,sid,{...row,kind:'monthly',key:'1'}).rows);
+ save({});
+ assert.equal(read().length,0);
+ save({loginId:login});
+ assert.equal(get().staff[0].loginId,login);
+ assert.equal(read().length,1);
+ assert.equal(accessUserPreview(db,uid,sid,login).assignments.length,1);
+ const student=roster()[0];
+ const draft=()=>run(login,()=>saveGradeRequest(db,login,sid,{kind:'monthly',month:'1',reason:'grades',
+  rows:[{...student,values:[2,2,2,2]}]}));
+ const r=draft();
+ const sent=run(login,()=>transitionGradeRequest(db,login,sid,r.id,'submit',{revision:r.revision}));
+ save({rows:[]});
+ assert.equal(read().length,0);assert.throws(roster);assert.throws(draft);
+ assert.throws(()=>run(uid,()=>transitionGradeRequest(db,uid,sid,r.id,'post',{revision:sent.revision})));
+ save({});
+ assert.equal(roster().length,1);
+ db.prepare("UPDATE staff_records SET department='girls' WHERE id=?").run(staffId);
+ assert.equal(read().length,0);
+ db.prepare("UPDATE staff_records SET department='both' WHERE id=?").run(staffId);
+ assert.equal(read().length,1);
+ db.prepare('UPDATE staff_records SET active=0 WHERE id=?').run(staffId);
+ assert.equal(read().length,0);assert.throws(roster);assert.throws(draft);
+ assert.equal(db.prepare('SELECT count(*) n FROM monthly_marks').get().n,0);
+});
+test('links require an explicit unique teacher login in the same branch and never combine with manual access',async t=>{
+ const {db,sid,bid,uid,login,get,save,run,read,row,account,teacher}=await linkedSetup(t);
+ const other=db.prepare('SELECT id FROM branches WHERE school_id=? AND id<>?').get(sid,bid).id;
+ for(const loginId of [teacher,uid,await account('2002',other),'Same name'])assert.throws(()=>save({loginId}));
+ const manual=()=>run(uid,()=>saveTeacherAssignments(db,uid,sid,{token:get().token,userId:login,rows:[row]}));
+ manual();assert.equal(read().length,1);
+ const stale=get().staffToken;
+ save({loginId:login,rows:[]});
+ assert.equal(read().length,0);assert.throws(manual);
+ assert.throws(()=>save({loginId:login,staffId:get().staff[1].id}));
+ assert.throws(()=>save({token:stale,loginId:null}));
+ const next=await account('2003');
+ save({loginId:next});
+ assert.equal(read().length,0);assert.equal(read(next).length,1);
+ save({loginId:null});
+ assert.equal(read(next).length,0);assert.equal(read().length,0);
+ save({loginId:login});
+ updateSchoolUser(db,uid,sid,{id:login,name:'Changed',role:'administrative',branchId:bid});
+ assert.equal(get().staff[0].loginId,null);
+ assert.equal(db.prepare("SELECT count(*) n FROM audit_events WHERE action='teacher.login.changed'").get().n,4);
+ assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+});
 
 test('staff teaching duties: active teachers only, branch, department, plan, concurrency and no login grants',t=>{
  const f=setup();t.after(()=>f.db.close());
