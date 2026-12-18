@@ -278,19 +278,29 @@ export function primaryRosterReport(db,uid,sid,input){
  const mid=input.kind==='mid', filter=input.outcome??'all';
  if(!['mid','final'].includes(input.kind)||!['all','passed','failed'].includes(filter)||(mid&&filter!=='all'))
   fail('اختر كشفًا نصفيًا أو نهائيًا ونتيجة مناسبة');
+ if(input.gradeKeys!==undefined){
+  const keys=input.gradeKeys;
+  if(!Array.isArray(keys)||!keys.length||keys.length>10||new Set(keys).size!==keys.length||
+   !keys.every(key=>typeof key==='string'&&/^(?:[1-8]|10|11S)$/.test(key))||
+   input.sectionIds!==undefined||input.sectionNames!==undefined)fail('اختيار الصفوف غير صحيح');
+  const sections=monthlyOptions(db,uid,sid).sections.filter(s=>keys.includes(s.grade_code));
+  if(new Set(sections.map(s=>s.grade_code)).size!==keys.length)fail('أحد الصفوف غير متاح في الفرع والعام الحاليين');
+  const codes=keys.map(key=>parseInt(key,10));
+  input={...input,gradeFrom:Math.min(...codes),gradeTo:Math.max(...codes),
+   sectionIds:sections.map(s=>s.id),sectionNames:[...new Set(sections.map(s=>s.section_name))]};
+ }
  const supportedRange=n=>[1,2,3,4,5,6,7,8,10,11].includes(Number(n));
  if(!supportedRange(input.gradeFrom)||!supportedRange(input.gradeTo))
   fail('الكشف المعتمد للأول حتى الثامن والأول الثانوي والثاني الثانوي العلمي');
  const report=academicRosterReport(db,uid,sid,input);
  const departments=new Map(db.prepare('SELECT name_ar,department FROM section_catalog WHERE school_id=?').all(sid).map(r=>[r.name_ar,r.department]));
- const info=db.prepare('SELECT s.external_school_number AS schoolNumber FROM students s JOIN student_enrollments e ON e.student_id=s.id WHERE e.id=? AND e.school_id=?');
- const groups=[];
+ const info=db.prepare('SELECT s.gender,s.external_school_number AS schoolNumber FROM students s JOIN student_enrollments e ON e.student_id=s.id WHERE e.id=? AND e.school_id=?');
+ const buckets=new Map();
  let incomplete=0;
  for(const group of report.groups){
   const {gradeKey,gradeCode,grade,section,students}=group;
   const secondary=gradeKey==='10'||gradeKey==='11S';
   if(!secondary&&!/^[1-8]$/.test(gradeKey))fail('الصف غير مدعوم في الكشوفات النصفية والنهائية');
-  const buckets=new Map((mid?['']:['ناجح','راسب']).map(label=>[label,[]]));
   // A selected section may exceed the certificate generator's single batch limit.
   for(let start=0;start<students.length;start+=300){
    const {certificates}=buildYearEndCertificates({
@@ -311,19 +321,21 @@ export function primaryRosterReport(db,uid,sid,input){
      if(secondary)values.push(mid||r.total===null?null:Math.round(r.total/5));
      return values;
     });
-    buckets.get(outcome).push({
+    const department=({male:'boys',female:'girls'})[cert.student.gender]||departments.get(section)||'unknown';
+    const key=JSON.stringify([gradeKey,department,outcome]);
+    if(!buckets.has(key))buckets.set(key,{gradeKey,gradeCode,grade,department,outcome,students:[]});
+    buckets.get(key).students.push({
      name:cert.student.name,schoolNumber:cert.student.schoolNumber,
      marks,total,maximum,
      ...(secondary?{rate:total===null||!maximum?null:(total*100/maximum).toFixed(1)}:{}),
     });
    }
   }
-  for(const [outcome,rows] of buckets){
-   if(!rows.length)continue;
-   rows.sort(compareStudentNames);
-   groups.push({gradeKey,gradeCode,grade,section,department:departments.get(section),outcome,students:rows});
-  }
  }
+ const order={boys:0,girls:1};
+ const groups=[...buckets.values()].sort((a,b)=>(order[a.department]??2)-(order[b.department]??2)
+  ||a.gradeCode-b.gradeCode||Number(a.outcome==='راسب')-Number(b.outcome==='راسب'));
+ for(const group of groups)group.students.sort(compareStudentNames);
  return {kind:report.kind,year:report.year,school:{name:report.school.name,profile:report.school.profile},groups,incomplete};
 }
 

@@ -35,7 +35,8 @@ ${issued?'':'<div class="draft">معاينة قبل الإصدار</div>'}</arti
   const active=()=>box.isConnected&&schoolPage==='report-center'&&url==='/api/schools/'+actor?.schoolId+'/fee-notices';
   box.innerHTML=`<form class="ahmed-tools">
 <label>الفترة المالية<select name="period" required></select></label>
-<label>بحث بالاسم أو رقم الملف أو الحساب<input name="query" type="search" autocomplete="off" placeholder="الطالب أو ولي الأمر"></label>
+<label>رقم الملف<input name="file" type="search" inputmode="numeric" autocomplete="off" placeholder="الملف"></label>
+<label>الاسم أو الحساب<input name="query" type="search" autocomplete="off" placeholder="الطالب أو ولي الأمر"></label>
 <label>الطالب وحساب ولي الأمر<select name="student" required></select></label>
 <button type="button" name="reload" class="secondary">تحديث الرصيد</button></form>
 <p role="status">جارٍ تحميل الحسابات…</p>
@@ -48,7 +49,7 @@ ${issued?'':'<div class="draft">معاينة قبل الإصدار</div>'}</arti
 <div class="ahmed-tools" hidden><button type="button"></button><span></span></div>
 <iframe hidden title="معاينة إشعار الرسوم"></iframe>`;
   const [filter,form,history,actions]=box.querySelectorAll('.ahmed-tools');
-  const {period,query,student,reload}=filter.elements,{term,amount,deadline}=form.elements;
+  const {period,file,query,student,reload}=filter.elements,{term,amount,deadline}=form.elements;
   const status=box.querySelector('[role=status]'),frame=box.querySelector('iframe');
   const records=history.querySelector('select'),print=actions.querySelector('button'),tip=actions.querySelector('span');
   const post=body=>api(url,{method:'POST',body});
@@ -62,7 +63,8 @@ ${issued?'':'<div class="draft">معاينة قبل الإصدار</div>'}</arti
   function search(){
    reset();
    const match=ahmedMatcher(query.value);
-   const list=people.filter(s=>match(s.guardian,s.student,s.code,s.file));
+   const byFile=ahmedMatcher(file.value);
+   const list=people.filter(s=>byFile(s.file)&&match(s.guardian,s.student,s.code,s.file));
    student.replaceChildren(new Option(list.length?'اختر الطالب من النتائج':'لا توجد نتائج',''));
    for(const s of list)student.add(new Option(s.student+' · '+group(s)+' · '+(s.file||'—')+' — '+s.guardian+' · '+s.code,s.id));
    status.textContent=list.length?'اختر الطالب لتحديد صف الإشعار. الرصيد يخص حساب ولي الأمر بكامله.':'لا يوجد طالب مطابق مرتبط بحساب مالي في الفرع والعام الحاليين.';
@@ -80,7 +82,8 @@ ${issued?'':'<div class="draft">معاينة قبل الإصدار</div>'}</arti
     selection=keys;
     records.replaceChildren(...data.history.map(h=>new Option('القسط '+terms[h.installment]+' · '+h.reference,h.installment)));
     history.hidden=!data.history.length;
-    summary=data.blocked||'رصيد حساب '+selected.guardian+' في الفرع حتى '+date(data.date)+' بعد الترحيل '+money(data.balance)+' '+currency(data.currency)+' · يشمل جميع الأبناء في الحساب.';
+    const identity=selected.student+' · ملف '+(selected.file||'—')+' · '+group(selected);
+    summary=identity+' — ('+selected.code+') '+(data.blocked||'رصيد حساب '+selected.guardian+' في الفرع حتى '+date(data.date)+' بعد الترحيل '+money(data.balance)+' '+currency(data.currency)+' · يشمل جميع الأبناء في الحساب.');
     term.replaceChildren();
     for(let i=1;i<terms.length;i++)if(!data.history.some(h=>h.installment===i))term.add(new Option(terms[i],i));
     if(!data.blocked&&data.balance<=0)summary+=' لا يوجد مبلغ مستحق.';
@@ -136,11 +139,15 @@ ${issued?'':'<div class="draft">معاينة قبل الإصدار</div>'}</arti
    }catch(err){popup.close();if(active()&&rev===id)status.textContent=err.message;}
    finally{if(rev===id)print.disabled=false;}
   };
-  query.oninput=search;
-  query.onkeydown=e=>{
+  query.oninput=file.oninput=search;
+  query.onkeydown=file.onkeydown=e=>{
    if(e.key!=='Enter'||e.isComposing)return;
    e.preventDefault();
-   if(student.options.length===2)student.selectedIndex=1;
+   if(file.value.trim()){
+    const results=new Set(Array.from(student.options,o=>o.value));
+    const exact=people.filter(s=>results.has(s.id)&&ahmedFilter(s.file)===ahmedFilter(file.value));
+    student.value=exact.length===1?exact[0].id:'';
+   }else if(student.options.length===2)student.selectedIndex=1;
    if(student.value)load();else student.focus();
   };
   filter.onsubmit=e=>{e.preventDefault();load();};

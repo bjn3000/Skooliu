@@ -37,11 +37,11 @@ function primaryHeader(max){
 
 function sheet(report,group,students,page,pages){
  const mid=report.kind==='mid',profile=report.school.profile||{};
- const department={boys:' (بنين)',girls:' (بنات)'}[group.department]||'';
+ const department={boys:' (بنين)',girls:' (بنات)'}[group.department]||' (غير محدد)';
  const science=group.gradeKey==='11S',secondary=science||group.gradeKey==='10';
  const names=secondary?(science?secondarySubjects.slice(0,8):secondarySubjects):subjects;
  const grade=classLabels.grade(group.gradeCode);
- const cls=grade+' '+classLabels.section(group.section)+department;
+ const cls=grade+department;
  const stage=secondary?'الثانوي ( الصف '+esc(grade)+' )'+(science?' القسم العلمي':''):'الأساسي ( الصف الأول - التاسع )';
  const max=group.students.every(s=>s.maximum===group.students[0].maximum)?group.students[0].maximum||'':'';
  const title=mid?'كشف رصد درجات الفصل الدراسي الأول':'كشف رصد درجات أعمال السنة واختبار النقل';

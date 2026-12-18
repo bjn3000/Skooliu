@@ -22,14 +22,32 @@ try{if(incomingSetupToken)sessionStorage.setItem('myschools_setup_token',incomin
 if(location.hash)history.replaceState(null,'',location.pathname);
 let messageTimer;
 function message(text,error=false){$('message').textContent=text;$('message').className=error?'error':'';$('message').hidden=false;clearTimeout(messageTimer);messageTimer=setTimeout(()=>$('message').hidden=true,6500);}
-async function api(path,{method='GET',body}={}){const res=await fetch(path,{method,credentials:'same-origin',headers:{...(body?{'Content-Type':'application/json'}:{}),...(csrf?{'X-CSRF-Token':csrf}:{})},body:body?JSON.stringify(body):undefined});const data=await res.json();if(res.ok&&path==='/api/logout'){try{localStorage.setItem('skooliu-offline-locked','1');}catch{}}if(!res.ok){const error=new Error(data.error||'تعذر إتمام الطلب');error.status=res.status;error.code=data.code;if(data.code==='SUBSCRIPTION_REQUIRED'&&window.showSubscriptionLocked)window.showSubscriptionLocked();throw error;}if(data.gradeRequest)message('تم حفظ مسودة طلب رقم '+data.gradeRequest.number+'؛ افتح طلبات تعديل الدرجات لترحيلها.');if(data.draft&&data.requests)message('تم إنشاء مسودات طلبات التعبئة: '+data.requests.map(r=>r.number).join('، ')+'؛ الدرجات الرسمية لم تتغير.');return data;}
+async function api(path,{method='GET',body}={}){
+ const retry=method==='GET'&&['/api/tenant','/api/setup','/api/me','/api/workspace','/api/schools','/api/branch-requests'].includes(path);
+ let res,data;
+ for(let attempt=0;;attempt++){
+  try{
+   res=await fetch(path,{method,credentials:'same-origin',headers:{...(body?{'Content-Type':'application/json'}:{}),...(csrf?{'X-CSRF-Token':csrf}:{})},body:body?JSON.stringify(body):undefined});
+  }catch(error){
+   if(error.name!=='TypeError')throw error;
+   if(!retry||attempt>=2)throw Object.assign(new Error('تعذر الاتصال بالخادم. تحقق من الشبكة ثم أعد المحاولة.'),{connection:true});
+   await new Promise(resolve=>setTimeout(resolve,300*(attempt+1)));
+   continue;
+  }
+  if(retry&&attempt<2&&[502,503,504].includes(res.status)){
+   await new Promise(resolve=>setTimeout(resolve,300*(attempt+1)));
+   continue;
+  }
+  try{data=await res.json();}
+  catch{throw Object.assign(new Error('تعذر قراءة رد الخادم ('+res.status+').'),{status:res.status});}
+  break;
+ }
+ if(res.ok&&path==='/api/logout'){try{localStorage.setItem('skooliu-offline-locked','1');}catch{}}if(!res.ok){const error=new Error(data.error||'تعذر إتمام الطلب');error.status=res.status;error.code=data.code;if(data.code==='SUBSCRIPTION_REQUIRED'&&window.showSubscriptionLocked)window.showSubscriptionLocked();throw error;}if(data.gradeRequest)message('تم حفظ مسودة طلب رقم '+data.gradeRequest.number+'؛ افتح طلبات تعديل الدرجات لترحيلها.');if(data.draft&&data.requests)message('تم إنشاء مسودات طلبات التعبئة: '+data.requests.map(r=>r.number).join('، ')+'؛ الدرجات الرسمية لم تتغير.');return data;}
 function setPasswordVisible(visible){$('login-password').type=visible?'text':'password';const label=visible?'إخفاء كلمة المرور':'إظهار كلمة المرور';$('toggle-password').setAttribute('aria-label',label);$('toggle-password').title=label;$('toggle-password').setAttribute('aria-pressed',String(visible));$('password-eye-slash').toggleAttribute('hidden',!visible);}
 $('toggle-password').addEventListener('click',()=>setPasswordVisible($('login-password').type==='password'));
 function showAuth(){document.title='Skooliu | تسجيل الدخول';document.querySelector('input[name="login-mode"][value="'+(tenantContext?.mode==='platform'?'platform':'school')+'"]').checked=true;syncLoginMode();$('first-login').hidden=true;$('login-mode-label').hidden=setup||tenantContext?.mode!=='legacy';setPasswordVisible(false);actor=null;csrf='';$('workspace').hidden=true;$('auth').hidden=false;$('auth-title').textContent=setup?'إنشاء حسابك الأول':'تسجيل الدخول';$('auth-description').textContent=setup?'أنشئ حساب إدارة المنصة والدعم الفني مرة واحدة.':'استخدم حسابك للوصول إلى المدارس المصرّح بها.';$('setup-name').hidden=!setup;$('owner-name').required=setup;$('login-password').minLength=setup?12:1;$('login-password').autocomplete=setup?'new-password':'current-password';$('setup-hint').hidden=!setup;$('auth-submit').textContent=setup?'إنشاء حساب المنصة':'تسجيل الدخول';$('auth-submit').disabled=setup&&!setupToken&&!setupAllowed;if(setup&&!setupToken&&!setupAllowed)$('setup-hint').textContent='زر الإنشاء غير مفعّل لأن هذه الصفحة فُتحت دون إذن التهيئة. افتح رابط التهيئة الأولى الذي أرسلته لك، ثم أنشئ حسابك من الصفحة نفسها.';}
 async function showWorkspace(session){
  if(session.actor.role==='platform_owner'){
-   // The session endpoint may respond before deferred directory assets finish loading.
-   if(typeof resetDirectoryFilters!=='function')await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
    resetDirectoryFilters();
  }
  schoolPage='home';document.title='Skooliu | إدارة المدارس';actor=session.actor;csrf=session.csrf;if(session.mustChangePassword){document.title='Skooliu | إكمال الدخول الأول';$('first-form').reset();$('first-name').value=actor.name||'';$('first-error').textContent='';$('auth').hidden=true;$('workspace').hidden=true;$('first-login').hidden=false;requestAnimationFrame(()=>$('first-password').focus());return;}$('first-login').hidden=true;$('auth').hidden=true;$('workspace').hidden=false;$('actor-name').textContent=actor.name;$('actor-role').textContent=actor.accessProfile?.name||roleNames[actor.role]||'مستخدم المدرسة';$('scope-label').textContent=actor.accessProfile?.name||roleNames[actor.role]||'حساب المدرسة';$('add-school').hidden=actor.role!=='platform_owner';$('school-identity').hidden=true;$('workspace-title').textContent=actor.role==='platform_owner'?'المدارس':'مدرستي';if(!['platform_owner','school_admin','general_accountant','branch_accountant','branch_manager','deputy','student_affairs','administrative','teacher'].includes(actor.role)){schools=[];$('empty').hidden=false;$('empty').textContent='هذا الحساب لا يملك صلاحية إدارة المدارس.';return;}await ensureWorkspace();await reloadSchools();await refreshBranchAlerts();applyRoleNavigation();}
@@ -46,7 +64,23 @@ $('logo-file').addEventListener('change',async()=>{const file=$('logo-file').fil
 $('school-form').addEventListener('submit',async event=>{event.preventDefault();$('save-school').disabled=true;$('form-error').hidden=true;const values={profile:{}};for(const field of profileFields)values.profile[field]=['licenseDate','establishedDate'].includes(field)?storageDate($('school-form').elements[field].value):$('school-form').elements[field].value;if(actor.role==='platform_owner'){values.name=$('school-name').value;values.nameEn=$('school-name-en').value;values.logo=pendingLogo;values.republicLogo=pendingRepublicLogo;values.educationLogo=pendingEducationLogo;}try{const saved=await api(editing?'/api/schools/'+editing.id:'/api/schools',{method:editing?'PATCH':'POST',body:values});editing=saved.school;configureSchoolTabs();$('dialog-title').textContent='بيانات '+editing.name;await reloadSchools();message('تم حفظ بيانات المدرسة');}catch(e){$('form-error').textContent=e.message;$('form-error').hidden=false;if(e.status===401){$('school-dialog').close();setup=false;showAuth();}}finally{$('save-school').disabled=false;}});
 $('auth-form').addEventListener('submit',async event=>{event.preventDefault();setPasswordVisible(false);$('auth-submit').disabled=true;$('auth-submit').setAttribute('aria-busy','true');const body={email:$('login-email').value,password:$('login-password').value};if(!setup&&loginMode()!=='platform'){delete body.email;body.userNumber=$('login-number').value;}if(setup){body.name=$('owner-name').value;body.token=setupToken;}try{const session=await api(setup?'/api/setup':'/api/login',{method:'POST',body});setup=false;setupToken='';try{sessionStorage.removeItem('myschools_setup_token');}catch{}$('login-password').value='';await showWorkspace(session);}catch(e){message(e.message,true);}finally{$('auth-submit').removeAttribute('aria-busy');$('auth-submit').disabled=setup&&!setupToken&&!setupAllowed;}});
 $('logout').addEventListener('click',async()=>{try{await api('/api/logout',{method:'POST',body:{}});setup=false;showAuth();}catch(e){if(e.status===401){setup=false;showAuth();}else message(e.message,true);}});
-(async()=>{try{tenantContext=await api('/api/tenant');applyTenantBranding();const status=await api('/api/setup');setup=status.needed;setupAllowed=!!status.allowed;if(setup){showAuth();return;}try{await showWorkspace(await (registrationWelcomeToken?api('/api/registration-login',{method:'POST',body:{token:registrationWelcomeToken}}):api('/api/me')));}catch(e){if(e.status===401)showAuth();else throw e;}}catch(e){showAuth();message('تعذر الاتصال بالخادم: '+e.message,true);}})();
+// The deferred school and platform scripts must be ready before restoring a session.
+document.addEventListener('DOMContentLoaded',async()=>{
+ try{
+  tenantContext=await api('/api/tenant');
+  applyTenantBranding();
+  const status=await api('/api/setup');
+  setup=status.needed;setupAllowed=!!status.allowed;
+  if(setup){showAuth();return;}
+  const session=await (registrationWelcomeToken?api('/api/registration-login',{method:'POST',body:{token:registrationWelcomeToken}}):api('/api/me'));
+  await showWorkspace(session);
+ }catch(e){
+  showAuth();
+  if(e.status===401)return;
+  if(!e.status&&!e.connection)console.error('Workspace initialization failed',e);
+  message(e.connection||e.status?e.message:'تعذر تجهيز الواجهة. أعد تحميل الصفحة.',true);
+ }
+},{once:true});
 
 setInterval(async()=>{if(!setup||setupAllowed||setupToken)return;try{const status=await api('/api/setup');if(status.allowed){setupAllowed=true;$('auth-submit').disabled=false;$('setup-hint').textContent='التهيئة جاهزة. أدخل بياناتك ثم اضغط إنشاء حساب المنصة. كلمة المرور لا تقل عن ١٢ حرفًا.';}}catch{}},3000);
 
@@ -887,14 +921,16 @@ function createReportSectionPicker(prefix,onChange,isBusy){
  const search=panel.querySelector('input[type=search]'),all=panel.querySelector('[type=checkbox]'),list=panel.querySelector('.report-section-list');
  picker.id=prefix+'-section-picker';all.id=prefix+'-section-all';all.parentElement.id=prefix+'-section-all-label';list.id=prefix+'-section-options';
  const ids=new Set();
- let sections=[];
+ let sections=[],gradesOnly=false;
  const selected=()=>sections.filter(s=>ids.has(s.id));
- const labelFor=s=>classLabels.grade(s.grade_name)+' — '+classLabels.section(s.section_name);
+ const gradeNames=['','الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة','السابعة','الثامنة'];
+ const labelFor=s=>gradesOnly?(gradeNames[s.grade_code]||classLabels.grade(s.grade_code)):classLabels.grade(s.grade_name)+' — '+classLabels.section(s.section_name);
  function update(){
   const chosen=selected();
   all.checked=chosen.length>0&&chosen.length===sections.length;
   all.indeterminate=chosen.length>0&&!all.checked;
-  summary.textContent=!chosen.length?'اختر الصفوف والشعب':chosen.length===1?labelFor(chosen[0]):all.checked?'جميع الصفوف والشعب ('+chosen.length+')':'الصفوف والشعب: '+chosen.length+' محددة';
+  const title=gradesOnly?'الصفوف':'الصفوف والشعب';
+  summary.textContent=!chosen.length?'اختر '+title:chosen.length===1?labelFor(chosen[0]):all.checked?'جميع '+title+' ('+chosen.length+')':title+': '+chosen.length+' محددة';
   summary.title=chosen.map(labelFor).join('، ');
  }
  function render(){
@@ -911,7 +947,7 @@ function createReportSectionPicker(prefix,onChange,isBusy){
    };
    label.append(box,document.createTextNode(name));list.append(label);
   }
-  if(!list.children.length)list.textContent='لا توجد صفوف وشعب مطابقة.';
+  if(!list.children.length)list.textContent=gradesOnly?'لا توجد صفوف مطابقة.':'لا توجد صفوف وشعب مطابقة.';
   update();
  }
  function position(){
@@ -939,7 +975,11 @@ function createReportSectionPicker(prefix,onChange,isBusy){
  document.addEventListener('click',e=>{if(!field.contains(e.target))picker.open=false;});
  field.addEventListener('focusout',e=>{if(e.relatedTarget&&!field.contains(e.relatedTarget))picker.open=false;});
  picker.addEventListener('keydown',e=>{if(e.key==='Escape'){picker.open=false;summary.focus();}});
- return {field,picker,selected,reset(items,checkAll=false,preserve=false){
+ return {field,picker,selected,reset(items,checkAll=false,preserve=false,byGrade=false){
+  gradesOnly=byGrade;
+  field.querySelector('span').textContent=gradesOnly?'الصفوف':'الصفوف والشعب';
+  search.placeholder=gradesOnly?'بحث بالصف':'بحث بالصف أو الشعبة';
+  search.setAttribute('aria-label',gradesOnly?'بحث الصفوف':'بحث الصفوف والشعب');
   const prior=preserve?selected():[];
   picker.open=false;sections=items;search.value='';ids.clear();
   for(const s of prior)if(items.some(item=>item.id===s.id))ids.add(s.id);
@@ -1044,7 +1084,10 @@ function resetRosterFormat(){
 function refreshRosterScope(){
  if(!rosterOptions||certificateModeActive)return;
  const items=rosterOptions.sections;
- rosterPicker.reset(primaryRosterMode?items.filter(s=>/^(?:[1-8]|10|11S)$/.test(s.grade_code)):items,false,true);
+ if(!primaryRosterMode){rosterPicker.reset(items,false,true);return;}
+ const codes=[...new Set(items.map(s=>s.grade_code).filter(code=>/^(?:[1-8]|10|11S)$/.test(code)))];
+ codes.sort((a,b)=>parseInt(a,10)-parseInt(b,10));
+ rosterPicker.reset(codes.map(id=>({id,grade_code:id,grade_name:classLabels.grade(id),section_name:''})),false,true,true);
 }
 $('roster-format').onchange=()=>{invalidateRoster();refreshRosterScope();};
 const rosterButtons=document.createElement('div');
@@ -1081,7 +1124,7 @@ async function openAcademicReport(certificates,primary=false){
   rosterOptions=await api(directoryPath('monthly-marks'));
   if(certificates)rosterPicker.reset(rosterOptions.sections);else refreshRosterScope();
   $('roster-message').textContent=certificates?'اختر نوع الشهادة والنطاق. النهائي: وجه وخلف بالعرض للصفوف ١–٨ والأول ثانوي والثاني ثانوي علمي.':
-   primary?'اختر الصفوف والشعب للصفوف ١–٨ والأول الثانوي والثاني الثانوي العلمي لعرض الدرجات المعتمدة.':'اختر الصفوف والشعب لعرض كشف فارغ للرصد اليدوي.';
+   primary?'اختر الصفوف. تُجمع الشعب أبجديًا في كشوف مستقلة للبنين ثم البنات.':'اختر الصفوف والشعب لعرض كشف فارغ للرصد اليدوي.';
  }catch(e){$('roster-message').textContent=e.message;}
 }
 $('academic-reports-open').onclick=()=>openAcademicReport(false);
@@ -1160,6 +1203,11 @@ $('roster-print').onclick=async()=>{
 for(const [index,id] of ['roster-from','roster-to','roster-month'].entries()){$(id).addEventListener('input',()=>{if(index<2){const value=$(id).value.replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[^0-9]/g,'');if(value!==''&&(value.length>2||Number(value)>12)){$(id).value=$(id).dataset.lastValid||'';}else{$(id).value=value;$(id).dataset.lastValid=value;}}invalidateRoster();rosterNames();if(index<2)rosterSections();else updateCertificateRankingControl();});$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$(id).dispatchEvent(new Event('change'));rosterNames();const next=index===2&&!rosterPicker.field.hidden?'roster-show':index===0?'roster-to':index===1&&$('roster-kind').value==='monthly'?'roster-month':'roster-all';$(next).focus();if($(next).select)$(next).select();}});}
 
 function certificateSelection(){
+ if(primaryRosterMode){
+  const gradeKeys=rosterPicker.selected().map(s=>s.grade_code);
+  if(!gradeKeys.length)throw Error('اختر صفًا واحدًا على الأقل.');
+  return {kind:$('roster-kind').value,gradeKeys};
+ }
  const input={kind:$('roster-kind').value,gradeFrom:$('roster-from').value,gradeTo:$('roster-to').value,month:$('roster-month').value,sectionNames:[...document.querySelectorAll('#roster-sections input:checked')].map(x=>x.value),mode:'class',hideRanking:actor?.role==='school_admin'&&$('roster-kind').value==='monthly'&&$('certificate-hide-ranking').checked};
  if(!certificateModeActive||certificateUsesSections()){
   const selected=rosterPicker.selected();if(!selected.length)throw Error('اختر صفًا وشعبة واحدة على الأقل من قائمة الصفوف والشعب.');

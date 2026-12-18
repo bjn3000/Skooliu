@@ -17,6 +17,36 @@ function seed(f,sectionId,months,rows){
  for(const month of months)saveMonthlyMarks(f.db,f.uid,f.sid,{month,sectionId,subjectName:'الرياضيات',
   rows:rows.map(([enrollmentId,values])=>({enrollmentId,revision:0,values}))});
 }
+test('official grade scope merges sections before sorting each sex and outcome',()=>{
+ const f=fixture();
+ try{
+  const section=saveAcademicSection(f.db,f.owner,f.sid,{branchId:f.bid,periodId:f.p.id,gradeName:'الثاني',gradeCode:'2',sectionName:'ب'});
+  const z=enroll(f,'زيد سالم',2),a=enroll(f,'أحمد علي',99,section);
+  const y=enroll(f,'يسرى علي',3),b=enroll(f,'بتول سالم',4,section);
+  const gender=f.db.prepare('UPDATE students SET gender=? WHERE id=(SELECT student_id FROM student_enrollments WHERE id=?)');
+  for(const id of [z,a,f.eid])gender.run('male',id);
+  for(const id of [y,b])gender.run('female',id);
+  const high=[10,10,10,20],low=[0,0,0,0];
+  workspaceScope.run(f.context,()=>{
+   const report=opts=>primaryRosterReport(f.db,f.uid,f.sid,{kind:'final',gradeKeys:['2'],...opts});
+   const months=['1','2','3','4','5','6'];
+   seed(f,f.section,months,[[z,high],[y,low]]);
+   seed(f,section,months,[[a,high],[b,low]]);
+   const final=report();
+   assert.deepEqual(final.groups.map(g=>[g.department,g.outcome,g.students.map(s=>s.schoolNumber)]),[
+    ['boys','ناجح',['99','2']],['girls','راسب',['4','3']],
+   ]);
+   const mid=report({kind:'mid'});
+   assert.deepEqual(mid.groups.map(g=>g.department),['boys','girls']);
+   assert.equal(mid.groups[0].students.length,3);
+   assert.ok(mid.groups.every(g=>!g.section&&!g.outcome));
+   const html=buildPrimaryRosterDocument(mid);
+   assert.match(html,/الثاني \(بنين\)/);assert.match(html,/الثاني \(بنات\)/);
+   for(const gradeKeys of [[],['2','2'],['2','9'],['11L'],['1'],null])assert.throws(()=>report({gradeKeys}));
+   assert.throws(()=>report({sectionIds:[f.section]}));
+  });
+ }finally{f.db.close();}
+});
 test('primary rosters sort by Arabic name, separate results, preserve zero and omit unfinished finals',()=>{
  const f=fixture();
  try{
