@@ -1,2 +1,108 @@
-.subscription-heading,.subscription-contact,.subscription-filters{display:flex;gap:16px;align-items:end;flex-wrap:wrap;margin:14px 0}.subscription-heading{justify-content:space-between;align-items:center}.subscription-heading h2{margin:0}.subscription-contact{padding:16px;background:#edf5f4;border-radius:10px}.subscription-contact label{flex:1;max-width:320px}.subscription-filters label{min-width:200px}.subscriptions-table{width:100%;border-collapse:collapse;font-size:14px}.subscriptions-table th,.subscriptions-table td{text-align:right;padding:12px 10px;border-bottom:1px solid #dce4e9;vertical-align:middle}.subscriptions-table th{background:#f2f6f8;white-space:nowrap}.subscriptions-table small{display:block;margin:5px 0;color:#698091}.sub-state{display:inline-block;padding:5px 10px;border-radius:20px;font-size:12px;white-space:nowrap;background:#e4ecf1}.sub-state.trial{background:#e3effb;color:#24658c}.sub-state.active{background:#e1f1e8;color:#256548}.sub-state.expired,.sub-state.suspended{background:#f7e5e3;color:#903f39}.subscription-editor{border:1px solid #cbded9;padding:20px;margin-top:25px;border-radius:12px;max-width:680px;background:#fff}.subscription-editor label{display:block;margin:12px 0}.subscription-editor input,.subscription-editor select,.subscription-editor textarea{width:100%}.subscription-editor .subscription-check{display:flex;gap:10px;align-items:center}.subscription-check input{width:auto}.subscription-editor button{margin:5px}.subscription-editor textarea{font:inherit;padding:10px;border:1px solid #cdd9e1;border-radius:8px}#subscription-editor-error{color:#a13636}#subscription-banner{background:#eef7f2;border:1px solid #d1e6d9;border-radius:9px;padding:10px 15px;margin:0 0 18px;color:#316c50;font-size:13px}#subscription-lock{max-width:620px;margin:10vh auto;padding:35px;border:1px solid #d7e1e7;background:#fff;border-radius:18px;text-align:center;line-height:1.9}#subscription-lock img{width:210px;max-width:100%}#subscription-lock a{display:block;padding:12px;background:#197969;color:white;border-radius:9px;text-decoration:none;margin:25px 0 14px}#subscription-lock button{margin:5px}#subscription-lock-message{color:#a23939}@media(max-width:700px){#subscription-lock{margin:25px 16px;padding:23px}.subscription-filters label{min-width:0;flex:1}.subscriptions-table{min-width:800px}}
-#subscriptions-panel button{font:inherit;border:1px solid #bfd3d7;border-radius:8px;background:#fff;color:#23556b;padding:9px 13px;cursor:pointer}#subscriptions-panel button:hover{background:#eef5f5}#subscriptions-panel select{font:inherit;min-height:40px;border:1px solid #cbd7df;border-radius:8px;padding:8px;background:white}#subscriptions-panel #subscription-save{background:#19796b;color:#fff;border-color:#19796b}#subscription-editor .subscription-check{flex-direction:row;justify-content:flex-start;align-items:center;gap:10px}#subscription-editor input[type=checkbox]{width:18px;height:18px;min-height:0;margin:0;flex:none}
+#subscription-banner{background:#eef7f2;border:1px solid #d1e6d9;border-radius:9px;padding:10px 15px;margin:0 0 18px;color:#316c50;font-size:13px}#subscription-lock{max-width:620px;margin:10vh auto;padding:35px;border:1px solid #d7e1e7;background:#fff;border-radius:18px;text-align:center;line-height:1.9}#subscription-lock img{width:210px;max-width:100%}#subscription-lock a{display:block;padding:12px;background:#197969;color:white;border-radius:9px;text-decoration:none;margin:25px 0 14px}#subscription-lock button{margin:5px}#subscription-lock-message{color:#a23939}@media(max-width:700px){#subscription-lock{margin:25px 16px;padding:23px}}
+
+/* Owner subscriptions. Keep the school lock screen and print layouts independent. */
+@media screen {
+#workspace #subscriptions-panel{
+  background:transparent;border:0;box-shadow:none;padding:0;margin:0;min-width:0;
+  font:500 14px/1.5 var(--ui-body);color:var(--deep)
+}
+#subscriptions-panel :is(p,h3,label){margin:0}
+#subscriptions-panel .muted,#subscriptions-count{color:var(--dim);font:500 14px/1.6 var(--ui-body)}
+#subscriptions-panel :is(button,summary,select,input:not([type=checkbox]),textarea){
+  box-sizing:border-box;min-width:0;max-width:100%;min-height:36px;padding:5px 10px;
+  border-radius:8px;background:white;border:1px solid #c7d9e2;color:var(--deep);font:500 14px/1.5 var(--ui-body)
+}
+#subscriptions-panel :is(button,summary){
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;
+  font-weight:600;white-space:nowrap;color:var(--o);transition:background .15s,border-color .15s
+}
+#subscriptions-panel svg{width:16px;height:16px}
+#subscriptions-panel :is(button,summary):hover{border-color:var(--o);background:#effaf9}
+#subscriptions-panel :is(summary,textarea):focus-visible{outline:3px solid #d39323;outline-offset:2px}
+#subscriptions-panel :disabled{opacity:.58;cursor:default}
+#subscriptions-panel .subscription-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+#subscriptions-panel .subscription-contact{margin-inline-start:auto;max-width:100%;text-align:end}
+#subscriptions-panel summary::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 4px}
+#subscriptions-panel details[open] summary::after{transform:rotate(225deg);margin-block:4px 0}
+#platform-contact-form{justify-content:flex-end;text-align:start;margin-top:6px;align-items:end;display:flex;flex-wrap:wrap;gap:6px}
+#subscriptions-panel .subscription-filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+#subscriptions-panel .subscription-filters label{display:flex;flex-direction:row;align-items:center;gap:7px;font-weight:600}
+#subscriptions-panel #subscriptions-search{width:clamp(220px,25vw,380px)}
+#subscriptions-panel #subscriptions-filter{width:9.5em}
+#subscriptions-count{margin-inline-start:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+#subscriptions-panel #subscriptions-list{
+  max-width:100%;width:100%;min-width:0;max-height:none;overflow:auto;
+  border-radius:13px;border:1px solid var(--fine);background:white;box-shadow:0 3px 9px #14334c05
+}
+#subscriptions-list:not(:has(table)){padding:24px;text-align:center}
+#subscriptions-panel .subscriptions-table{width:100%;min-width:0;table-layout:auto;border-collapse:collapse;font:500 14px/1.45 var(--ui-body)}
+#subscriptions-panel .subscriptions-table :is(th,td){
+  text-align:start;vertical-align:middle;padding:8px 12px;white-space:normal;
+  border:0;border-bottom:1px solid var(--fine);overflow-wrap:anywhere
+}
+#subscriptions-panel .subscriptions-table th{background:#e6eff5;font-weight:600;color:#304c63;white-space:nowrap}
+#subscriptions-panel .subscriptions-table td:nth-child(-n+2){min-width:9em;max-width:24em}
+#subscriptions-panel .subscriptions-table td:nth-child(2){color:#34536b}
+#subscriptions-panel .subscriptions-table td:nth-child(n+4){white-space:nowrap;font-variant-numeric:tabular-nums}
+#subscriptions-panel .subscriptions-table :is(th,td):last-child{text-align:center;width:1%}
+#subscriptions-panel .subscriptions-table tr:last-child td{border:0}
+#subscriptions-panel .subscriptions-table tbody tr:is(:hover,:focus-within){background:#f6fbfc}
+#subscriptions-panel .subscriptions-table strong{font:700 15px/1.55 var(--ui-heading)}
+#subscriptions-panel .subscriptions-table small{display:block;width:fit-content;max-width:100%;color:var(--dim);font-size:13px;line-height:1.35}
+#subscriptions-panel .sub-state{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:3px 9px;white-space:nowrap;font-size:13px;font-weight:600}
+#subscriptions-panel .sub-state::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+#subscriptions-panel .trial{color:#245ab7;background:#e9f1ff}
+#subscriptions-panel .active{color:#08735d;background:#dcf6ee}
+#subscriptions-panel .expired{color:#914905;background:#fff2da}
+#subscriptions-panel .suspended{color:#a63145;background:#ffeaee}
+#workspace #subscriptions-panel [data-sub-id]{background:#e7f7f4;border-color:#b6dfda;color:#05685f}
+#workspace #subscriptions-panel [data-sub-id]:hover,#subscriptions-panel #subscription-save,#subscriptions-panel #platform-contact-form button{background:var(--o);border-color:var(--o);color:white}
+#subscriptions-panel .subscription-editor:not([hidden]){
+  display:grid;grid-template-columns:minmax(160px,1fr) minmax(215px,1fr) auto;gap:10px;align-items:end;
+  margin:0 0 12px;padding:14px;background:white;border:1px solid #8ccac7;border-radius:12px
+}
+#subscription-editor :is(h3,p,.sub-reason){grid-column:1/-1;overflow-wrap:anywhere}
+#subscription-editor h3{font:700 17px/1.6 var(--ui-heading)}
+#subscription-editor :is(input:not([type=checkbox]),select,textarea){width:100%}
+#subscription-editor .subscription-check{display:flex;flex-direction:row;align-items:center;gap:8px;min-height:38px}
+#subscription-editor input[type=checkbox]{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--o)}
+#subscription-editor .sub-actions{display:flex;gap:7px;grid-column:1/-1}
+#subscription-editor-error{color:#a13636}
+#subscription-editor-error:empty{display:none}
+@media(max-width:800px),(pointer:coarse){
+ #subscriptions-panel :is(button,summary,select,input:not([type=checkbox]),textarea){min-height:41px;font-size:16px}
+}
+@media(min-width:761px) and (max-width:1190px){
+ #subscriptions-panel .subscriptions-table :is(th,td){padding:7px}
+ #subscriptions-panel .subscriptions-table td:is(:nth-child(4),:nth-child(5)){white-space:normal;overflow-wrap:normal;width:8em}
+}
+@media(max-width:760px){
+ #subscriptions-panel .subscription-heading{align-items:start}
+ #subscriptions-panel .subscription-contact{width:100%;text-align:start}
+ #platform-contact-form{justify-content:flex-start}
+ #subscriptions-panel .subscription-filters{display:grid;grid-template-columns:1fr auto;gap:8px}
+ #subscriptions-panel .sub-query{grid-column:1/-1}
+ #subscriptions-panel :is(#subscriptions-search,#subscriptions-filter){flex:1;width:auto}
+ #subscriptions-count{grid-column:1/-1;font-size:13px}
+ #subscriptions-panel .subscription-editor:not([hidden]){grid-template-columns:minmax(0,1fr);gap:7px;padding:11px}
+ #subscriptions-panel #subscriptions-list:has(table){border:0;background:none;box-shadow:none;border-radius:0}
+ #subscriptions-panel .subscriptions-table thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #subscriptions-panel .subscriptions-table,#subscriptions-panel .subscriptions-table tbody{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+ #subscriptions-panel .subscriptions-table tbody tr{
+   background:white;border:1px solid var(--fine);border-radius:12px;padding:12px;
+   display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px
+ }
+ #subscriptions-panel .subscriptions-table tbody tr td:nth-child(n){
+   padding:0;border:0;min-width:0;width:auto;max-width:none;height:auto;white-space:normal;grid-column:1/-1
+ }
+ #subscriptions-panel .subscriptions-table tbody tr td:first-child{grid-column:1}
+ #subscriptions-panel .subscriptions-table tbody tr td:nth-child(3){grid-row:1;grid-column:2;align-self:start}
+ #subscriptions-panel .subscriptions-table tbody tr td:nth-child(2){
+   display:flex;flex-wrap:wrap;align-items:center;column-gap:10px;padding-block:7px;border-block:1px solid var(--fine)
+ }
+ #subscriptions-panel .subscriptions-table tbody tr td:nth-child(2) small:last-child{margin-inline-end:auto}
+ #subscriptions-panel .subscriptions-table tbody tr td:is(:nth-child(4),:nth-child(5)){display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+ #subscriptions-panel .subscriptions-table td:is(:nth-child(4),:nth-child(5))::before{content:attr(data-label);color:var(--dim)}
+ #subscriptions-panel [data-sub-id]{width:100%}
+}
+}

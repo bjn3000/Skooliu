@@ -3,6 +3,38 @@ import assert from 'node:assert/strict';
 import {fixture} from './monthly-marks.test.mjs';
 import {createSchool,requestBranch} from '../src/modules/organization.mjs';
 import {listSchools} from '../src/modules/schools.mjs';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+
+test('subscription review uses normalized contact search and binds actions to the filtered schools',()=>{
+  const read=file=>readFileSync(new URL('../public/'+file,import.meta.url),'utf8');
+  const script=read('subscriptions-ui.js');
+  const fields={'subscriptions-search':{value:'فاطمه'},'subscriptions-filter':{value:'expired'},
+    'subscriptions-list':{},'subscriptions-count':{}};
+  const subscriptionRows=[
+    {id:'one',name:'مدرسة أحمد',effectiveState:'trial',contact_name:'فاطمة',phone:'0123'},
+    {id:'two',name:'<اسم>',effectiveState:'expired',contact_name:'فَاطِمَة',tenant_slug:'north',email:'EXAMPLE@test'}
+  ];
+  const ctx={subscriptionRows,$:id=>fields[id]};
+  runInNewContext(read('class-labels.js'),ctx);
+  runInNewContext(script.slice(script.indexOf('const subLabels'),script.indexOf('let subscriptionRows'))+
+    script.slice(script.indexOf('const subText'),script.indexOf('const subscriptionPanel'))+
+    script.slice(script.indexOf('function matchingSubscriptions'),script.indexOf("$('subscriptions-search').oninput")),ctx);
+  const render=(query,state='')=>{
+    fields['subscriptions-search'].value=query;
+    fields['subscriptions-filter'].value=state;
+    ctx.renderSubscriptions();
+    return fields['subscriptions-list'];
+  };
+  const result=render('فاطمه','expired').innerHTML;
+  assert.match(result,/data-sub-id="two"/);
+  assert.doesNotMatch(result,/data-sub-id="one"|<اسم>/);
+  assert.match(result,/&lt;اسم&gt;/);
+  for(const query of ['احمد','۰١٢۳'])assert.match(render(query).innerHTML,/data-sub-id="one"/);
+  for(const query of ['example','NORTH'])assert.match(render(query).innerHTML,/data-sub-id="two"/);
+  assert.match(render('احمد','active').textContent,/لا توجد مدارس/);
+  assert.equal(subscriptionRows[0].name,'مدرسة أحمد');
+});
 
 test('only the platform owner receives school activity, active counts and subscription summaries',t=>{
   const {db,uid,sid,owner}=fixture();
