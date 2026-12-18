@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fixture} from './monthly-marks.test.mjs';
 import {workspaceScope} from '../src/core/workspace-scope.mjs';
-import {studentTransferCertificate,saveMonthlyMarks,saveStudentTermExams,saveCourseworkSettings} from '../src/modules/monthly-marks.mjs';
+import {studentTransferCertificate,saveMonthlyMarks,saveStudentTermExams,saveCourseworkSettings,certificatePreview} from '../src/modules/monthly-marks.mjs';
 import '../public/class-labels.js';
 import '../public/certificate-preview.js';
 import '../public/transfer-certificate.js';
@@ -17,18 +17,58 @@ function scenario(code,work){
   workspaceScope.run(f.context,()=>work(f,get,save));
  }finally{f.db.close();}
 }
-test('transfer: grades 1–3 average 50-point months twice, no exam, 100 total',()=>{
+test('transfer: grades 1–3 only print a completed first average and never total unfinished terms',()=>{
  for(const grade of ['1','2','3'])scenario(grade,(f,get,save)=>{
   const keys=get().available;
-  assert.deepEqual(keys,['1','2','3','4','5','6']);
+  assert.deepEqual(keys,['1','2','3','4','5']);
   assert.throws(()=>get(['mid']));
-  for(const k of keys)save(k,[10,10,10,Number(k)]);
-  const data=get(keys);
-  assert.deepEqual(data.rows[0].scores,[31,32,33,32,34,35,36,35,67]);
-  assert.equal(data.maximum,100);
-  assert.equal(data.absent,5);
-  assert.doesNotMatch(buildTransferCertificate(data),/امتحان|undefined|null/);
-  assert.match(buildTransferCertificate(data),/سبعة وستون/);
+  assert.throws(()=>get(['1','6']));
+  for(const k of keys){
+   save(k,[10,10,10,Number(k)]);
+   const n=Number(k);
+   if(n<3)assert.throws(()=>get(['1','2','3']),/استكمل الدرجات/);
+   const data=get(keys.slice(0,n));
+   assert.deepEqual(data.rows[0].scores,[31,n>=2?32:null,n>=3?33:null,n>=3?32:null,n>=4?34:null,n>=5?35:null,null,null]);
+   assert.equal(data.maximum,100);
+   assert.equal(data.absent,5);
+   const html=buildTransferCertificate(data);
+   assert.doesNotMatch(html,/امتحان|السادس|undefined|null/);
+   assert.match(html,/المحصلة<br>الثانية/);
+   assert.match(html,/من ١٠٠/);
+   for(const part of ['tbody','tfoot']){
+    const row=html.split('<'+part+'>')[1].split('</'+part+'>')[0];
+    assert.deepEqual([...row.matchAll(/<td class="avg">(.*?)<\/td>/g)].map(m=>m[1]),[n>=3?'٣٢':'','']);
+    assert.match(row,/<td class="total"><\/td><td><\/td>/);
+   }
+  }
+  assert.deepEqual(get(['1','3','4','5']).rows[0].scores,[31,null,33,null,34,35,null,null]);
+  const invalid=get(keys);
+  invalid.rows[0].scores[7]=32;
+  assert.throws(()=>buildTransferCertificate(invalid),/استكمل/);
+ });
+});
+test('transfer: a recorded sixth assessment requires the final report, even after preview',()=>{
+ for(const grade of ['1','2','3'])scenario(grade,(f,get,save)=>{
+  const keys=get().available;
+  for(const k of keys)save(k,[10,10,10,20]);
+  assert.equal(get(keys).rows[0].scores[3],50);
+  save('6',[10,10,10,20]);
+  for(const periods of [undefined,keys,['1']])assert.throws(()=>get(periods),/الشهادة النهائية/);
+  const final=certificatePreview(f.db,f.uid,f.sid,{kind:'final',gradeFrom:grade,gradeTo:grade,sectionNames:['أ'],mode:'class'});
+  assert.equal(final.certificates[0].total,100);
+ });
+});
+test('transfer: zero is recorded, an empty sixth assessment is not',()=>{
+ scenario('2',(f,get,save)=>{
+  for(const k of ['1','2','3'])save(k,[0,0,0,0]);
+  save('6',[null,null,null,null]);
+  const data=get(['1','2','3']);
+  assert.deepEqual(data.rows[0].scores,[0,0,0,0,null,null,null,null]);
+  assert.match(buildTransferCertificate(data),/<td class="avg">٠<\/td>/);
+ });
+ scenario('2',(f,get,save)=>{
+  save('6',[0,0,0,0]);
+  assert.throws(()=>get(),/الشهادة النهائية/);
  });
 });
 test('transfer: only selected periods, missing and partial grades block, zero is valid',()=>{
@@ -96,8 +136,8 @@ test('transfer: keep each month in its slot, including unselected months with sa
   save('2',[10,10,10,7]);
   save('5',[10,10,10,9]);
   const later=get(['5']);
-  assert.equal(later.maximum,50);
-  assert.deepEqual(later.rows[0].scores,[null,null,null,null,null,39,null,39,39]);
+  assert.equal(later.maximum,100);
+  assert.deepEqual(later.rows[0].scores,[null,null,null,null,null,39,null,null]);
   assert.doesNotMatch(buildTransferCertificate(later),/امتحان/);
  });
 });

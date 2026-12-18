@@ -3,8 +3,9 @@ globalThis.buildTransferCertificate=function(data){
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const digits=n=>esc(n).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[Number(d)]);
  const {early,rows}=data;
- const blank=i=>data.columns[i]?.included===false;
- if(!rows?.length||data.columns?.length!==(early?8:9)||rows.some(r=>
+ // Early transfers retain the second average and annual total as empty paper fields.
+ const blank=i=>data.columns[i]?.included===false||(early&&i>=6);
+ if(!rows?.length||data.columns?.length!==(early?7:9)||rows.some(r=>
   r.scores.length!==data.columns.length+1||!r.scores.every((v,i)=>blank(i)?v===null:Number.isFinite(v))
  ))throw Error('استكمل درجات الشهادة قبل الطباعة.');
  const columns=['index','name',...data.columns.map(col=>col.type),'number','words'];
@@ -59,6 +60,7 @@ ${start+page.length===rows.length?'<tfoot>'+row('','الإجماليات',totals
 async function loadTransferForm(student,request){
  const host=$('academic-subjects'),print=$('academic-report-print');
  print.onclick=null;
+ print.disabled=true;
  const current=()=>request===academicReportRequest&&$('academic-portal').dataset.reportView==='student-summary'&&!$('academic-portal').hidden;
  const endpoint=directoryPath('student-transfer-certificate');
  const enrollmentId=student.enrollment_id;
@@ -67,7 +69,7 @@ async function loadTransferForm(student,request){
  const form=document.createElement('form');
  form.className='transfer-controls';
  const add=(parent,tag,text)=>{const el=document.createElement(tag);el.textContent=text||'';parent.append(el);return el;};
- const options=add(form,'div');options.setAttribute('role','group');options.setAttribute('aria-label','الفترات المعتمدة لشهادة النقل');
+ const options=add(form,'div');options.className='ahmed-tools';options.setAttribute('role','group');options.setAttribute('aria-label','الفترات المعتمدة لشهادة النقل');
  add(options,'strong','اعتماد');
  for(const key of config.available){
   const label=add(options,'label');label.className='transfer-check';
@@ -75,7 +77,10 @@ async function loadTransferForm(student,request){
   label.append(key==='mid'?'الفصلي':'الشهر '+['','الأول','الثاني','الثالث','الرابع','الخامس','السادس'][key]);
  }
  const view=add(options,'button','عرض الشهادة');view.type='submit';
- add(form,'small','تُحسب محصلة كل فصل من متوسط الأشهر المحددة فيه. '+(config.available.includes('3')?'':'الشهران الثالث والسادس غير مفعّلين في إعدادات المحصلة. ')+'تُستخدم البيانات التالية لهذه الطباعة فقط.');
+ const guidance=config.early
+  ?'تظهر المحصلة الأولى عند اختيار الأشهر الثلاثة الأولى واكتمال درجاتها. تبقى المحصلة الثانية والإجمالي فارغين حتى إصدار الشهادة النهائية.'
+  :'تُحسب محصلة كل فصل من متوسط الأشهر المحددة فيه.'+(config.available.includes('3')?'':' الشهران الثالث والسادس غير مفعّلين في إعدادات المحصلة.');
+ add(form,'small',guidance+' تُستخدم البيانات التالية لهذه الطباعة فقط.');
  const fields=add(form,'div');
  const inputs={};
  for(const [key,title] of Object.entries({reference:'رقم الصادر',teacher:'اسم المرشد',principal:'اسم المدير',office:'مكتب التربية والتعليم',governorate:'المحافظة',days:'أيام الدراسة',present:'الحضور',excused:'الغياب بعذر',remarks:'ملاحظات المرشد'})){

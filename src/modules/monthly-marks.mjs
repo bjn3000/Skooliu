@@ -153,16 +153,12 @@ export function studentTransferCertificate(db,uid,sid,input){
  const school=db.prepare('SELECT name,profile_json FROM schools WHERE id=?').get(sid);
  const profile=JSON.parse(school.profile_json||'{}');
  const teacher=db.prepare('SELECT teacher_name FROM certificate_teachers WHERE section_id=?').get(section.id);
- const available=['1','2',...(monthsPerTerm===3?['3']:[]),...(early?[]:['mid']),'4','5',...(monthsPerTerm===3?['6']:[])];
+ const available=early?['1','2','3','4','5']:
+  monthsPerTerm===3?['1','2','3','mid','4','5','6']:['1','2','mid','4','5'];
  const defaults={teacher:teacher?.teacher_name||'',principal:profile.principalName||'',
   office:profile.educationOffice||'',governorate:profile.governorate||''};
- if(periods===undefined)return {available,defaults,early};
- if(!Array.isArray(periods)||!periods.length||new Set(periods).size!==periods.length||periods.some(key=>!available.includes(key)))fail('حدد الأشهر أو الاختبار الفصلي المتاح للطالب.');
- const selected=available.filter(key=>periods.includes(key));
- const names=['','الأول','الثاني','الثالث','الرابع','الخامس','السادس'];
- const labels=selected.map(key=>key==='mid'?'اختبار الفصل الأول':'الشهر '+names[Number(key)]);
+ if(!early&&periods===undefined)return {available,defaults,early};
  const marks=db.prepare('SELECT subject_name,month,values_json,maximum FROM monthly_marks WHERE enrollment_id=?').all(enrollmentId);
- const exams=new Map(db.prepare('SELECT subject_name,mark FROM term_exam_marks WHERE enrollment_id=? AND term=1').all(enrollmentId).map(r=>[r.subject_name,r.mark]));
  const bySubject=new Map();
  for(const mark of marks){
   const m=Number(mark.month)-1;
@@ -173,6 +169,17 @@ export function studentTransferCertificate(db,uid,sid,input){
   // Keep half marks when converting a 40-point month to the 20-point printed scale.
   bySubject.get(mark.subject_name)[m]=values.reduce((s,v)=>s+v,0)/(early?1:2);
  }
+ // A complete sixth assessment (including a real zero) belongs to the final report.
+ // Check both form load and issuance, regardless of the requested periods.
+ if(early&&rows.some(r=>r.kind===1&&bySubject.get(r.name)?.[5]!=null)){
+  fail('رُصد الاختبار السادس لهذا الطالب. استكمل الدرجات ثم اختر «رصد نهاية العام» من طباعة الشهادات لإصدار الشهادة النهائية.');
+ }
+ if(periods===undefined)return {available,defaults,early};
+ if(!Array.isArray(periods)||!periods.length||new Set(periods).size!==periods.length||periods.some(key=>!available.includes(key)))fail('حدد الأشهر أو الاختبار الفصلي المتاح للطالب.');
+ const selected=available.filter(key=>periods.includes(key));
+ const names=['','الأول','الثاني','الثالث','الرابع','الخامس','السادس'];
+ const labels=selected.map(key=>key==='mid'?'اختبار الفصل الأول':'الشهر '+names[Number(key)]);
+ const exams=new Map(db.prepare('SELECT subject_name,mark FROM term_exam_marks WHERE enrollment_id=? AND term=1').all(enrollmentId).map(r=>[r.subject_name,r.mark]));
  const missing=[];
  const subjects=rows.filter(r=>r.kind===1).map(({name})=>{
   const values=selected.map((key,i)=>{
@@ -203,26 +210,28 @@ export function studentTransferCertificate(db,uid,sid,input){
  function addTerm(term){
   const indexes=[];
   const max=early?50:20;
-  for(let month=term===1?1:4;month<=term*3;month++){
+  const lastMonth=early&&term===2?5:term*3;
+  for(let month=term===1?1:4;month<=lastMonth;month++){
    const index=selected.indexOf(String(month));
    if(index>=0)indexes.push(index);
    columns.push({label:'الشهر '+names[month],type:'month',max,index,included:index>=0});
   }
-  columns.push({label:term===1?'المحصلة الأولى':'المحصلة الثانية',type:'avg',max,indexes,included:indexes.length>0});
+  const included=early?term===1&&indexes.length===3:indexes.length>0;
+  columns.push({label:term===1?'المحصلة الأولى':'المحصلة الثانية',type:'avg',max,indexes,included});
  }
  addTerm(1);
  if(!early)columns.push({label:'امتحان الفصل الأول',type:'exam',max:30,index:selected.indexOf('mid'),included:selected.includes('mid')});
  addTerm(2);
- const maximum=columns.reduce((sum,col)=>sum+(col.included&&col.type!=='month'?col.max:0),0);
+ const maximum=early?100:columns.reduce((sum,col)=>sum+(col.included&&col.type!=='month'?col.max:0),0);
  const output=subjects.map(({name,values})=>{
   let total=0;
   const scores=columns.map(col=>{
    if(!col.included)return null;
    const score=col.type==='avg'?Math.round(col.indexes.reduce((s,i)=>s+values[i],0)/col.indexes.length):values[col.index];
-   if(col.type!=='month')total+=score;
+   if(!early&&col.type!=='month')total+=score;
    return score;
   });
-  return {name,scores:[...scores,total]};
+  return {name,scores:[...scores,early?null:total]};
  });
  return {...info,days,present,absent:days-present,excused,columns,maximum,early,rows:output,period:p.name,
   school:school.name,student:student.name,gradeCode:section.grade_code,shift:section.study_shift,
