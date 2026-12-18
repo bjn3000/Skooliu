@@ -1628,3 +1628,23 @@
  }
 }
 }
+
+@media screen {
+ #fee-notices .ahmed-tools{display:flex;flex-wrap:wrap;align-items:end;gap:7px;margin:6px 0}
+ #fee-notices .ahmed-tools[hidden],#fee-notices iframe[hidden]{display:none!important}
+ #fee-notices .ahmed-tools label{display:grid;gap:3px;min-width:0;max-width:100%;font-weight:600}
+ #fee-notices .ahmed-tools :is(input,select,button){height:34px;padding:3px 8px;max-width:100%;min-width:0;font-size:14px}
+ #fee-notices .ahmed-tools :is(select,input){border-radius:7px;border:1px solid #bacdd5;background:white;color:#1a3851}
+ #fee-notices .ahmed-tools button:not(.secondary){border-radius:7px;border:1px solid #076151;color:white;background:#086753;font-weight:700;cursor:pointer}
+ #fee-notices .ahmed-tools button:not(.secondary):hover{background:#054d40}
+ #fee-notices input[name=query]{width:26ch}
+ #fee-notices select[name=student]{width:min(44ch,100%);field-sizing:fixed}
+ #fee-notices input[name=amount]{width:17ch}
+ #fee-notices p{margin:4px 0;font-weight:600;overflow-wrap:anywhere}
+ #fee-notices iframe{display:block;width:min(100%,810px);height:600px;margin:10px auto;border:1px solid #acbac3;border-radius:7px;background:white}
+ @media(max-width:760px),(pointer:coarse){
+  #fee-notices .ahmed-tools :is(input,select,button){height:40px;font-size:16px}
+  #fee-notices .ahmed-tools label:has([name=student]){width:100%}
+  #fee-notices iframe{height:790px}
+ }
+}

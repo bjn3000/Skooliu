@@ -86,6 +86,7 @@ async function shellAction(action,button){
   if(schoolPage==='academic')await openExamControl(action);
   return;
  }
+ if(action==='report-fee-notices'){await navigateSchool('report-center');if(schoolPage==='report-center')openFeeNotices();return;}
  if(action==='report-account-statement'||action==='report-trial-balance')return navigateSchool('reports');
  if(action==='transport'){await navigateSchool('transport');if(schoolPage==='transport')await renderTransportPage();return;}
  if(['academic','exams','academic-reports','certificates'].includes(action)){
@@ -155,7 +156,7 @@ function renderSettingsHub(){const group=shellSettingsGroup,admin=actor.role==='
 function renderReportCenter(category='academic'){
  const root=$('shell-reports-panel'),title=category==='financial'?'تقارير مالية':'تقارير أكاديمية',items=workspaceReportEntries(category).filter(t=>t.allowed());
  root.replaceChildren();const heading=document.createElement('h2');heading.textContent=title;const note=document.createElement('p');note.className='muted';note.textContent='اختر التقرير؛ تُعرض البيانات حسب الفرع والعام الدراسي وصلاحيات حسابك.';const list=document.createElement('div');list.className='report-center-list';root.append(heading,note,list);
- const icons={'academic-reports':'Table2',certificates:'Award',archive:'Archive','student-summary':'BookOpenCheck','student-contacts':'Contact','student-list':'UsersRound',documents:'Files',rooms:'DoorOpen','door-lists':'ClipboardList',seats:'IdCard','seat-labels':'Tag',secrets:'KeyRound',transport:'BusFront','account-statement':'ReceiptText','trial-balance':'Scale'};
+ const icons={'academic-reports':'Table2',certificates:'Award',archive:'Archive','student-summary':'BookOpenCheck','student-contacts':'Contact','student-list':'UsersRound',documents:'Files',rooms:'DoorOpen','door-lists':'ClipboardList',seats:'IdCard','seat-labels':'Tag',secrets:'KeyRound',transport:'BusFront','account-statement':'ReceiptText','fee-notices':'FileText','trial-balance':'Scale'};
  for(const item of items){const button=document.createElement('button');button.type='button';button.className='report-center-item';button.dataset.reportKey=item.key;const icon=document.createElement('span');icon.className='report-center-icon';icon.setAttribute('aria-hidden','true');if(globalThis.lucide?.icons[icons[item.key]])icon.append(lucide.createElement(lucide.icons[icons[item.key]]));const text=document.createElement('span');text.className='report-center-text';const name=document.createElement('strong');name.textContent=item.label;const description=document.createElement('small');description.textContent=item.description;text.append(name,description);const arrow=document.createElement('span');arrow.className='report-center-arrow';arrow.setAttribute('aria-hidden','true');arrow.textContent='‹';button.append(icon,text,arrow);button.onclick=()=>openWorkspaceTab('reports',item.key).catch(e=>message(e.message,true));list.append(button);}
  if(!items.length){const empty=document.createElement('p');empty.textContent='لا توجد تقارير متاحة لهذا الحساب في هذا القسم.';root.append(empty);}
 }

@@ -57,6 +57,7 @@ const workspaceGroups=[
   {key:'student-contacts',label:'كشف عناوين الطلاب وأرقام التواصل',description:'أسماء الطلاب وصفوفهم وعناوينهم وهواتفهم.',reportCategory:'academic',page:'system-overview',system:'student-contacts',allowed:shellStudy},
   {key:'documents',label:'نواقص الوثائق والتسليم',description:'متابعة ملفات الطلاب وتسليم الكتب والزي.',reportCategory:'academic',page:'student-records',action:'student-records',allowed:groupRecords},
   {key:'account-statement',label:'كشف حساب',description:'حركة حساب العميل أو الحساب المختار وأرصدته.',reportCategory:'financial',page:'reports',action:'report-account-statement',allowed:()=>shellFinance()&&shellEffective('finance')},
+  {key:'fee-notices',label:'إشعارات الرسوم لأولياء الأمور',description:'عرض رصيد ولي الأمر وإصدار إشعار بالقسط أو إعادة طباعته.',reportCategory:'financial',page:'report-center',action:'report-fee-notices',allowed:()=>shellFinance()&&shellEffective('finance')&&accessAllowed('students.read')&&accessAllowed('finance.print')},
   {key:'trial-balance',label:'ميزان المراجعة',description:'أرصدة أول المدة والحركة وأرصدة آخر المدة.',reportCategory:'financial',page:'reports',action:'report-trial-balance',allowed:()=>shellFinance()&&shellEffective('finance')}
  ]}
 ];

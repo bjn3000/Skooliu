@@ -6,7 +6,7 @@ export function openDatabase(path=':memory:') {
  db.function('ahmed_filter',{deterministic:true},ahmedFilter);
  db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
  const {user_version:version}=db.prepare('PRAGMA user_version').get();
- if(version>65){db.close();throw new Error('Unsupported database version');}
+ if(version>66){db.close();throw new Error('Unsupported database version');}
  if(version===0){db.exec('BEGIN IMMEDIATE');try{db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));db.exec('PRAGMA user_version=1; COMMIT');}catch(e){db.exec('ROLLBACK');db.close();throw e;}}
  if(version<2){db.exec('BEGIN IMMEDIATE');try{db.exec("ALTER TABLE users ADD COLUMN can_manage_branch_users INTEGER NOT NULL DEFAULT 0 CHECK(can_manage_branch_users IN (0,1)); PRAGMA user_version=2; COMMIT");}catch(e){db.exec('ROLLBACK');db.close();throw e;}}
  if(version<3){db.exec('BEGIN IMMEDIATE');try{db.exec(`ALTER TABLE schools ADD COLUMN name_en TEXT NOT NULL DEFAULT ''; ALTER TABLE schools ADD COLUMN profile_json TEXT NOT NULL DEFAULT '{}';
@@ -230,6 +230,22 @@ PRAGMA user_version=51;COMMIT`);}catch(e){db.exec('ROLLBACK');db.close();throw e
    UNIQUE(school_id,branch_id,period_id,document_code,grade_number,enrollment_id)
   );
   PRAGMA user_version=65;`));
+ }
+ if(version<66){
+  // A family may receive multiple installments. Preserve the original facts on reprint.
+  transaction(db,()=>db.exec(`CREATE TABLE IF NOT EXISTS fee_notices(
+   school_id TEXT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+   branch_id TEXT NOT NULL REFERENCES branches(id) ON DELETE CASCADE,
+   period_id TEXT NOT NULL REFERENCES school_periods(id) ON DELETE CASCADE,
+   finance_id TEXT NOT NULL REFERENCES school_periods(id) ON DELETE CASCADE,
+   account_id TEXT NOT NULL, guardian_id TEXT NOT NULL, enrollment_id TEXT NOT NULL,
+   installment INTEGER NOT NULL CHECK(installment BETWEEN 1 AND 12),
+   grade_number INTEGER NOT NULL, serial INTEGER NOT NULL CHECK(serial>0),
+   issued_at TEXT NOT NULL, issued_by TEXT NOT NULL, snapshot TEXT NOT NULL,
+   PRIMARY KEY(school_id,branch_id,period_id,grade_number,serial),
+   UNIQUE(school_id,branch_id,period_id,finance_id,account_id,installment)
+  );
+  PRAGMA user_version=66;`));
  }
  return db;
 }

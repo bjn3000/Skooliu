@@ -121,7 +121,7 @@ export function routePermission(method,path){
  if(resource==='opening-import')return 'opening.write';
  if(['accounts','account-next-code'].includes(resource))return read?'finance.read':'finance.chart';
  if(resource==='guardian-account')return 'finance.chart';
- if(resource==='financial-report'||resource==='cash-monitor')return ['GET','POST'].includes(method)?'finance.reports':'!';
+ if(resource==='financial-report'||resource==='fee-notices'||resource==='cash-monitor')return ['GET','POST'].includes(method)?'finance.reports':'!';
  if(['treasury','currency','exchange-rates'].includes(resource))return read?'finance.read':'finance.settings';
  if(resource==='periods'&&read)return 'finance.read';
  return '!';

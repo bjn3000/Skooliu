@@ -43,7 +43,7 @@ export function applicationForRoute(resource){
  if(/^(bus-fees|enrollment-transport)(\/|$)/.test(resource))return 'transport';
  if(/^(exam-room-report|exam-secrets|exam-seats|exam-rooms|exam-room-delete|exam-seat-clear|exam-seat-room|exam-seat-cards|exam-seat-preview)(\/|$)/.test(resource))return 'exams';
  if(/^(teacher-workspace|teacher-assignments|grade-requests|academic-portal|certificate-archive|certificate-teachers|certificate-preview|student-transfer-certificate|certificate-design|academic-roster-report|class-term-exams|student-term-exams|student-monthly-marks|academic-rating-settings|coursework-settings|monthly-fill|monthly-copy|student-grade-summary|monthly-marks)(\/|$)/.test(resource))return 'academics';
- if(/^(accounts|account-next-code|opening|opening-import|payments|daily|financial-report|cash-monitor|currency|exchange-rates|guardian-account|receipts|treasury)(\/|$)/.test(resource))return 'finance';
+ if(/^(accounts|account-next-code|opening|opening-import|payments|daily|financial-report|fee-notices|cash-monitor|currency|exchange-rates|guardian-account|receipts|treasury)(\/|$)/.test(resource))return 'finance';
  return null;
 }
 export function requireApplication(db,uid,sid,key){if(!key)return;const app=schoolApplications(db,uid,sid).apps.find(a=>a.key===key);if(!app?.effective)fail('FORBIDDEN','التطبيق «'+(app?.name||key)+'» غير مفعّل لهذه المدرسة. البيانات السابقة محفوظة.');}

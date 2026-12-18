@@ -1,0 +1,56 @@
+@import url('/design/fonts.css');
+@page{size:A5 landscape;margin:0}
+*{box-sizing:border-box}
+body{margin:0;font:500 15px/1.4 'IBM Plex Sans Arabic',Tahoma;color:#151515;background:white;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+article{position:relative;width:100%;max-width:210mm;min-height:147mm;display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:6mm 7mm;margin:auto;overflow-wrap:anywhere}
+header,.brand,.letter,.amount,.breakdown,footer,footer span{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{display:grid;grid-template-columns:1fr auto 1fr;border-bottom:2px solid #222;padding-bottom:9px}
+.brand{justify-content:start}
+img{width:46px;height:46px;object-fit:contain;filter:grayscale(1)}
+h1,h2,p{margin:0}
+h1,h2{font:800 21px/1.5 Cairo,Tahoma}
+h2{font-size:17px}
+.title{text-align:center}
+small{font-size:13px;font-weight:600;color:#383838}
+bdi{display:inline-block;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+.meta{justify-self:end;display:grid;grid-template-columns:auto auto;gap:3px 10px;font-size:14px;align-items:center}
+.meta bdi{font-weight:700;font-size:15px;text-align:left}
+.meta bdi:first-of-type{font-size:17px}
+.letter{flex-wrap:wrap}.letter b{font-size:16px}
+.pupil{display:grid;grid-template-columns:auto 1fr auto auto auto auto;align-items:center;gap:5px 12px;padding:7px 12px;border:1px solid #bbb;border-radius:6px;background:#f7f7f7}
+.pupil span{font-size:14px;color:#333}
+.amount{padding:8px 13px;background:#eee;border:1px solid #aaa;border-inline-start:4px solid #222;border-radius:6px;justify-content:start;flex-wrap:wrap}
+.amount bdi{font-size:17px;font-weight:700}
+.amount b bdi{font:800 26px/1.3 Cairo}
+.amount span{margin-inline-start:auto;border-inline-start:1px solid #999;padding-inline-start:15px}
+.breakdown{margin-bottom:5px}
+.ahmed-table{overflow:auto;border:1px solid #888;border-radius:5px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:5px 8px;text-align:center;border-inline-end:1px solid #aaa;border-bottom:1px solid #aaa}
+th:first-child{text-align:right;padding-inline-start:12px}
+tr>:last-child{border-inline-end:0;font-weight:700}
+td{font-size:15px;font-weight:600}
+thead,tfoot{background:#eee;font-weight:700}
+tfoot tr>*{border-bottom:0}
+tfoot td:last-child{background:#ddd}
+p{font-size:14px;line-height:1.55}
+footer{border-top:1px solid #999;padding-top:9px;font-weight:700;font-size:14px}
+footer span:after{content:'';width:85px;border-bottom:1px dotted #555;align-self:end;margin-bottom:4px}
+.draft{position:absolute;top:51%;left:50%;transform:translate(-50%,-50%) rotate(-17deg);font:800 27px/1.5 Cairo;color:#444;opacity:.18;pointer-events:none;white-space:nowrap}
+@media screen and (max-width:745px){
+ article{padding:12px;min-height:0;gap:10px}
+ header{grid-template-columns:1fr auto}.title{grid-column:1/-1;grid-row:2}
+ .pupil{grid-template-columns:auto 1fr auto 1fr;gap:4px 7px}.pupil b:first-of-type{grid-column:span 3}
+ .amount span{border:0;padding:0}.amount b bdi{font-size:22px}
+ footer span{flex-direction:column;gap:15px}footer span:after{width:58px}
+}
+@media screen and (max-width:540px){
+ header{grid-template-columns:1fr}.brand{justify-content:center}.title{border-top:1px solid #bbb;padding-top:5px}
+ .meta{grid-template-columns:repeat(4,auto);justify-self:stretch;justify-content:space-between;font-size:12px;gap:2px 4px}
+ .meta bdi,.meta bdi:first-of-type{font-size:13px}
+ .pupil,.pupil span,.amount,.breakdown,footer{font-size:13px}
+ .letter,.amount,.breakdown{flex-wrap:wrap;justify-content:space-between}
+ .amount span{display:flex;width:100%;justify-content:space-between}
+ .amount bdi{font-size:14px}th,td,th:first-child{font-size:12px;padding:5px 3px;white-space:nowrap}
+}
+@media print{.ahmed-table{overflow:visible}}

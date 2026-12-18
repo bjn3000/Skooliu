@@ -47,8 +47,8 @@ globalThis.printCertificateDocument=async function(frame,onPrinted,popup){
   const doc=new DOMParser().parseFromString('<!doctype html>'+source.documentElement.outerHTML,'text/html');
   doc.querySelectorAll('script,base').forEach(el=>el.remove());
   doc.querySelectorAll('[data-designer-selected]').forEach(el=>{el.style.outline='none';el.removeAttribute('data-designer-selected');});
-  if(!source.querySelector('.transfer-sheet')){const base=doc.createElement('base');base.href=location.origin+'/';doc.head.prepend(base);}
-  doc.title=source.querySelector('.transfer-sheet')?'شهادة نقل طالب':'الشهادات — A4 بالعرض';
+  if(!source.querySelector('.transfer-sheet,.fee-sheet')){const base=doc.createElement('base');base.href=location.origin+'/';doc.head.prepend(base);}
+  doc.title=source.querySelector('.fee-sheet')?'إشعار الرسوم المدرسية':source.querySelector('.transfer-sheet')?'شهادة نقل طالب':'الشهادات — A4 بالعرض';
   printWindow.document.open();
   const loaded=new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('تأخر تجهيز صفحة الطباعة؛ أعد المحاولة.')),45000);printWindow.addEventListener('load',()=>{clearTimeout(timer);resolve();},{once:true});});
   printWindow.document.write('<!doctype html>'+doc.documentElement.outerHTML);printWindow.document.close();
@@ -56,6 +56,7 @@ globalThis.printCertificateDocument=async function(frame,onPrinted,popup){
   await Promise.all([...printWindow.document.images].map(img=>img.decode()));
   // afterprint fires for cancellation too. Ask only after the native dialog closes.
   if(onPrinted)printWindow.addEventListener('afterprint',()=>setTimeout(()=>onPrinted(printWindow),0));
+  if(source.querySelector('.fee-sheet')&&printWindow.getComputedStyle(printWindow.document.querySelector('.fee-sheet')).display!=='flex')throw Error('لم يكتمل تحميل تنسيق الإشعار. أعد الطباعة من السجل.');
   printWindow.focus();printWindow.print();
  }catch(error){if(!printWindow.closed)printWindow.close();throw error;}
 };

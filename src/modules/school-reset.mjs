@@ -10,6 +10,7 @@ const fail=message=>{throw new DomainError('INVALID_INPUT',message);};
 // Templates are static application files. Archive deletion is an explicit option.
 const direct='school_id=?';
 const plans=[
+ ['fee_notices',direct,'إشعارات الرسوم'],
  ['teacher_assignments','section_id IN(SELECT id FROM academic_sections WHERE school_id=?)','توزيع صفوف المعلمين وموادهم'],
  ['exam_secret_numbers',direct,'الأرقام السرية للاختبارات'],
  ['student_deliveries',direct,'تسليم الكتب والزي'],
@@ -46,7 +47,7 @@ const groups=[
  {key:'students',label:'ملفات الطلاب وأولياء الأمور',requires:['enrollments'],tables:['student_document_files','student_import_baselines','students','guardian_accounts','guardians']},
  {key:'academics',label:'المواد والشعب والمربون وإعدادات الدرجات',requires:['enrollments'],tables:['teacher_assignments','school_study_settings','certificate_teachers','academic_sections','coursework_settings','academic_rating_settings','subject_plans','subject_catalog','section_catalog']},
  {key:'fees',label:'لوائح الرسوم وخطوط النقل',requires:['enrollments'],tables:['fee_schedules','bus_fees']},
- {key:'finance',label:'الحسابات والسندات والقيود والإعدادات المالية',requires:[],tables:['guardian_accounts','receipt_lines','receipts','opening_lines','opening_entries','daily_lines','daily_entries','treasury_accounts','accounts','exchange_rates','accounting_settings']},
+ {key:'finance',label:'الحسابات والسندات والقيود والإعدادات المالية',requires:[],tables:['fee_notices','guardian_accounts','receipt_lines','receipts','opening_lines','opening_entries','daily_lines','daily_entries','treasury_accounts','accounts','exchange_rates','accounting_settings']},
  {key:'periods',label:'السنوات والفترات الدراسية والمالية',requires:['academics','fees','finance'],tables:['workspace_sessions','school_periods']},
  {key:'archive',label:'أرشيف الشهادات وجميع نسخه وتصحيحاته',requires:[],tables:['certificate_archive_versions','certificate_archive']}
 ];
