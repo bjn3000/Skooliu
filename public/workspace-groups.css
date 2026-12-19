@@ -199,3 +199,17 @@ dialog.student-print-preview[open]{display:flex;flex-direction:column;gap:6px}
 .student-print-scroll{overflow:auto;background:#e3e8eb;overscroll-behavior:contain}
 .student-print-scroll>div{width:min(100%,794px);margin:auto;overflow:hidden}
 .student-print-scroll iframe{display:block;width:794px;max-width:none;border:none;transform-origin:top right}
+.design-school #student-dialog #student-guardian-match:not(:empty){
+ grid-column:1/-1;min-width:0;
+ margin:5px 0 0;padding:6px 9px;background:#f3faf8;color:#174f46;border:1px solid #bfddd6;
+ text-align:start;font-size:13px;overflow-wrap:anywhere
+}
+#student-dialog #student-guardian-match[hidden]{display:none!important}
+#student-dialog #student-guardian-match strong{display:inline-block;margin-inline-end:10px}
+#student-dialog #student-guardian-match button{margin:3px 0;min-height:32px;padding:4px 10px;white-space:normal;font-size:13px;max-width:100%}
+#student-guardian-match .father-options{max-height:165px;overflow:auto;overscroll-behavior:contain;margin-block:4px}
+#student-guardian-match .father-options>div{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #d6e5e2;padding:3px 0}
+#student-guardian-match .father-options>div>div{min-width:0}
+#student-guardian-match .father-options button{flex:none}
+#student-guardian-match small{display:block;color:#3f5958;font-size:12px}
+@media(max-width:800px){#student-dialog #student-guardian-match button{min-height:40px}}
