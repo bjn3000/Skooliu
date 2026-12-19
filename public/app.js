@@ -276,31 +276,38 @@ function makeGuardianPicker({value='',onChoose,onCreate,onCancel=()=>{},branchId
  const button=(label,text,fn)=>{const b=document.createElement('button');b.type='button';b.title=label;b.setAttribute('aria-label',label);b.textContent=text;b.onclick=fn;return b;};
  let selected=value,busy=false,matches=[],highlight=-1;
  const label=()=>selected==='__father__'?'إنشاء ملف للأب':directory.guardians.find(g=>g.id===selected)?.name||'';
- const hide=()=>{list.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');};
+ const hide=()=>{list.hidden=true;input.setAttribute('aria-expanded','false');toggle.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');};
  const status=document.createElement('small');status.className='guardian-picker-status';status.setAttribute('role','status');
  const reset=()=>{input.value=label();save.hidden=true;clear.hidden=true;status.textContent='';hide();};
  const clear=button('إلغاء الكتابة','×',()=>{if(busy)return;reset();onCancel();});clear.className='guardian-picker-clear';
- const plus=button('عرض أولياء الأمور وإضافة اسم جديد','＋',()=>{if(busy)return;input.value='';input.focus();show();});plus.className='guardian-picker-plus';
+ const toggle=button('قائمة أولياء الأمور','',()=>{
+  if(busy)return;
+  const open=list.hidden;
+  input.focus();
+  if(open)show(true);else hide();
+ });
+ toggle.className='guardian-picker-toggle';
+ toggle.setAttribute('aria-controls',list.id);toggle.setAttribute('aria-haspopup','listbox');
  const choose=async guardian=>{if(busy)return;await run(async()=>{await onChoose(guardian);selected=guardian.id;reset();});};
  const save=button('حفظ ولي الأمر الجديد','حفظ',()=>{if(busy)return;const name=input.value.trim();if(!name)return;const exact=matches.filter(g=>guardianNameKey(g.name)===guardianNameKey(name));if(exact.length===1){choose(exact[0]);return;}if(exact.length>1){status.textContent='توجد أسماء متطابقة؛ اختر ولي الأمر المطلوب من القائمة.';return;}run(async()=>{const guardian=await onCreate(name);selected=guardian.id;reset();});});save.className='guardian-picker-save';
- async function run(fn){busy=true;for(const e of [input,save,clear,plus])e.disabled=true;status.textContent='جارٍ الحفظ…';try{await fn();}catch(e){status.textContent=e.message;input.focus();}finally{busy=false;for(const e of [input,save,clear,plus])e.disabled=false;}}
+ async function run(fn){busy=true;for(const e of [input,save,clear,toggle])e.disabled=true;status.textContent='جارٍ الحفظ…';try{await fn();}catch(e){status.textContent=e.message;input.focus();}finally{busy=false;for(const e of [input,save,clear,toggle])e.disabled=false;}}
  const position=()=>{if(list.hidden)return;const rect=box.getBoundingClientRect(),width=Math.min(Math.max(rect.width,260),innerWidth-24);list.style.width=width+'px';list.style.left=Math.max(12,Math.min(rect.right-width,innerWidth-width-12))+'px';const below=innerHeight-rect.bottom-12,above=rect.top-12,height=Math.min(230,Math.max(below,above));list.style.maxHeight=height+'px';list.style.top=(below>=Math.min(230,list.scrollHeight)||below>=above?rect.bottom+3:Math.max(12,rect.top-Math.min(height,list.scrollHeight)-3))+'px';};
- const show=()=>{
-  const branch=typeof branchId==='function'?branchId():branchId,q=ahmedFilter(input.value),all=directory.guardians.filter(g=>g.active&&(g.branch_id||'')===(branch||''));matches=all.filter(g=>!q||ahmedFilter(g.name).includes(q));
+ const show=(showAll=false)=>{
+  const branch=typeof branchId==='function'?branchId():branchId,q=ahmedFilter(input.value),all=directory.guardians.filter(g=>g.active&&(g.branch_id||'')===(branch||''));matches=all.filter(g=>showAll===true||!q||ahmedFilter(g.name).includes(q));
   // The search key never identifies a guardian. Prefer the typed spelling and ask for a choice on ties.
   const typed=input.value.trim(),full=matches.filter(g=>q&&ahmedFilter(g.name)===q);
   const spelling=matches.findIndex(g=>g.name.trim()===typed);
   input.removeAttribute('aria-activedescendant');
-  highlight=full.length>1?-1:spelling>=0?spelling:full.length?matches.indexOf(full[0]):matches.length?0:-1;list.replaceChildren();
+  highlight=full.length>1?-1:spelling>=0?spelling:full.length?matches.indexOf(full[0]):matches.length&&showAll!==true?0:-1;list.replaceChildren();
   const exact=matches.filter(g=>guardianNameKey(g.name)===guardianNameKey(typed));save.hidden=!q||full.length>1||input.value===label();save.textContent=exact.length===1?existingAction:'حفظ';save.title=exact.length===1?'اختيار ولي الأمر الموجود دون تكراره':'حفظ ولي الأمر الجديد';save.setAttribute('aria-label',save.title);clear.hidden=input.value===label();
   for(const [i,g] of matches.entries()){const option=document.createElement('div');option.id=list.id+'-'+i;option.role='option';option.setAttribute('aria-selected',String(i===highlight));option.textContent=g.name+' · رقم '+g.number+(g.account_code?' · حساب '+g.account_code:'');option.onpointerdown=e=>e.preventDefault();option.onclick=()=>choose(g);list.append(option);}
   if(!matches.length){const note=document.createElement('p');note.textContent=q?'الاسم غير موجود. اضغط «حفظ» لإضافته.':'اكتب اسم ولي الأمر لإضافته.';list.append(note);}
   status.textContent=full.length>1?'توجد أسماء متشابهة؛ اختر ولي الأمر برقم السجل من القائمة.':full.length&&!exact.length?'ظهر اسم مشابه. اختره من القائمة إذا كان هو المقصود، أو احفظ الاسم الجديد.':!save.hidden?(exact.length===1?'ولي الأمر موجود؛ اختره من القائمة أو اضغط «'+existingAction+'».':guardianFinancialAllowed()?'حفظ الاسم الجديد وربطه بالطالب والحساب المالي.':'حفظ الاسم في أولياء الأمور؛ الربط المالي يحتاج صلاحية شجرة الحسابات.') : '';
-  list.hidden=false;input.setAttribute('aria-expanded','true');if(highlight>=0)input.setAttribute('aria-activedescendant',list.id+'-'+highlight);position();
+  list.hidden=false;input.setAttribute('aria-expanded','true');toggle.setAttribute('aria-expanded','true');if(highlight>=0)input.setAttribute('aria-activedescendant',list.id+'-'+highlight);position();
  };
  input.oninput=show;input.onfocus=()=>{input.select();show();};input.onkeydown=e=>{if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();e.stopPropagation();if(list.hidden){show();return;}highlight=Math.max(0,Math.min(matches.length-1,highlight+(e.key==='ArrowDown'?1:-1)));[...list.children].forEach((el,i)=>el.setAttribute('aria-selected',String(i===highlight)));if(matches[highlight]){input.setAttribute('aria-activedescendant',list.id+'-'+highlight);list.children[highlight].scrollIntoView({block:'nearest'});}}else if(e.key==='Enter'){e.preventDefault();e.stopPropagation();if(matches[highlight]&&!list.hidden)choose(matches[highlight]);}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();reset();onCancel();}};
  const outside=e=>{if(!root.contains(e.target))hide();};document.addEventListener('pointerdown',outside);window.addEventListener('resize',position);document.addEventListener('scroll',position,true);
- box.append(input,plus,clear,save);root.append(box,list,status);reset();
+ box.append(input,toggle,clear,save);root.append(box,list,status);reset();
  return {root,input,sync(id){selected=id;reset();},pending:()=>input.value.trim()!==label(),destroy(){document.removeEventListener('pointerdown',outside);window.removeEventListener('resize',position);document.removeEventListener('scroll',position,true);root.remove();}};
 }
 async function saveGuardianChoice({student,name,guardianId,relationship,accountId}){

@@ -97,3 +97,13 @@ test('shared column preferences keep the review layout independent and preserve 
  assert.equal(view.visibleStudentColumns(catalog,{key:()=>'other',catalog}).length,3);
  assert.equal(student.form,'۰۰۹۱');
 });
+
+test('file ordering overrides review priority across all rows and restores it when cleared',()=>{
+ const code=source.split('const sheetClasses=')[0];
+ runInNewContext(code,ctx);
+ const rows=[['۱۲','missing'],['',null],['٤','account'],['2',null],['001',null]].map(([file,issue],i)=>({student:{file,name:String(i)},issue}));
+ const files=byFile=>ctx.orderGuardianReview(rows,byFile).map(row=>row.student.file);
+ assert.deepEqual(files(true),['001','2','٤','۱۲','']);
+ assert.deepEqual(files(false),['٤','۱۲','001','2','']);
+ assert.deepEqual(files(true),['001','2','٤','۱۲','']);
+});

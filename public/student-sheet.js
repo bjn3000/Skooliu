@@ -371,6 +371,11 @@ function guardianReviewFilter(rows,scope,query){
   matches(s.name,s.file,s.form,proposal,g?.name,g?.account_code,classLabels.group(s.grade+' '+s.section)));
 }
 
+function orderGuardianReview(rows,byFile){
+ const ready=row=>!row.issue&&!row.peers;
+ return rows.sort((a,b)=>(byFile?0:Number(ready(a))-Number(ready(b)))||compareSheetStudents(a.student,b.student,'file'));
+}
+
 function reviewGuardianDraft({student,proposal,guardian:linked}){
  const dialog=document.createElement('dialog');
  dialog.className='review-detail guardian-draft-dialog';
@@ -491,6 +496,7 @@ function renderGuardianReview(){
    <div class="ahmed-tools">
     <label class="review-search">بحث<input type="search" placeholder="الاسم، الملف، الاستمارة أو الحساب"></label>
     <label>الطلاب<select><option value="current">النشطون المقيدون هذا العام</option><option value="all">جميع الطلاب</option><option value="inactive">غير النشطين</option><option value="unregistered">غير المقيدين هذا العام</option></select></label>
+    <label class="review-sort"><input type="checkbox" id="review-by-file">ترتيب حسب الملف</label>
     <button type="button" class="review-columns" aria-expanded="false" aria-controls="student-columns-menu">الأعمدة</button>
     <button type="button" class="review-refresh">تحديث</button>
    </div>
@@ -501,7 +507,7 @@ function renderGuardianReview(){
    <div class="review-pages"><button type="button">السابق</button><span role="status"></span><button type="button">التالي</button></div>`;
   root.append(panel);
  }
- const search=panel.querySelector('input'),scope=panel.querySelector('select');
+ const search=panel.querySelector('input[type=search]'),scope=panel.querySelector('select'),byFile=panel.querySelector('#review-by-file');
  const refresh=panel.querySelector('.review-refresh'),filters=panel.querySelector('.review-filters');
  const body=panel.querySelector('tbody'),status=panel.querySelector('[role=status]');
  const [back,next]=panel.querySelectorAll('.review-pages button'),scroll=panel.querySelector('.ahmed-table');
@@ -519,7 +525,7 @@ function renderGuardianReview(){
  const pageSize=30;
  let page=Number(panel.dataset.page)||0,selected=panel.dataset.filter||'all';
  const key=r=>r.issue||(r.peers?'similar':'ready');
- rows.sort((a,b)=>Number(key(a)==='ready')-Number(key(b)==='ready')||compareSheetStudents(a.student,b.student,'file'));
+ orderGuardianReview(rows,byFile.checked);
  const table=body.closest('table'),head=table.tHead.rows[0],colgroup=table.querySelector('colgroup');
  const columnsButton=panel.querySelector('.review-columns');
  const catalog=[
@@ -623,6 +629,7 @@ function renderGuardianReview(){
   filters.append(button);
  }
  search.oninput=scope.onchange=()=>{page=0;draw();};
+ byFile.onchange=()=>{page=0;orderGuardianReview(rows,byFile.checked);draw();};
  back.onclick=()=>{if(page){page--;draw();}};
  next.onclick=()=>{page++;draw();};
  refresh.onclick=async()=>{
