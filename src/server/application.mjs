@@ -39,6 +39,7 @@ import {cashMonitorOptions,cashMonitor} from '../modules/cash-monitor.mjs';
 import {staffDirectory,saveStaffRecord} from '../modules/staff.mjs';
 import {feeNoticeOptions,feeNotice} from '../modules/fee-notices.mjs';
 import {financialReport,reportPeriods} from '../modules/reports.mjs';
+import {studentStatements} from '../modules/student-statements.mjs';
 import {listDailys,saveDaily,postDaily} from '../modules/daily.mjs';
 import {listReceipts,saveReceipt,postReceipt} from '../modules/receipts.mjs';
 import {receiptFamily} from '../modules/receipt-allocations.mjs';
@@ -273,6 +274,10 @@ export function createApplication({db,origin,setupToken,onSetup=()=>{},baseDomai
   const feePath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/fee-notices$/);
   if(feePath&&req.method==='GET'){send(200,feeNoticeOptions(db,session.actor.id,feePath[1]));return;}
   if(feePath&&req.method==='POST'){send(200,feeNotice(db,session.actor.id,feePath[1],await body(req)));return;}
+  const studentStatementsPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/financial-report\/students$/);
+  if(studentStatementsPath&&req.method==='GET'){
+   send(200,studentStatements(db,session.actor.id,studentStatementsPath[1],url.searchParams.get('accountId')));return;
+  }
   const reportPath=path.match(/^\/api\/schools\/([a-f0-9-]{36})\/financial-report$/);
   if(reportPath&&req.method==='GET'){send(200,{periods:reportPeriods(db,session.actor.id,reportPath[1])});return;}
   if(reportPath&&req.method==='POST'){send(200,financialReport(db,session.actor.id,reportPath[1],await body(req)));return;}

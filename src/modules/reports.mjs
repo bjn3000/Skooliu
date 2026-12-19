@@ -11,6 +11,13 @@ const safe=n=>{if(n>BigInt(Number.MAX_SAFE_INTEGER)||n<BigInt(Number.MIN_SAFE_IN
 const sums=new Map();for(const m of movements){if(!sums.has(m.account_id))sums.set(m.account_id,{opening:0n,debit:0n,credit:0n});const r=sums.get(m.account_id);if(m.entry_date<from)r.opening+=BigInt(m.debit)-BigInt(m.credit);else{r.debit+=BigInt(m.debit);r.credit+=BigInt(m.credit);}}
 const trial=accounts.filter(a=>sums.has(a.id)).map(a=>{const r=sums.get(a.id),end=r.opening+r.debit-r.credit;return {id:a.id,code:a.code,name:a.name,opening:safe(r.opening),debit:safe(r.debit),credit:safe(r.credit),closing:safe(end)};});
 let statement=null;if(input.accountId){const ids=new Set([input.accountId]);let changed=true;while(changed){changed=false;for(const a of accounts)if(ids.has(a.parent_id)&&!ids.has(a.id)){ids.add(a.id);changed=true;}}let running=0n;for(const m of movements)if(ids.has(m.account_id)&&m.entry_date<from)running+=BigInt(m.debit)-BigInt(m.credit);const opening=safe(running);const rows=movements.filter(m=>ids.has(m.account_id)&&m.entry_date>=from).map(m=>{running+=BigInt(m.debit)-BigInt(m.credit);return {...m,balance:safe(running)};});const balances=new Map();for(const m of movements.filter(m=>ids.has(m.account_id))){const parse=(v,fallback)=>v==null?BigInt(fallback):BigInt(v.split('.')[0])*100n+BigInt((v.split('.')[1]||'').padEnd(2,'0'));const cur=m.transaction_currency;balances.set(cur,(balances.get(cur)||0n)+parse(m.original_debit,m.debit)-parse(m.original_credit,m.credit));}statement={opening,closing:safe(running),rows,currencies:Array.from(balances,([currency,balance])=>({currency,balance:safe(balance)}))};}
+if(statement&&branch&&(!actor.accessProfile||actor.accessProfile.permissions.includes('students.read'))){
+ const linked=db.prepare(`SELECT 1 FROM guardian_accounts ga JOIN guardians g ON g.id=ga.guardian_id
+  JOIN accounts a ON a.id=ga.account_id AND a.school_id=g.school_id
+  WHERE ga.account_id=? AND g.school_id=? AND g.branch_id=? AND a.active=1 AND a.kind='posting'
+  AND (a.branch_id IS NULL OR a.branch_id=g.branch_id)`).get(input.accountId,schoolId,branch);
+ if(linked)statement.guardianAccountId=input.accountId;
+}
 return {from,to,trial,statement,currency:db.prepare('SELECT base_currency FROM accounting_settings WHERE school_id=?').get(schoolId)?.base_currency||'YER'};}
 
 export function reportPeriods(db,actorId,schoolId){const a=actorFor(db,actorId);requireFinance(a,'finance.reports');requireSchool(a,schoolId);return db.prepare("SELECT id,name,start_date,end_date FROM school_periods WHERE school_id=? AND kind='financial' ORDER BY start_date DESC").all(schoolId);}

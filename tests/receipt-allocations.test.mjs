@@ -7,6 +7,10 @@ import {workspaceScope} from '../src/core/workspace-scope.mjs';
 import {receiptFamily,allocationsFor} from '../src/modules/receipt-allocations.mjs';
 import {listReceipts,postReceipt,saveReceipt} from '../src/modules/receipts.mjs';
 import {openDatabase} from '../src/core/database.mjs';
+import {studentStatements} from '../src/modules/student-statements.mjs';
+import {financialReport} from '../src/modules/reports.mjs';
+import {saveStudentGuardian} from '../src/modules/student-guardian.mjs';
+import {studentEditToken,assignEnrollmentBus} from '../src/modules/students.mjs';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -95,6 +99,84 @@ test('foreign currency allocation reconciles both amounts exactly',t=>setup(t,f=
  assert.equal(row.allocations.reduce((n,r)=>n+r.base,0),row.amount);
  assert.equal(row.allocations.reduce((n,r)=>n+r.cents,0),10025);
  assert.equal(f.options().balance,13000000-row.amount);
+}));
+
+test('student statements show posted shares in order and keep family-only balances separate',t=>setup(t,f=>{
+ const {db,uid,sid,accountId,eid,brother}=f;
+ const statement=()=>studentStatements(db,uid,sid,accountId);
+ const before=statement();
+ assert.deepEqual(before.family,{opening:1000000,balance:13000000,allocated:0,unassignedReceipts:12000000});
+ assert.equal(before.students.length,2);
+ assert.ok(before.students.every(s=>!s.rows.length&&s.total===null&&s.difference===null));
+ const draft=f.save(split([eid,10025]));
+ assert.deepEqual(statement(),before);
+ const first=f.save(split([eid,5013],[brother,5012]),{date:'2026-10-01'});
+ postReceipt(db,uid,sid,draft);
+ postReceipt(db,uid,sid,first);
+ db.prepare('INSERT INTO fee_schedules VALUES(?,?,?,?,?,?,?,?,?)').run(sid,f.p.id,'2',200000,0,0,0,0,'YER');
+ db.prepare("INSERT INTO bus_fees(id,school_id,period_id,number,route_name,annual_fee,currency) VALUES('bus',?,?,1,'تجريبي',50000,'YER')").run(sid,f.p.id);
+ assignEnrollmentBus(db,uid,sid,{enrollmentId:eid,busId:'bus'});
+ const changes=()=>db.prepare('SELECT total_changes() n').get().n,count=changes();
+ const result=statement(),student=result.students.find(s=>s.id===f.student);
+ assert.equal(changes(),count);
+ assert.deepEqual(student.rows.map(r=>r.cumulative),[5013,15038]);
+ assert.equal(student.total,250000);
+ assert.equal(student.difference,250000-15038);
+ assert.equal(result.students.find(s=>s.id!==f.student).paid,5012);
+ assert.equal(result.family.allocated,20050);
+ assert.equal(result.family.balance,13000000-20050);
+ const ledger=financialReport(db,uid,sid,{accountId,periodId:f.period.id}).statement;
+ assert.equal(ledger.closing,result.family.balance);
+ assert.equal(ledger.guardianAccountId,accountId);
+ db.prepare('UPDATE fee_schedules SET books=NULL').run();
+ assert.equal(statement().students[0].total,null);
+ db.prepare("UPDATE fee_schedules SET books=0,currency='USD'").run();
+ assert.equal(statement().students[0].difference,null);
+}));
+
+test('a guardian change retains only the student share from the previous account without reposting',t=>setup(t,f=>{
+ const {db,uid,sid,accountId,eid,brother,student}=f;
+ const receipt=f.save({mode:'manual',rows:[{enrollmentId:eid,cents:7000},{enrollmentId:brother,cents:3025}]});
+ postReceipt(db,uid,sid,receipt);
+ const prior=studentStatements(db,uid,sid,accountId);
+ const token=studentEditToken(db.prepare('SELECT * FROM students WHERE id=?').get(student));
+ const {guardian}=saveStudentGuardian(db,uid,sid,{studentId:student,token,name:'ولي مستقل للتجربة',relationship:'الأب',createAccount:true});
+ const current=studentStatements(db,uid,sid,guardian.account_id);
+ assert.equal(current.students.length,1);
+ assert.equal(current.students[0].paid,7000);
+ assert.equal(current.students[0].rows[0].previous,true);
+ assert.equal(current.students[0].rows[0].account,prior.guardian);
+ assert.equal(current.family.balance,0);
+ assert.equal(current.family.allocated,0);
+ const original=studentStatements(db,uid,sid,accountId);
+ assert.deepEqual(original.family,prior.family);
+ assert.equal(original.students.length,1);
+ assert.equal(original.students[0].paid,3025);
+ const next=f.save(split([eid,10025]),{counterId:guardian.account_id,currency:'USD',exchangeRate:'2.345'});
+ postReceipt(db,uid,sid,next);
+ const after=studentStatements(db,uid,sid,guardian.account_id),share=allocationsFor(db,next)[0];
+ assert.equal(after.students[0].paid,7000+share.base);
+ assert.equal(after.students[0].rows[1].original,10025);
+ assert.equal(after.students[0].rows[1].unit,'USD');
+ assert.equal(after.family.balance,-share.base);
+ assert.equal(after.family.allocated,share.base);
+}));
+
+test('student statements require both permissions, current branch, school and academic scope',t=>setup(t,f=>{
+ const {db,uid,sid,bid,accountId}=f,context=workspaceScope.getStore();
+ const view=(user=uid,account=accountId)=>studentStatements(db,user,sid,account);
+ const denied={code:'FORBIDDEN'};
+ for(const c of [null,{...context,branchId:'other'},{...context,schoolId:'other'},{...context,periodId:f.period.id}]){
+  assert.throws(()=>workspaceScope.run(c,()=>view()),denied);
+ }
+ assert.throws(()=>view(uid,f.cash.id),denied);
+ for(const key of ['students.read','finance.reports']){
+  const reader=createUser(db,uid,{schoolId:sid,branchId:bid,role:'branch_accountant',name:'صلاحية واحدة '+key});
+  const role=saveAccessRole(db,uid,sid,{name:'صلاحية واحدة '+key,baseRole:'branch_accountant',permissions:['finance.read',key],reason:'test'});
+  const user=accessOverview(db,uid,sid).users.find(u=>u.id===reader);
+  assignAccessRole(db,uid,sid,{userId:reader,userToken:user.token,roleId:role.id,roleToken:role.token,branchId:bid,reason:'test'});
+  assert.throws(()=>workspaceScope.run({...context,userId:reader},()=>view(reader)),denied);
+ }
 }));
 
 test('schema 70 upgrade creates an empty subledger without assigning old receipts',t=>{

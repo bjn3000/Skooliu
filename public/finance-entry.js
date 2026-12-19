@@ -320,3 +320,114 @@ function installReceiptDistribution(){
  };
 }
 const receiptDistribution=installReceiptDistribution();
+
+// Read-only annual statement. Never submit or change a guardian form from here.
+function canViewStudentStatements(){
+ return shellFinance()&&shellEffective('finance')&&accessAllowed('finance.reports')&&accessAllowed('students.read')&&!!workspaceContext?.periodId;
+}
+function studentStatementButton(accountId,studentId,name){
+ const button=document.createElement('button');
+ button.type='button';button.className='student-statement-open';
+ button.textContent=studentId?'كشف الطالب':'كشوف الطلاب';
+ button.setAttribute('aria-haspopup','dialog');
+ if(name)button.setAttribute('aria-label','كشف الطالب '+name);
+ button.onclick=event=>{event.stopPropagation();openStudentStatement(accountId,studentId);};
+ return button;
+}
+async function openStudentStatement(accountId,studentId){
+ const dialog=document.createElement('dialog');
+ dialog.className='student-statement';dialog.dir='rtl';
+ dialog.setAttribute('aria-label','كشف حساب الطالب');
+ dialog.innerHTML=`<header><div><h2>كشف حساب الطالب</h2><p></p></div><button type="button" autofocus>إغلاق</button></header>
+  <div class="statement-body"><p role="status">جارٍ تحميل الكشف…</p></div>`;
+ dialog.querySelector('button').onclick=()=>dialog.close();
+ dialog.onclose=()=>dialog.remove();
+ document.body.append(dialog);dialog.showModal();
+ const root=dialog.querySelector('.statement-body');
+ function add(parent,tag,text,cls){
+  const el=document.createElement(tag);el.textContent=text;if(cls)el.className=cls;parent.append(el);return el;
+ }
+ try{
+  const data=await api(directoryPath('financial-report/students')+'?'+new URLSearchParams({accountId}));
+  if(!dialog.open)return;
+  const {students,guardian,code,year,currency,family}=data;
+  const amount=n=>{
+   if(n==null)return '—';
+   const whole=(BigInt(n)/100n).toLocaleString('en'),fraction=n%100;
+   return fraction?whole+'.'+String(fraction).padStart(2,'0'):whole;
+  };
+  const signed=n=>amount(Math.abs(n))+(n>0?' مدين':n<0?' دائن':'');
+  const metric=(parent,title,value,cls)=>{
+   const item=add(parent,'div','',cls);add(item,'span',title);add(item,'strong',value);
+  };
+  const note=(parent,text)=>add(parent,'p',text,'statement-note');
+  const subtitle=dialog.querySelector('header p');
+  subtitle.append('ولي الأمر · '+guardian+'   |   حساب ');add(subtitle,'bdi',code);
+  subtitle.append('   |   العام الدراسي ');add(subtitle,'bdi',year).dir='ltr';
+  root.replaceChildren();
+  if(!students.length){note(root,'لا يوجد طلاب مقيدون لهذا الحساب في العام الدراسي المحدد.');return;}
+  const tools=add(root,'div','','ahmed-tools');
+  const label=add(tools,'label','الطالب'),select=add(label,'select','');
+  for(const s of students)select.add(new Option(s.name+' · ملف '+(s.file||'—'),s.id));
+  if(studentId)select.value=studentId;
+  const meta=add(tools,'span','','student-meta');
+  add(tools,'bdi',currency,'statement-unit');
+  const detail=add(root,'div','');
+  detail.setAttribute('aria-live','polite');
+  function render(){
+   detail.replaceChildren();meta.textContent='';
+   const s=students.find(item=>item.id===select.value);
+   if(!s){note(detail,'تغيّر ارتباط الطالب. حدّث القائمة قبل عرض كشفه.');return;}
+   meta.textContent=[classLabels.grade(s.gradeName)||gradeOptionLabel(s.grade),studentSectionLabel(s.section||'')].filter(Boolean).join(' · ');
+   select.title=s.name;
+   const expanded=detail.dataset.expanded==='yes';
+   if(!data.hasPeriod){note(detail,'لا توجد فترة مالية معتمدة ضمن هذا العام الدراسي.');return;}
+   if(select.scrollWidth>select.clientWidth||s.name.length>32)add(detail,'h3',s.name,'statement-name');
+   const metrics=add(detail,'div','','statement-metrics');
+   metric(metrics,'إجمالي تقديري',amount(s.total));
+   metric(metrics,'المسدّد',amount(s.paid),'statement-paid');
+   metric(metrics,s.difference<0?'زيادة تقديرية':'متبقٍ تقديري',amount(s.difference==null?null:Math.abs(s.difference)));
+   const fees=add(detail,'details','','statement-fees');
+   fees.open=expanded;
+   fees.ontoggle=()=>{if(fees.isConnected)detail.dataset.expanded=fees.open?'yes':'no';};
+   add(fees,'summary','رسوم الصف والمواصلات');
+   const parts=add(fees,'div','','statement-parts');
+   const feeValue=(n,unit)=>n==null?'غير محدد':amount(n)+(unit&&unit!==currency?' '+unit:'');
+   for(const [k,title] of Object.entries({tuition:'الدراسة',registration:'التسجيل',books:'الكتب',uniform:'الزي',activities:'الأنشطة'})){
+    metric(parts,title,feeValue(s.fees[k],s.feeCurrency));
+   }
+   metric(parts,'المواصلات',s.bus?feeValue(s.bus.amount,s.bus.currency):s.hasBus?'غير متاح':'لا اشتراك');
+   note(detail,s.total==null?'تعذّر احتساب التقدير. راجع اكتمال رسوم الصف والنقل وعملتها.':'التقدير من لائحة الصف واشتراك النقل. لم تُثبّت رسوم الطالب بعد.');
+   const title=add(detail,'h3','دفعات الطالب المرحّلة');
+   add(title,'span',String(s.rows.length),'statement-count');
+   if(s.rows.length){
+    const wrap=add(detail,'div','','ahmed-table');
+    wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label','تفاصيل دفعات الطالب');
+    const table=add(wrap,'table',''),head=table.createTHead().insertRow(),body=table.createTBody();
+    for(const text of ['التاريخ','سند القبض','حساب السداد','حصة الطالب','المسدّد التراكمي'])add(head,'th',text).scope='col';
+    for(const r of s.rows){
+     const tr=body.insertRow();
+     tr.insertCell().textContent=displayDate(r.date);
+     tr.insertCell().textContent=r.number;
+     const account=tr.insertCell();account.textContent=r.account;
+     if(r.previous)add(account,'small','حساب سابق');
+     const paid=tr.insertCell();paid.textContent=amount(r.amount);
+     if(r.unit!==currency)add(paid,'small',amount(r.original)+' '+r.unit).dir='ltr';
+     tr.insertCell().textContent=amount(r.cumulative);
+    }
+   }else note(detail,'لا توجد حصص من سندات قبض مرحّلة لهذا الطالب خلال العام.');
+   if(s.rows.some(r=>r.previous))note(detail,'تشمل دفعات الطالب ما سُدّد من حساب سابق. بقيت القيود في حساباتها الأصلية.');
+   const footer=add(detail,'section','','statement-family');
+   add(footer,'h3','حساب ولي الأمر الحالي');
+   const totals=add(footer,'div','','statement-metrics');
+   metric(totals,'رصيد افتتاحي',signed(family.opening));
+   metric(totals,'قبض موزّع',amount(family.allocated));
+   metric(totals,'قبض غير موزّع',amount(family.unassignedReceipts));
+   metric(totals,'الرصيد المرحّل',signed(family.balance));
+   note(footer,'الرصيد يخص الأسرة كاملة. يبقى الافتتاحي وأي مبلغ غير موزّع على حساب ولي الأمر.');
+  }
+  select.onchange=render;render();
+ }catch(e){
+  root.replaceChildren();add(root,'p',e.message).setAttribute('role','alert');
+ }
+}

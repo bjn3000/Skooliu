@@ -208,7 +208,10 @@ const balanceText=n=>money(Math.abs(n))+(n>0?' مدين':n<0?' دائن':'');
 $('report-form').onsubmit=async e=>{e.preventDefault();$('report-error').textContent='';$('report-result').replaceChildren();
  const request=++reportRequest,accountId=$('report-account').value;
  if($('report-account').required&&!accountId){$('report-error').textContent='اختر الحساب من نتائج البحث';return;}
- try{const data=await api('/api/schools/'+actor.schoolId+'/financial-report',{method:'POST',body:{periodId:$('report-period').value,branchId:$('report-branch').value||null,accountId:accountId||null,from:storageDate($('report-from').value),to:storageDate($('report-to').value)}});if(request!==reportRequest)return;const root=$('report-result'),summary=document.createElement('p');summary.textContent='العملة: '+data.currency;root.append(summary);if(data.statement){const st=data.statement;const native=document.createElement('p');native.textContent='الأرصدة الأصلية: '+st.currencies.map(c=>c.currency+' '+balanceText(c.balance)).join(' · ');root.append(native);summary.textContent+=' · أول المدة: '+balanceText(st.opening)+' · آخر المدة: '+balanceText(st.closing);root.append(reportTable(['التاريخ','النوع','المرجع','البيان','العملة','سعر الصرف','مدين أصلي','دائن أصلي','مدين أساسي','دائن أساسي','الرصيد الأساسي'],st.rows.map(r=>[displayDate(r.entry_date),r.kind,r.reference,r.memo,r.transaction_currency,r.exchange_rate,r.original_debit??money(r.debit),r.original_credit??money(r.credit),money(r.debit),money(r.credit),balanceText(r.balance)])));}else{const rows=data.trial.map(r=>[r.code,r.name,money(Math.max(r.opening,0)),money(Math.max(-r.opening,0)),money(r.debit),money(r.credit),money(Math.max(r.closing,0)),money(Math.max(-r.closing,0))]);const totals=[0n,0n,0n,0n,0n,0n];for(const r of data.trial){[Math.max(r.opening,0),Math.max(-r.opening,0),r.debit,r.credit,Math.max(r.closing,0),Math.max(-r.closing,0)].forEach((n,i)=>totals[i]+=BigInt(n));}rows.push(['','الإجمالي',...totals.map(n=>{if(n>BigInt(Number.MAX_SAFE_INTEGER))throw Error('الإجمالي أكبر من حد العرض');return money(Number(n));})]);root.append(reportTable(['الرقم','الحساب','أول المدة مدين','أول المدة دائن','الحركة مدين','الحركة دائن','آخر المدة مدين','آخر المدة دائن'],rows));}}catch(e){if(request===reportRequest)$('report-error').textContent=e.message;}};
+ try{const data=await api('/api/schools/'+actor.schoolId+'/financial-report',{method:'POST',body:{periodId:$('report-period').value,branchId:$('report-branch').value||null,accountId:accountId||null,from:storageDate($('report-from').value),to:storageDate($('report-to').value)}});if(request!==reportRequest)return;const root=$('report-result'),summary=document.createElement('p');summary.textContent='العملة: '+data.currency;root.append(summary);if(data.statement){const st=data.statement;
+ const native=document.createElement('p');native.textContent='الأرصدة الأصلية: '+st.currencies.map(c=>c.currency+' '+balanceText(c.balance)).join(' · ');root.append(native);summary.textContent+=' · أول المدة: '+balanceText(st.opening)+' · آخر المدة: '+balanceText(st.closing);
+ if(st.guardianAccountId&&canViewStudentStatements())summary.append(studentStatementButton(st.guardianAccountId));
+ root.append(reportTable(['التاريخ','النوع','المرجع','البيان','العملة','سعر الصرف','مدين أصلي','دائن أصلي','مدين أساسي','دائن أساسي','الرصيد الأساسي'],st.rows.map(r=>[displayDate(r.entry_date),r.kind,r.reference,r.memo,r.transaction_currency,r.exchange_rate,r.original_debit??money(r.debit),r.original_credit??money(r.credit),money(r.debit),money(r.credit),balanceText(r.balance)])));}else{const rows=data.trial.map(r=>[r.code,r.name,money(Math.max(r.opening,0)),money(Math.max(-r.opening,0)),money(r.debit),money(r.credit),money(Math.max(r.closing,0)),money(Math.max(-r.closing,0))]);const totals=[0n,0n,0n,0n,0n,0n];for(const r of data.trial){[Math.max(r.opening,0),Math.max(-r.opening,0),r.debit,r.credit,Math.max(r.closing,0),Math.max(-r.closing,0)].forEach((n,i)=>totals[i]+=BigInt(n));}rows.push(['','الإجمالي',...totals.map(n=>{if(n>BigInt(Number.MAX_SAFE_INTEGER))throw Error('الإجمالي أكبر من حد العرض');return money(Number(n));})]);root.append(reportTable(['الرقم','الحساب','أول المدة مدين','أول المدة دائن','الحركة مدين','الحركة دائن','آخر المدة مدين','آخر المدة دائن'],rows));}}catch(e){if(request===reportRequest)$('report-error').textContent=e.message;}};
 
 const currencyPath=()=>'/api/schools/'+actor.schoolId+'/currency';
 async function loadCurrency(){await loadRates();const d=await api(currencyPath());$('base-currency').value=d.currency||'YER';const can=['school_admin','general_accountant'].includes(actor.role);$('base-currency').disabled=d.locked||!can;$('currency-save').disabled=d.locked||!can;$('currency-status').textContent=d.locked?'العملة مثبتة لوجود عمليات معتمدة.':d.currency?'العملة محفوظة. يمكن تغييرها قبل أول اعتماد، مع مراجعة المسودات.':'لم تُحدد العملة بعد. اختر العملة واحفظها قبل اعتماد الأرصدة أو السندات.';}
@@ -347,6 +350,8 @@ function guardianFamily(guardian,currentId){
  table.setAttribute('aria-label','الطلاب المرتبطون بولي الأمر '+guardian.name);
  const head=table.createTHead().insertRow(),body=table.createTBody();
  const labels=['رقم الملف','اسم الطالب','الصف','الشعبة','الحالة'];
+ const showAccounts=!directory.branchOverview&&guardian.account_id&&guardian.account_usable&&canViewStudentStatements();
+ if(showAccounts)labels.push('الحساب');
  if(directory.branchOverview)labels.push('الفرع');
  for(const label of labels){
   const th=document.createElement('th');th.scope='col';th.textContent=label;head.append(th);
@@ -367,6 +372,11 @@ function guardianFamily(guardian,currentId){
     }
    }
   });
+  if(showAccounts){
+   const cell=row.insertCell();cell.dataset.label='الحساب';
+   if(record)cell.append(studentStatementButton(guardian.account_id,student.id,student.name));
+   else cell.textContent='—';
+  }
  }
  scroll.append(table);family.append(scroll);
  return family;

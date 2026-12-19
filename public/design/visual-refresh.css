@@ -1603,6 +1603,84 @@
  }
 }
 
+@media screen {
+ .guardian-family .student-statement-open,#workspace #report-result .student-statement-open,dialog.student-statement header button{
+  display:inline-flex;align-items:center;justify-content:center;min-height:32px;width:auto;margin:0;padding:3px 11px;
+  background:#fff;color:#096456;border:1px solid #9bcac0;border-radius:7px;white-space:nowrap;font:700 13px/1.6 var(--ui-body,Tahoma);cursor:pointer
+ }
+ #workspace #report-result .student-statement-open{margin-inline-start:12px}
+ .guardian-family .student-statement-open:hover,dialog.student-statement header button:hover{background:#e8f6f2}
+ dialog.student-statement{
+  width:min(790px,96vw);max-width:96vw;max-height:92dvh;padding:0;border:0;border-radius:14px;
+  color:#14374b;background:white;font:500 14px/1.6 var(--ui-body,Tahoma);box-shadow:0 18px 60px #0f324047;
+  overflow:auto;text-align:start;overflow-wrap:anywhere;font-variant-numeric:tabular-nums
+ }
+ .student-statement::backdrop{background:#132e4273}
+ .student-statement header{margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 18px;background:#f1f8f7;border-bottom:1px solid #d6e6e4}
+ .student-statement :is(h2,h3,p){margin:0}
+ .student-statement header h2{font-size:19px;line-height:1.5;color:#124b4b}
+ .student-statement header p,.student-statement .student-meta{font-size:13px;color:#405f71}
+ dialog.student-statement .statement-body{margin:0;padding:12px 18px;display:block}
+ dialog.student-statement .ahmed-tools{width:100%;box-sizing:border-box;display:flex;flex-flow:row wrap;align-items:center;justify-content:flex-start;margin:0 0 10px;padding:0;gap:8px 12px}
+ dialog.student-statement .ahmed-tools label{display:flex;flex-flow:row nowrap;margin:0;gap:8px;align-items:center;min-width:0;max-width:100%;font-weight:700}
+ .student-statement .ahmed-tools select{min-width:0;max-width:min(370px,68vw);height:auto;min-height:35px;border:1px solid #b9cdd4;border-radius:7px;background:white;color:#14374b;font-size:14px}
+ dialog.student-statement .ahmed-tools .statement-unit{margin-inline-start:auto;background:#edf3f7;border-radius:5px;font:700 12px/2 Arial;padding:0 8px}
+ .student-statement h3{font-size:15px;line-height:1.6;margin:10px 0 6px;color:#183f54}
+ .student-statement .statement-name{margin:0 0 6px;font-size:17px}
+ .student-statement .statement-metrics,.student-statement .statement-parts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .student-statement .statement-metrics>div{background:#f4f8fb;border:1px solid #dce7ec;padding:7px 11px;border-radius:8px}
+ .student-statement :is(.statement-metrics,.statement-parts) span{display:block;font-size:13px;color:#406172}
+ .student-statement .statement-metrics strong{font-size:18px;line-height:1.5}
+ .student-statement .statement-metrics .statement-paid{background:#e6f6f0;color:#076653;border-color:#b9e4d6}
+ .student-statement .statement-fees{margin-top:8px}
+ .student-statement .statement-fees summary{font-weight:700;color:#086657;cursor:pointer;padding:3px 0}
+ .student-statement .statement-parts{grid-template-columns:repeat(6,minmax(0,1fr));padding:6px 0}
+ .student-statement .statement-note{font-size:13px;color:#4b6575;line-height:1.65;margin:4px 0}
+ .student-statement .statement-count{padding:0 7px;background:#e4f0f0;border-radius:6px;margin-inline-start:6px;font-size:13px}
+ .student-statement .ahmed-table{width:100%;max-height:31dvh;overflow:auto;border:1px solid #d8e6ed;border-radius:8px}
+ .student-statement table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+ .student-statement :is(th,td){white-space:nowrap;height:auto;text-align:center;padding:5px 10px;border:0;border-bottom:1px solid #e1eaef}
+ .student-statement th{position:sticky;top:0;background:#eaf3f6;color:#21495e;font-size:13px}
+ .student-statement :is(th,td):nth-child(3){text-align:start;min-width:140px;white-space:normal}
+ .student-statement td:nth-child(4){font-weight:700;color:#04604e}
+ .student-statement td small{display:block;color:#82511b;font-size:12px}
+ .student-statement tr:last-child td{border-bottom:0}
+ .student-statement .statement-family{margin:12px 0 0;padding-top:8px;border-top:1px solid #d9e6ec}
+ .student-statement .statement-family h3{margin:0 0 4px}
+ .student-statement .statement-family .statement-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .student-statement .statement-family .statement-metrics>div{background:transparent;border:0;padding:0}
+ .student-statement .statement-family strong{font-size:15px}
+ @media(max-width:620px){
+  .student-statement header,dialog.student-statement .statement-body{padding:10px 12px}
+  dialog.student-statement .ahmed-tools label{width:100%;justify-content:flex-start}
+  .student-statement .ahmed-tools select{flex:1;max-width:100%;font-size:16px}
+  .student-statement .statement-metrics,.student-statement .statement-parts{gap:4px}
+  .student-statement .statement-parts{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .student-statement .statement-metrics>div{padding:5px 6px}
+  .student-statement .statement-metrics span{font-size:12px}
+  .student-statement .statement-metrics strong{font-size:15px}
+  .student-statement .ahmed-table{max-height:35dvh}
+  .student-statement .ahmed-table table,.student-statement .ahmed-table :is(thead,tbody){display:block;width:100%}
+  .student-statement .ahmed-table tr{display:grid;grid-template-columns:1.28fr .65fr 1fr 1fr;align-items:stretch}
+  .student-statement .ahmed-table thead{position:sticky;top:0;z-index:1}
+  .student-statement .ahmed-table :is(th,td){position:static;white-space:normal;min-width:0;overflow-wrap:anywhere;font-size:12px;padding:5px 2px;border:0}
+  .student-statement .ahmed-table td:nth-child(3){grid-column:1/-1;grid-row:2;background:#f5f9fa;color:#476372;padding:4px 7px;border-bottom:1px solid #d9e6ec}
+  .student-statement .ahmed-table td:nth-child(3)::before{content:"حساب السداد · "}
+  .student-statement .ahmed-table td:nth-child(3) small{display:inline;margin-inline-start:6px}
+  .student-statement .ahmed-table th:nth-child(3){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+  .student-statement .ahmed-table :is(th,td):nth-child(4){grid-column:3;grid-row:1}
+  .student-statement .ahmed-table :is(th,td):nth-child(5){grid-column:4;grid-row:1}
+  .student-statement .ahmed-table th{display:grid;align-items:center;line-height:1.25}
+  .student-statement .statement-name{font-size:16px}
+  .student-statement .statement-family .statement-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .student-statement .statement-family strong{font-size:14px}
+  .student-statement .statement-family .statement-metrics>div{display:flex;gap:3px;flex-direction:column}
+  .student-statement .statement-fees summary{padding:7px 0}
+  .guardian-family .student-statement-open,#workspace #report-result .student-statement-open,dialog.student-statement header button,.student-statement .ahmed-tools select{min-height:42px}
+ }
+}
+@media print{.student-statement-open,dialog.student-statement{display:none!important}}
+
 /* Ahmed defaults for standard workspace tables and toolbars, including dynamically added rows. */
 @layer ahmed-defaults {
 @media screen {
