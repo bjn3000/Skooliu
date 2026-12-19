@@ -15,6 +15,16 @@ runInNewContext(source.slice(source.indexOf('function proposedFatherName('),sour
 const student={name:'مريم',active:1,branch_id:'b',enrollment:{},file:'۰۱۴',form:'۰۰۹۱',grade:'2',section:'ه'};
 const guardian={branch_id:'b',active:1,id:'g',name:'أحمد سالم علي حسن',account_id:'a',account_code:'1121001',account_usable:1};
 
+test('guardian review keeps persistent controls outside the regenerated status filters',()=>{
+ const start=source.indexOf('function renderGuardianReview()');
+ const panel=source.slice(start,source.indexOf('root.append(panel)',start));
+ const [query,toolbar]=panel.split('class="review-toolbar"');
+ assert.match(query,/review-query[\s\S]*type="search"[\s\S]*<select>/);
+ assert.doesNotMatch(query,/review-by-file|review-columns|review-refresh/);
+ assert.match(toolbar,/class="review-filters"[^>]*><\/div>\s*<div class="ahmed-tools review-actions">/);
+ for(const control of ['review-by-file','review-columns','review-refresh'])assert.ok(toolbar.includes(control));
+});
+
 test('father draft preserves stored name components and never creates links on read',()=>{
  const s=Object.freeze({...student,name_parts:JSON.stringify(['مريم','أحمد','سالم','علي','حسن'])});
  const [r]=ctx.guardianReviewRows([s],[guardian],'b');

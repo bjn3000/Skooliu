@@ -493,14 +493,18 @@ function renderGuardianReview(){
  if(!panel){
   panel=document.createElement('section');panel.id='guardian-review';
   panel.innerHTML=`<div class="review-heading"><h2>مراجعة ارتباط الطلاب بأولياء الأمور</h2><span></span></div>
-   <div class="ahmed-tools">
-    <label class="review-search">بحث<input type="search" placeholder="الاسم، الملف، الاستمارة أو الحساب"></label>
-    <label>الطلاب<select><option value="current">النشطون المقيدون هذا العام</option><option value="all">جميع الطلاب</option><option value="inactive">غير النشطين</option><option value="unregistered">غير المقيدين هذا العام</option></select></label>
-    <label class="review-sort"><input type="checkbox" id="review-by-file">ترتيب حسب الملف</label>
-    <button type="button" class="review-columns" aria-expanded="false" aria-controls="student-columns-menu">الأعمدة</button>
-    <button type="button" class="review-refresh">تحديث</button>
+   <div class="ahmed-tools review-query">
+    <label class="review-search"><span>بحث</span><input type="search" placeholder="الاسم، الملف، الاستمارة أو الحساب"></label>
+    <label><span>الطلاب</span><select><option value="current">النشطون المقيدون هذا العام</option><option value="all">جميع الطلاب</option><option value="inactive">غير النشطين</option><option value="unregistered">غير المقيدين هذا العام</option></select></label>
    </div>
-   <div class="review-filters" role="group" aria-label="تصفية حسب الارتباط"></div>
+   <div class="review-toolbar">
+    <div class="review-filters" role="group" aria-label="تصفية حسب الارتباط"></div>
+    <div class="ahmed-tools review-actions">
+     <label class="review-sort"><input type="checkbox" id="review-by-file">ترتيب حسب الملف</label>
+     <button type="button" class="review-columns" aria-expanded="false" aria-controls="student-columns-menu">الأعمدة</button>
+     <button type="button" class="review-refresh">تحديث</button>
+    </div>
+   </div>
    <div class="ahmed-table" tabindex="0" role="region" aria-label="روابط الطلاب">
     <table><colgroup></colgroup><thead><tr></tr></thead><tbody></tbody></table>
    </div>

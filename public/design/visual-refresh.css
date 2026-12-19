@@ -1850,31 +1850,32 @@
  #workspace #school-students:not([data-sheet-mode="guardian-review"]) > #guardian-review,
  #workspace #guardian-review [hidden]{display:none!important}
  #workspace #guardian-review{min-width:0;max-width:100%;color:#183950}
- #workspace #guardian-review :is(.review-heading,.review-pages,.review-filters,.ahmed-tools){
+ #workspace #guardian-review :is(.review-heading,.review-pages,.review-toolbar,.review-filters,.ahmed-tools){
   display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;margin:6px 0;
  }
  #workspace #guardian-review .review-heading{justify-content:space-between}
  #workspace #guardian-review h2{font-size:19px;margin:0;line-height:1.6}
  #workspace #guardian-review .review-heading span{font-size:14px;font-weight:700;color:#47677e;direction:ltr}
- #workspace #guardian-review .ahmed-tools{align-items:end}
- #workspace #guardian-review label{display:grid;gap:2px;font-size:13px;color:#39586f}
- #workspace #guardian-review .review-search{width:min(100%,330px)}
- #workspace #guardian-review label.review-sort{display:inline-flex;flex-flow:row nowrap;align-items:center;gap:6px;min-height:35px;cursor:pointer;white-space:nowrap}
+ #workspace #guardian-review .review-query{column-gap:16px}
+ #workspace #guardian-review .ahmed-tools label{display:inline-flex;flex-flow:row nowrap;align-items:center;gap:6px;min-width:0;white-space:nowrap;font-size:13px;color:#39586f}
+ #workspace #guardian-review .review-query input{width:222px;min-width:0}
+ #workspace #guardian-review .review-query select{width:auto;min-width:0;field-sizing:content}
+ #workspace #guardian-review .review-actions{margin:0;margin-inline-start:auto;gap:6px}
+ #workspace #guardian-review label.review-sort{min-height:35px;cursor:pointer}
  #workspace #guardian-review #review-by-file{width:17px;height:17px;min-height:0;margin:0;padding:0;accent-color:#086961;cursor:pointer}
  .guardian-picker-box .guardian-picker-toggle::before{content:"";display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
  .guardian-picker-box .guardian-picker-toggle[aria-expanded=true]::before{transform:translateY(2px) rotate(225deg)}
  @media(max-width:740px),(pointer:coarse){
   #workspace #guardian-review label.review-sort{min-height:44px}
-  #workspace #guardian-review .ahmed-tools label:nth-child(2){flex:0 0 100%;width:100%}
-  #workspace #guardian-review .ahmed-tools{column-gap:5px}
+  #workspace #guardian-review .review-actions{column-gap:5px}
   #workspace #guardian-review .ahmed-tools button{padding-inline:8px}
   #student-dialog .guardian-picker-box>button.guardian-picker-toggle,.guardian-picker-box>button.guardian-picker-toggle{min-width:38px;min-height:38px}
  }
  #workspace #guardian-review :is(input,select){width:100%;border:1px solid #bdcfd9;border-radius:7px;background:white;color:#152f45;min-height:35px;font-size:14px;padding:4px 9px}
  #workspace #guardian-review button{width:auto;min-height:31px;height:auto;padding:3px 11px;line-height:1.45;border-radius:7px;border:1px solid #bdd5df;background:#fff;color:#195a69;font-size:13px;box-shadow:none}
  #workspace #guardian-review button:hover{background:#e8f5f3}
- #workspace #guardian-review .review-filters{margin:12px 0 9px;gap:6px}
- #workspace #guardian-review .review-filters button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:35px}
+ #workspace #guardian-review .review-filters{margin:0;gap:5px}
+ #workspace #guardian-review .review-filters button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:35px;padding-inline:8px}
  #workspace #guardian-review .review-filters b{background:#e9f2f5;font:700 13px/1.6 Arial,sans-serif;padding:1px 6px;border-radius:5px}
  #workspace #guardian-review :is(button[aria-pressed=true],.review-refresh){background:#096962;border-color:#096962;color:#fff;min-height:35px}
  #workspace #guardian-review button[aria-pressed=true] b{background:#fff;color:#095e59}
@@ -1894,12 +1895,14 @@
  .review-detail p{margin:0 0 10px}
  .review-detail .review-current td{background:#e6f6f2;font-weight:700}
  @media(max-width:740px){
-  #workspace #guardian-review h2{font-size:16px}
-  #workspace #guardian-review .review-search{width:100%}
-  #workspace #guardian-review .ahmed-tools label:nth-child(2) select{max-width:100%}
-  #workspace #guardian-review .review-filters{gap:5px}
+  #workspace #guardian-review h2{font-size:16px;text-wrap:balance}
+  #workspace #guardian-review .review-actions{width:100%}
+  #workspace #guardian-review .review-columns{margin-inline-start:auto}
+  #workspace #guardian-review .review-query label{flex:0 1 270px}
+  #workspace #guardian-review .review-query span{flex:0 0 42px}
+  #workspace #guardian-review .review-query :is(input,select){flex:1;width:0}
   #workspace #guardian-review .review-filters button{flex:auto;padding:4px 7px}
-  #workspace #guardian-review :is(button,select,input){min-height:42px}
+  #workspace #guardian-review :is(.review-toolbar,.review-query) :is(button,select,input){min-height:42px}
   #workspace #guardian-review .ahmed-table{max-height:60vh;overscroll-behavior-inline:contain}
   #workspace #guardian-review .student-column-resize{width:13px}
   #workspace #guardian-review .review-action button{min-height:42px}
