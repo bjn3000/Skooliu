@@ -1,16 +1,17 @@
 'use strict';
 function openStudentGuardianCell(td,row){
  if(studentCellEdit||studentSheetSaving||studentSheetEdit)return;
- const relationship=document.createElement('input');relationship.value=row.relationship||'';relationship.placeholder='صلة القرابة اختياريًا؛ الفارغ يسجّل «ولي أمر»';relationship.setAttribute('aria-label','صلة ولي الأمر بالطالب');relationship.maxLength=200;
+ const relationship=document.createElement('input');relationship.value=guardianRelationDefault(row);relationship.placeholder='ولي أمر';relationship.setAttribute('aria-label','صلة ولي الأمر بالطالب');relationship.maxLength=200;
+ relationship.title='صلة القرابة · إذا تركتها فارغة تُحفظ «ولي أمر»';
  const state={td,row,guardianPicker:true,saving:false,inputs:[]};studentCellEdit=state;
  const save=async data=>{
   state.saving=true;relationship.disabled=true;
   try{
-   const result=await saveGuardianChoice({student:row,relationship:relationship.value,...data});
+   const result=await saveGuardianChoice({student:row,relationship:guardianRelationValue(relationship.value),...data});
    const root=$('student-list'),position={top:root.scrollTop,left:root.scrollLeft};
    picker.destroy();studentCellEdit=null;renderDirectory();sheetRestorePosition(position);
    cellStatus.textContent='تم حفظ ولي الأمر وربطه بالطالب';cellStatus.className='saved';
-   showGuardianFamily(result.guardian,row.id);
+   if(result.guardian.account_code)cellStatus.textContent+=' · حساب '+result.guardian.account_code;
    return result.guardian;
   }finally{state.saving=false;relationship.disabled=false;}
  };
@@ -170,6 +171,10 @@ function startStudentCell(td,row,key,typed,continuing=false){
  else if(key==='state')select([['true','نشط'],['false','غير نشط']],String(!!row.active));
  else if(key==='classification')select([['','غير محدد'],...Object.entries(sheetClasses)],row.enrollment.classification||'');
  else if(['guardian','guardian_number'].includes(key))select([['','غير مرتبط'],...directory.guardians.filter(g=>g.active||g.id===row.guardian_id).map(g=>[g.id,g.number+' — '+g.name])],row.guardian_id||'');
+ else if(key==='relationship'&&row.guardian_id){
+  const relation=input(guardianRelationDefault(row));relation.placeholder='ولي أمر';
+  state.read=()=>guardianRelationValue(relation.value);
+ }
  else input(row[key]||'',key==='birth_date'?'date':'text');
  state.read||=()=>key==='state'?state.inputs[0].value==='true':state.inputs[0].value.trim();state.original=JSON.stringify(key==='section'?row.section:state.read());
  if(typed!==undefined&&state.inputs.length===1&&state.inputs[0].tagName==='INPUT')state.inputs[0].value=typed;

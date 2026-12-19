@@ -12,7 +12,7 @@ const read=file=>readFileSync(new URL('../public/'+file,import.meta.url),'utf8')
 const source=read('student-sheet.js'),ctx={};
 runInNewContext(read('class-labels.js'),ctx);
 runInNewContext(source.slice(source.indexOf('function proposedFatherName('),source.indexOf('function reviewGuardianDraft(')),ctx);
-const student={name:'مريم',active:1,branch_id:'b',enrollment:{},file:'۰۱۴',grade:'2',section:'ه'};
+const student={name:'مريم',active:1,branch_id:'b',enrollment:{},file:'۰۱۴',form:'۰۰۹۱',grade:'2',section:'ه'};
 const guardian={branch_id:'b',active:1,id:'g',name:'أحمد سالم علي حسن',account_id:'a',account_code:'1121001',account_usable:1};
 
 test('father draft preserves stored name components and never creates links on read',()=>{
@@ -23,7 +23,7 @@ test('father draft preserves stored name components and never creates links on r
  assert.equal(r.guardian,undefined);
  assert.equal(ctx.proposedFatherName({...student,name:'عبد الله سالم علي'}),'');
  assert.equal(ctx.proposedFatherName({...student,name_parts:'?',father_name:'عبد الله سالم'}),'عبد الله سالم');
- for(const q of ['احـمَد','٠١٤','014','مريم'])assert.equal(ctx.guardianReviewFilter([r],'current',q).length,1);
+ for(const q of ['احـمَد','٠١٤','014','مريم','0091','٠٠٩١'])assert.equal(ctx.guardianReviewFilter([r],'current',q).length,1);
  assert.equal(ctx.guardianReviewFilter([r],'current','سعيد').length,0);
  assert.equal(ctx.guardianReviewRows([s],[],'other').length,0);
 });
@@ -61,7 +61,11 @@ test('explicit save creates one linked account, repeated stale save fails and di
   const request={studentId:s.id,token:s.edit_token,relationship:'الأب',name,createAccount:true};
   const save=()=>saveStudentGuardian(f.db,f.uid,f.sid,request);
   assert.equal(original.guardians.length,0);
+  assert.equal(original.guardianCodePreview,'112101');
+  assert.equal(directory().guardianCodePreview,original.guardianCodePreview);
   const result=save();
+  assert.equal(result.guardian.account_code,original.guardianCodePreview);
+  assert.equal(directory().guardianCodePreview,'112102');
   assert.equal(result.guardian.name,'أحمد سالم علي حسن');
   assert.throws(save);
   const after=directory();
@@ -72,4 +76,24 @@ test('explicit save creates one linked account, repeated stale save fails and di
   f.db.prepare('UPDATE accounts SET active=0 WHERE id=?').run(result.guardian.account_id);
   assert.equal(directory().guardians[0].account_usable,0);
  });
+});
+
+test('guardian forms default to father on a new link, preserve existing relationships and interpret explicit clearing',()=>{
+ const app=read('app.js'),helpers={};
+ runInNewContext(app.slice(app.indexOf('function guardianRelationDefault('),app.indexOf('function makeGuardianPicker(')),helpers);
+ assert.equal(helpers.guardianRelationDefault({guardian_id:null,relationship:''}),'الأب');
+ assert.equal(helpers.guardianRelationDefault({guardian_id:'g',relationship:'الأم'}),'الأم');
+ assert.equal(helpers.guardianRelationValue('  '),'ولي أمر');
+ assert.equal(helpers.guardianRelationValue('  العم '),'العم');
+});
+test('shared column preferences keep the review layout independent and preserve leading zeroes',()=>{
+ const cell=read('student-cell.js');
+ const view={localStorage:{getItem:key=>key==='review'?JSON.stringify({hidden:['code'],order:['form','file'],widths:{form:105}}):null}};
+ runInNewContext(cell.slice(cell.indexOf('const columnScope='),cell.indexOf('function closeStudentColumns(')),view);
+ const catalog=[['file','رقم الملف',73],['form','رقم الاستمارة',93],['code','رقم الحساب',90]];
+ const cols=view.visibleStudentColumns(catalog,{key:()=>'review',catalog});
+ assert.deepEqual(Array.from(cols,c=>c[0]),['form','file']);
+ assert.equal(cols[0][2],105);
+ assert.equal(view.visibleStudentColumns(catalog,{key:()=>'other',catalog}).length,3);
+ assert.equal(student.form,'۰۰۹۱');
 });
