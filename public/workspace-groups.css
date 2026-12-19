@@ -142,3 +142,60 @@
   .guardian-family td::before{content:attr(data-label);display:block;font-size:12px;color:#526470;font-weight:400}
  }
 }
+/* Student registration and its independent print preview. */
+#student-dialog #student-guardian-account-panel{gap:5px;padding:4px 8px}
+#student-dialog #student-guardian-account-status:empty,
+#student-dialog #student-guardian-account-panel:not(:has(>label:not([hidden]),>p:not(:empty),.guardian-family)){display:none}
+#student-dialog #student-guardian-link-label{width:fit-content;min-height:30px;margin:0;cursor:pointer}
+#student-dialog .student-form-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#student-dialog #student-form-print[hidden]{display:none!important}
+#student-dialog .student-personal-grid .guardian-picker-box{padding:0;gap:2px}
+#student-dialog .student-personal-grid .guardian-picker-box input{min-width:0;min-height:30px;height:30px;padding-block:2px}
+#student-dialog .student-personal-grid .guardian-picker-box button{min-height:30px;height:30px;padding-block:0}
+.design-school #student-dialog .student-personal-grid{align-items:start;gap:5px 8px}
+.design-school #student-dialog .student-personal-grid>label{grid-column:auto;min-width:0}
+.design-school #student-dialog #student-birth-hint{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.design-school #student-dialog #student-guardian-account-panel{border:0;background:transparent;padding:0;gap:4px}
+.design-school #student-dialog #student-guardian-link-label{min-height:28px;gap:6px}
+.design-school #student-dialog #student-guardian-account-label{width:min(100%,360px)}
+.design-school #student-dialog .student-contact-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
+.design-school #student-dialog .student-contact-fields>label{min-width:0;grid-column:auto}
+.design-school #student-dialog .student-contact-fields>label:first-child{grid-column:span 3}
+.design-school #student-dialog #student-annual-block .student-details-grid{grid-template-columns:minmax(0,1.5fr) minmax(0,.7fr) repeat(3,minmax(0,1fr))}
+.design-school #student-dialog #student-annual-block label{min-width:0}
+@media(min-width:960px){
+ .design-school #student-dialog{width:min(96vw,996px);max-width:96vw}
+ .design-school #student-dialog .student-sheet :is(.student-block,.student-name-grid,.student-summary-grid,.student-details-grid){max-width:none}
+ .design-school #student-dialog .student-sheet .student-summary-grid{margin-block:6px}
+ .design-school #student-dialog .student-sheet .student-block{padding-block:7px;margin-bottom:6px}
+ .design-school #student-dialog .student-personal-grid:has(#student-gender){gap:4px 9px}
+ .design-school #student-dialog .student-personal-grid{grid-template-columns:88px 148px minmax(95px,1fr) 98px minmax(204px,1.55fr) 119px!important}
+ .design-school #student-dialog .student-personal-grid .guardian-picker-box input{min-height:30px!important;height:30px!important}
+ .design-school #student-dialog #student-form .dialog-actions>small{flex:1 1 310px}
+}
+@media(min-width:601px) and (max-width:959px){
+ .design-school #student-dialog .student-personal-grid{grid-template-columns:minmax(0,.75fr) minmax(0,1.45fr) minmax(0,1fr)!important}
+ .design-school #student-dialog #student-annual-block .student-details-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:600px){
+ .design-school #student-dialog .student-personal-grid,
+ .design-school #student-dialog .student-contact-fields,
+ .design-school #student-dialog #student-annual-block .student-details-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .design-school #student-dialog .student-personal-grid>.student-guardian-field,
+ .design-school #student-dialog .student-contact-fields>label:nth-child(-n+2),
+ .design-school #student-dialog #student-annual-block label:first-child{grid-column:1/-1}
+ #student-dialog .student-personal-grid .guardian-picker-box :is(input,button){min-height:36px}
+ .design-school #student-dialog #student-birth{font-size:12px;padding-inline:3px}
+ #student-dialog .student-form-actions{width:100%;justify-content:flex-start}
+}
+dialog.student-print-preview{width:min(840px,98vw);max-width:98vw;max-height:96dvh;padding:10px}
+dialog.student-print-preview[open]{display:flex;flex-direction:column;gap:6px}
+.student-print-preview .ahmed-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.student-print-preview .ahmed-tools button{border:1px solid #b7cdd4;padding:5px 12px;min-height:36px;border-radius:7px;font:inherit;cursor:pointer}
+.student-print-preview button:not(.primary){background:white;color:#164b42}
+.student-print-preview strong{margin-inline-end:auto}
+@media(max-width:380px){.student-print-preview strong{flex-basis:100%}}
+.student-print-preview p{margin:0;font-size:13px}
+.student-print-scroll{overflow:auto;background:#e3e8eb;overscroll-behavior:contain}
+.student-print-scroll>div{width:min(100%,794px);margin:auto;overflow:hidden}
+.student-print-scroll iframe{display:block;width:794px;max-width:none;border:none;transform-origin:top right}

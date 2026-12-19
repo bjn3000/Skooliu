@@ -19,6 +19,10 @@ test('student form creates a guardian financial link atomically, shares it betwe
   assert.equal(f.db.prepare('SELECT COUNT(*) n FROM guardian_accounts WHERE guardian_id=?').get(guardian).n,1);
   assert.equal(f.db.prepare('SELECT account_id FROM guardian_accounts WHERE guardian_id=?').get(guardian).account_id,account);
   for(const table of ['receipts','daily_lines','opening_lines'])assert.equal(f.db.prepare('SELECT COUNT(*) n FROM '+table).get().n,0);
+  const fatherOnly=save({nameParts:['اسم','أب','بدون','ربط','مالي'],guardianId:'__father__',relationship:'الأب'});
+  const profile=f.db.prepare('SELECT g.name,ga.account_id FROM students s JOIN guardians g ON g.id=s.guardian_id LEFT JOIN guardian_accounts ga ON ga.guardian_id=g.id WHERE s.id=?').get(fatherOnly);
+  assert.equal(profile.name,'أب بدون ربط مالي');
+  assert.equal(profile.account_id,null);
   const noLink=save({name:'طالب بلا حساب',relationship:'الأب',guardianId:saveGuardian(f.db,f.uid,f.sid,{name:'ولي أمر بلا حساب',branchId:f.bid})});
   assert.equal(f.db.prepare('SELECT ga.account_id FROM students s LEFT JOIN guardian_accounts ga ON ga.guardian_id=s.guardian_id WHERE s.id=?').get(noLink).account_id,null);
  });}finally{f.db.close();}

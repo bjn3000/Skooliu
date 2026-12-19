@@ -3,7 +3,7 @@
 const originalOpenStudentForCorrection=openStudent;
 openStudent=function(row=null){
  originalOpenStudentForCorrection(row);
- let label=$('student-correction-reason-label');if(!label){label=document.createElement('label');label.id='student-correction-reason-label';label.textContent='سبب تعديل بيانات الطالب';const input=document.createElement('textarea');input.id='student-correction-reason';input.minLength=5;input.maxLength=1000;label.append(input);$('student-save').before(label);}
+ let label=$('student-correction-reason-label');if(!label){label=document.createElement('label');label.id='student-correction-reason-label';label.textContent='سبب تعديل بيانات الطالب';const input=document.createElement('textarea');input.id='student-correction-reason';input.minLength=5;input.maxLength=1000;label.append(input);$('student-save').closest('.student-form-actions').before(label);}
  label.hidden=!row;$('student-correction-reason').required=!!row;$('student-correction-reason').value='';
 };
 const originalOpenEnrollmentForCorrection=openEnrollment,originalEnrollmentSubmit=$('enrollment-form').onsubmit;
