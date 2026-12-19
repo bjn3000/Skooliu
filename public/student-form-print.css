@@ -1,32 +1,40 @@
 @page{size:A4 portrait;margin:0}
 *{box-sizing:border-box}
-body{margin:0;background:white;color:#141414;font:11pt/1.4 Tahoma,Arial,sans-serif;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-.sheet{width:210mm;min-height:296mm;padding:10mm 12mm 13mm;overflow-wrap:anywhere}
-header{display:flex;align-items:center;gap:5mm;min-height:30mm}
-header img{width:25mm;height:25mm;object-fit:contain;filter:grayscale(1)}
-header>div{flex:1;text-align:center}
-header strong{font-size:17pt}
-header p{margin:1mm 0 0}
-aside{width:26mm;height:31mm;border:1px solid #999;display:grid;place-items:center;color:#555;font-size:9pt}
-h1,h2{display:flex;align-items:center;justify-content:space-between}
-h1{margin:4mm 0 0;padding:2mm 3mm;border-block:2px solid #333;font-size:16pt}
-h1 bdi{font-size:12pt}
-h2{margin:0;background:#eaeaea;border:1px solid #777;border-bottom:0;padding:1.3mm 3mm;font-size:11.5pt}
-section{margin-top:4mm;break-inside:avoid}
-dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;border:solid #888;border-width:1px 1px 0 0}
-dl>div{border:solid #888;border-width:0 0 1px 1px;padding:1.4mm 2.5mm;min-height:13.5mm;break-inside:avoid}
-dt{font-size:9pt;color:#434343}
-dd{margin:0;font-weight:bold}
+body{margin:0;background:white;color:#17191b;font:11pt/1.35 'IBM Plex Sans Arabic',Tahoma,sans-serif;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.sheet{width:210mm;min-height:296mm;padding:9mm 11mm 12mm;overflow-wrap:anywhere}
+header{display:grid;grid-template-columns:27mm minmax(0,1fr) 27mm;align-items:center;gap:4mm;text-align:center}
+.logo img{display:block;width:26mm;height:26mm;object-fit:contain}
+header strong{font:800 19pt/1.5 Cairo,Tahoma,sans-serif}
+header [dir=ltr]{font:700 13pt/1.45 Cairo,Arial,sans-serif;letter-spacing:.15pt}
+header p{margin:1mm 0 0;font-weight:600}
+aside{height:32mm;border:1px solid #888;display:grid;place-items:center;color:#555;font-size:9pt}
+h1,h2{display:flex;align-items:center;justify-content:space-between;font:700 11.5pt/1.45 Cairo,Tahoma,sans-serif}
+h1{margin:3mm 0 0;padding:1.4mm 2.5mm;border-block:1.6px solid #242424;font-size:15pt}
+h1 bdi{font-size:11.5pt}
+h2{margin:0;background:#ededed;border:1px solid #929292;border-bottom:0;padding:1mm 2.5mm}
+h2 small{font-size:9pt}
+section{margin-top:3mm;break-inside:avoid}
+dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;border:solid #999;border-width:1px 1px 0 0}
+dl>div{border:solid #999;border-width:0 0 1px 1px;padding:1mm 2.2mm;min-height:14.1mm;min-width:0;break-inside:avoid}
+dt{font-size:9pt;color:#383838;font-weight:500}
+dd{margin:.4mm 0 0;font-weight:700}
 .span-2{grid-column:span 2}
 .span-3{grid-column:span 3}
 .span-4{grid-column:span 4}
-.numbers{border-top:0;text-align:center}
-.numbers dd{font:700 12pt/1.35 Arial,sans-serif}
-dl+dl{border-top:0}
-.parts{grid-template-columns:repeat(5,minmax(0,1fr))}
+.numbers,.parts,.summary{grid-template-columns:repeat(5,minmax(0,1fr))}
+.items{grid-template-columns:repeat(6,minmax(0,1fr))}
+.numbers,dl+dl{border-top:0}
+.numbers,.fees dl{text-align:center}
+.numbers dd,.fees dd{font:700 11.5pt/1.35 Arial,sans-serif}
+.summary>div:last-child{background:#f1f1f1}
+.summary>div:last-child dt{font-weight:700;color:#111}
 .details{grid-template-columns:.7fr 1.25fr 1.5fr 1fr .85fr}
-.details>div{min-width:0}
 section:first-of-type>dl>div:first-child dd{font-size:13pt}
-footer{display:flex;justify-content:space-around;gap:10mm;padding:0 4mm;margin-top:7mm;break-inside:avoid}
-footer div{text-align:center;flex:1;border-bottom:1px dotted #444;padding-bottom:9mm;font-weight:bold}
+footer{display:flex;justify-content:space-around;gap:10mm;padding:0 4mm;margin-top:8mm;break-inside:avoid}
+footer div{text-align:center;flex:1;padding-bottom:7mm;font-weight:600}
+.blank h1,.blank dl,.blank dl>div,.blank h2,.blank aside{border-color:transparent}
+.blank h2{background:#eee}
+.blank aside,.blank .summary>div:last-child{background:#f6f6f6}
+.blank dl>div{min-height:16mm}
+.blank dt{font-size:9.5pt}
 @media print{.sheet{width:auto}}
