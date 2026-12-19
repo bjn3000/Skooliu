@@ -1,8 +1,7 @@
 'use strict';
 function openStudentGuardianCell(td,row){
  if(studentCellEdit||studentSheetSaving||studentSheetEdit)return;
- const relationship=document.createElement('input');relationship.value=guardianRelationDefault(row);relationship.placeholder='ولي أمر';relationship.setAttribute('aria-label','صلة ولي الأمر بالطالب');relationship.maxLength=200;
- relationship.title='صلة القرابة · إذا تركتها فارغة تُحفظ «ولي أمر»';
+ const relationship=document.createElement('input');relationship.value=guardianRelationDefault(row);relationship.setAttribute('aria-label','صلة ولي الأمر بالطالب');
  const state={td,row,guardianPicker:true,saving:false,inputs:[]};studentCellEdit=state;
  const save=async data=>{
   state.saving=true;relationship.disabled=true;
@@ -18,6 +17,8 @@ function openStudentGuardianCell(td,row){
  const picker=makeGuardianPicker({value:row.guardian_id||'',branchId:row.branch_id,existingAction:'ربط',onChoose:g=>save({guardianId:g.id}),onCreate:name=>save({name}),onCancel:()=>cancelStudentCell()});state.picker=picker;state.inputs=[picker.input];state.editor=picker.root;picker.root.classList.add('guardian-cell-popup');
  const heading=document.createElement('div');heading.className='guardian-cell-heading';const title=document.createElement('strong');title.textContent='ولي أمر '+row.name;const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','إلغاء تعديل ولي الأمر');close.onclick=()=>cancelStudentCell();heading.append(title,close);picker.root.prepend(heading,relationship);td.append(picker.root);
  const rect=td.getBoundingClientRect(),width=Math.min(430,innerWidth-24);picker.root.style.width=width+'px';picker.root.style.left=Math.max(12,Math.min(rect.right-width,innerWidth-width-12))+'px';picker.root.style.top=Math.max(12,Math.min(rect.top,innerHeight-240))+'px';
+ attachGuardianRelation(relationship);
+ relationship.addEventListener('focus',picker.hide);
  cellStatus.textContent='اختر ولي أمر أو اكتب اسمًا جديدًا ثم احفظ؛ Escape للإلغاء';picker.input.focus();
 }
 // Width changes are a per-user browser preference, never a student data update.
@@ -171,8 +172,9 @@ function startStudentCell(td,row,key,typed,continuing=false){
  else if(key==='state')select([['true','نشط'],['false','غير نشط']],String(!!row.active));
  else if(key==='classification')select([['','غير محدد'],...Object.entries(sheetClasses)],row.enrollment.classification||'');
  else if(['guardian','guardian_number'].includes(key))select([['','غير مرتبط'],...directory.guardians.filter(g=>g.active||g.id===row.guardian_id).map(g=>[g.id,g.number+' — '+g.name])],row.guardian_id||'');
- else if(key==='relationship'&&row.guardian_id){
-  const relation=input(guardianRelationDefault(row));relation.placeholder='ولي أمر';
+ else if(key==='relationship'){
+  const relation=input(row.guardian_id?guardianRelationDefault(row):row.relationship||'الأب');
+  attachGuardianRelation(relation);
   state.read=()=>guardianRelationValue(relation.value);
  }
  else input(row[key]||'',key==='birth_date'?'date':'text');

@@ -308,7 +308,7 @@ function makeGuardianPicker({value='',onChoose,onCreate,onCancel=()=>{},branchId
  input.oninput=show;input.onfocus=()=>{input.select();show();};input.onkeydown=e=>{if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();e.stopPropagation();if(list.hidden){show();return;}highlight=Math.max(0,Math.min(matches.length-1,highlight+(e.key==='ArrowDown'?1:-1)));[...list.children].forEach((el,i)=>el.setAttribute('aria-selected',String(i===highlight)));if(matches[highlight]){input.setAttribute('aria-activedescendant',list.id+'-'+highlight);list.children[highlight].scrollIntoView({block:'nearest'});}}else if(e.key==='Enter'){e.preventDefault();e.stopPropagation();if(matches[highlight]&&!list.hidden)choose(matches[highlight]);}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();reset();onCancel();}};
  const outside=e=>{if(!root.contains(e.target))hide();};document.addEventListener('pointerdown',outside);window.addEventListener('resize',position);document.addEventListener('scroll',position,true);
  box.append(input,toggle,clear,save);root.append(box,list,status);reset();
- return {root,input,sync(id){selected=id;reset();},pending:()=>input.value.trim()!==label(),destroy(){document.removeEventListener('pointerdown',outside);window.removeEventListener('resize',position);document.removeEventListener('scroll',position,true);root.remove();}};
+ return {root,input,hide,sync(id){selected=id;reset();},pending:()=>input.value.trim()!==label(),destroy(){document.removeEventListener('pointerdown',outside);window.removeEventListener('resize',position);document.removeEventListener('scroll',position,true);root.remove();}};
 }
 async function saveGuardianChoice({student,name,guardianId,relationship,accountId}){
  const result=await api(directoryPath('student-guardian'),{method:'POST',body:{studentId:student?.id,token:student?.edit_token,name,guardianId,relationship,createAccount:!!name&&guardianFinancialAllowed(),accountId}});
@@ -1888,7 +1888,7 @@ function applyTenantBranding(){
 
 // Native datalists filter the typed spelling again. Filter the same options ourselves,
 // then dispatch the original label so existing ID checks and form validation still apply.
-function attachAhmedSuggestions(input,values,picker){
+function attachAhmedSuggestions(input,values,picker,toggle){
  const source=input?.list||document.getElementById(input?.getAttribute('list'));
  if(!(source||picker)||!HTMLElement.prototype.showPopover)return;
  const popup=document.createElement('div');
@@ -1897,10 +1897,11 @@ function attachAhmedSuggestions(input,values,picker){
  input.removeAttribute('list');input.autocomplete='off';
  input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');
  input.setAttribute('aria-controls',popup.id);input.setAttribute('aria-expanded','false');
- let selected=-1,choosing=false,events;
+ let selected=-1,choosing=false,showingAll=false,events;
  const close=()=>{
   events?.abort();events=null;
   popup.remove();input.removeAttribute('aria-activedescendant');input.setAttribute('aria-expanded','false');
+  toggle?.setAttribute('aria-expanded','false');
  };
  const select=option=>{
   close();choosing=true;
@@ -1911,9 +1912,10 @@ function attachAhmedSuggestions(input,values,picker){
    for(const type of ['input','change'])input.dispatchEvent(new Event(type,{bubbles:true}));
   }finally{choosing=false;}
  };
- const show=()=>{
+ const show=(all=false)=>{
   if(choosing||input.disabled||input.readOnly||document.activeElement!==input)return;
-  const q=ahmedFilter(input.value);
+  showingAll=all;
+  const q=all?'':ahmedFilter(input.value);
   const options=picker ? picker.matches(q) :
    (values?values():Array.from(source.options).filter(o=>!o.disabled).map(o=>o.value))
     .filter(value=>!q||ahmedFilter(value).includes(q));
@@ -1929,22 +1931,36 @@ function attachAhmedSuggestions(input,values,picker){
   if(!popup.isConnected){
    (input.closest('dialog[open]')||document.body).append(popup);
    popup.showPopover();input.setAttribute('aria-expanded','true');
+   toggle?.setAttribute('aria-expanded','true');
    events=new AbortController();
    window.addEventListener('resize',close,{signal:events.signal});
    document.addEventListener('scroll',e=>{if(e.target!==popup)close();},{capture:true,signal:events.signal});
   }
   const r=input.getBoundingClientRect(),below=innerHeight-r.bottom-8,above=r.top-8;
-  const up=below<170&&above>below,width=Math.min(innerWidth-16,Math.max(250,r.width));
+  const up=below<170&&above>below,width=Math.min(innerWidth-16,Math.max(toggle?144:250,r.width));
   Object.assign(popup.style,{width:width+'px',maxHeight:Math.min(260,Math.max(60,up?above:below))+'px',
    left:Math.min(innerWidth-width-8,Math.max(8,r.right-width))+'px',
    top:up?'auto':r.bottom+3+'px',bottom:up?innerHeight-r.top+3+'px':'auto'});
  };
- input.addEventListener('input',show);
- input.addEventListener('click',show);
+ if(toggle){
+  toggle.setAttribute('aria-controls',popup.id);
+  toggle.setAttribute('aria-expanded','false');
+  toggle.onpointerdown=e=>e.preventDefault();
+  toggle.onclick=()=>{
+   if(input.disabled||input.readOnly)return;
+   input.focus({preventScroll:true});
+   if(popup.isConnected&&showingAll)close();else show(true);
+  };
+ }
+ input.addEventListener('input',()=>{
+  if(toggle&&!input.value.trim())close();
+  else show();
+ });
+ input.addEventListener('click',()=>show(!!toggle));
  input.addEventListener('blur',close);
  input.addEventListener('keydown',e=>{
   if(e.isComposing)return;
-  if(!popup.isConnected){if(e.key==='ArrowDown'){e.preventDefault();show();}return;}
+  if(!popup.isConnected){if(e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();show(!!toggle);}return;}
   if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();return;}
   if(e.key==='Enter'){
    if(picker&&selected<0){
@@ -1968,7 +1984,22 @@ function attachAhmedSuggestions(input,values,picker){
  });
 }
 let ahmedSuggestionId=0;
-for(const id of ['enrollment-bus-search','exam-room-name','student-relationship'])attachAhmedSuggestions($(id));
+function attachGuardianRelation(input){
+ input.placeholder='ولي أمر';
+ input.title='صلة القرابة · إذا تركتها فارغة تُحفظ «ولي أمر»';
+ input.maxLength=200;
+ input.setAttribute('list','guardian-relations');
+ if(!HTMLElement.prototype.showPopover)return;
+ const box=document.createElement('span'),toggle=document.createElement('button');
+ box.className='guardian-relation-box';
+ toggle.type='button';toggle.tabIndex=-1;
+ toggle.setAttribute('aria-label','عرض صلات القرابة');
+ toggle.setAttribute('aria-haspopup','listbox');
+ input.replaceWith(box);box.append(input,toggle);
+ attachAhmedSuggestions(input,null,null,toggle);
+}
+for(const id of ['enrollment-bus-search','exam-room-name'])attachAhmedSuggestions($(id));
+attachGuardianRelation($('student-relationship'));
 
 /* Keep the original account select as the source of IDs and as the native fallback. */
 const reportAccountPicker=(()=>{

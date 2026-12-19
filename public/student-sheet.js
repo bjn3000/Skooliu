@@ -407,7 +407,7 @@ function reviewGuardianDraft({student,proposal,guardian:linked}){
  if(linked){
   input.readOnly=relationship.readOnly=true;
   dialog.querySelector('.review-draft').hidden=true;
- }
+ }else attachGuardianRelation(relationship);
  function update(){
   error.textContent='';
   const existing=choice?.account_id,blocked=existing&&!choice.account_usable;

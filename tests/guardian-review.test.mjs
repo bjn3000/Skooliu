@@ -96,6 +96,21 @@ test('guardian forms default to father on a new link, preserve existing relation
  assert.equal(helpers.guardianRelationValue('  '),'ولي أمر');
  assert.equal(helpers.guardianRelationValue('  العم '),'العم');
 });
+test('student and review editors share editable kinship options with Ahmed matching',()=>{
+ const list=read('index.html').match(/<datalist id="guardian-relations">([\s\S]*?)<\/datalist>/)[1];
+ const values=Array.from(list.matchAll(/<option value="([^"]+)"/g),m=>m[1]);
+ assert.equal(new Set(values).size,values.length);
+ for(const name of ['الأب','الأم','الجد','العم','الخال','ولي أمر'])assert.ok(values.includes(name));
+ for(const [query,expected] of [['الام','الأم'],['خاله','الخالة']]){
+  const match=ctx.ahmedMatcher(query);
+  assert.deepEqual(values.filter(value=>match(value)),[expected]);
+ }
+ assert.match(read('student-sheet.js'),/attachGuardianRelation\(relationship\)/);
+ const cell=read('student-cell.js');
+ assert.match(cell,/attachGuardianRelation\(relationship\)/);
+ assert.match(cell,/attachGuardianRelation\(relation\)/);
+ assert.match(read('app.js'),/attachGuardianRelation\(\$\('student-relationship'\)\)/);
+});
 test('shared column preferences keep the review layout independent and preserve leading zeroes',()=>{
  const cell=read('student-cell.js');
  const view={localStorage:{getItem:key=>key==='review'?JSON.stringify({hidden:['code'],order:['form','file'],widths:{form:105}}):null}};

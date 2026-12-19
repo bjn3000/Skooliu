@@ -1938,7 +1938,25 @@
  .review-detail .dialog-header button{border:1px solid #c6d5dc;border-radius:7px;background:#fff;color:#174b5b;padding:5px 13px;min-height:36px;font:inherit}
  .guardian-draft-dialog [role=status]{color:#285364;font-size:14px;margin-top:12px}
  .guardian-draft-dialog [role=alert]{color:#9b2c20}
- .guardian-draft-dialog .review-fields{grid-template-columns:minmax(0,1fr) 112px}
+ .guardian-draft-dialog .review-fields{grid-template-columns:minmax(0,1fr) 132px}
+ .guardian-relation-box{display:block;position:relative;min-width:0;width:100%}
+ :is(#student-dialog,#student-list,.guardian-draft-dialog .review-fields) .guardian-relation-box>input{
+  box-sizing:border-box;width:100%;min-width:0;padding-inline-end:36px
+ }
+ #student-list .guardian-relation-box>input{
+  min-height:34px;padding-inline-start:6px;border:1px solid #a9c6cc;border-radius:5px;font:inherit;background:white;color:#193b50
+ }
+ :is(#student-dialog,#student-list,.guardian-draft-dialog .review-fields) .guardian-relation-box>button{
+  position:absolute;inset-block:0;inset-inline-end:0;margin:0;display:grid;place-items:center;
+  width:34px;min-width:0;height:auto;min-height:0;padding:0;border:0;box-shadow:none;background:transparent;color:#15655d;cursor:pointer
+ }
+ .guardian-relation-box>button::before{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+ .guardian-relation-box>button[aria-expanded=true]::before{transform:translateY(2px) rotate(225deg)}
+ .guardian-relation-box>input:disabled+button{visibility:hidden}
+ @media(max-width:740px),(pointer:coarse){
+  #student-list .guardian-relation-box>input{min-height:40px;font-size:16px}
+  :is(#student-dialog,#student-list,.guardian-draft-dialog .review-fields) .guardian-relation-box>button{width:40px}
+ }
  .guardian-draft-dialog .review-fields :is(#review-matches,.review-options,.review-account){grid-column:1/-1}
  .guardian-draft-dialog .review-fields [hidden],#review-matches:empty{display:none!important}
  .guardian-draft-dialog .review-fields input[readonly]{background:#f1f6f8;font-weight:700;text-align:start}
