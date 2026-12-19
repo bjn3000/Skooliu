@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {fixture} from './monthly-marks.test.mjs';
+import {initializeChart} from '../src/modules/accounts.mjs';
+import {studentDirectory,saveStudent} from '../src/modules/students.mjs';
+import {saveStudentGuardian} from '../src/modules/student-guardian.mjs';
+import {workspaceScope} from '../src/core/workspace-scope.mjs';
+
+const read=file=>readFileSync(new URL('../public/'+file,import.meta.url),'utf8');
+const source=read('student-sheet.js'),ctx={};
+runInNewContext(read('class-labels.js'),ctx);
+runInNewContext(source.slice(source.indexOf('function proposedFatherName('),source.indexOf('function reviewGuardianDraft(')),ctx);
+const student={name:'مريم',active:1,branch_id:'b',enrollment:{},file:'۰۱۴',grade:'2',section:'ه'};
+const guardian={branch_id:'b',active:1,id:'g',name:'أحمد سالم علي حسن',account_id:'a',account_code:'1121001',account_usable:1};
+
+test('father draft preserves stored name components and never creates links on read',()=>{
+ const s=Object.freeze({...student,name_parts:JSON.stringify(['مريم','أحمد','سالم','علي','حسن'])});
+ const [r]=ctx.guardianReviewRows([s],[guardian],'b');
+ assert.equal(r.proposal,guardian.name);
+ assert.equal(r.issue,'missing');
+ assert.equal(r.guardian,undefined);
+ assert.equal(ctx.proposedFatherName({...student,name:'عبد الله سالم علي'}),'');
+ assert.equal(ctx.proposedFatherName({...student,name_parts:'?',father_name:'عبد الله سالم'}),'عبد الله سالم');
+ for(const q of ['احـمَد','٠١٤','014','مريم'])assert.equal(ctx.guardianReviewFilter([r],'current',q).length,1);
+ assert.equal(ctx.guardianReviewFilter([r],'current','سعيد').length,0);
+ assert.equal(ctx.guardianReviewRows([s],[],'other').length,0);
+});
+test('draft options flag existing records including inactive names and require exact branch',()=>{
+ const g={...guardian,name:'فاطمة أحمد علي',active:0};
+ const options=ctx.guardianDraftOptions('فاطمه احمد علي','b',[g,{...g,branch_id:'c'}],[g,{...g,branch_id:null}]);
+ assert.equal(options.exact.length,1);
+ assert.equal(options.exact[0],g);
+ assert.equal(options.options.length,1);
+ assert.equal(ctx.guardianDraftOptions('','b',[g],[g]).related.length,0);
+});
+test('review separates missing accounts, inactive links and possible siblings without merging records',()=>{
+ const students=['g','h','i','j','k'].map((id,i)=>({...student,guardian_id:id,father_name:i===0?'أحمد سالم علي حسن':i===1?'احمد سالم علي حسن':'علي عمر'}));
+ const rows=ctx.guardianReviewRows(students,[guardian,{...guardian,id:'h',account_id:'a2'},{...guardian,id:'i',account_id:null},{...guardian,id:'j',account_usable:0},{...guardian,id:'k',active:0}],'b');
+ assert.equal(rows[0].peers.length,2);
+ assert.equal(rows[1].guardian.account_id,'a2');
+ assert.equal(rows[2].peers,null);
+ assert.equal(rows[2].issue,'account');
+ assert.equal(rows[3].issue,'blocked');
+ assert.equal(rows[4].issue,'guardian');
+ const family=ctx.guardianReviewRows([students[0],{...students[1],guardian_id:'g'}],[guardian],'b');
+ assert.equal(family[0].peers,null);
+ assert.equal(family[0].issue,'');
+ assert.equal(ctx.guardianReviewFilter(family,'inactive','').length,0);
+ assert.equal(ctx.guardianReviewFilter(family,'unregistered','').length,0);
+});
+test('explicit save creates one linked account, repeated stale save fails and disabled account is not marked ready',t=>{
+ const f=fixture();t.after(()=>f.db.close());
+ initializeChart(f.db,f.owner,f.sid);
+ saveStudent(f.db,f.owner,f.sid,{id:f.student,nameParts:['محمد','أحمد','سالم','علي','حسن'],active:true});
+ workspaceScope.run(f.context,()=>{
+  const directory=()=>studentDirectory(f.db,f.uid,f.sid);
+  const original=directory(),s=original.students.find(x=>x.id===f.student);
+  const name=ctx.proposedFatherName(s);
+  const request={studentId:s.id,token:s.edit_token,relationship:'الأب',name,createAccount:true};
+  const save=()=>saveStudentGuardian(f.db,f.uid,f.sid,request);
+  assert.equal(original.guardians.length,0);
+  const result=save();
+  assert.equal(result.guardian.name,'أحمد سالم علي حسن');
+  assert.throws(save);
+  const after=directory();
+  assert.equal(after.guardians.length,1);
+  assert.equal(after.guardians[0].account_usable,1);
+  assert.equal(after.students.find(x=>x.id===s.id).guardian_id,result.guardian.id);
+  assert.equal(f.db.prepare('SELECT COUNT(*) n FROM opening_lines').get().n,0);
+  f.db.prepare('UPDATE accounts SET active=0 WHERE id=?').run(result.guardian.account_id);
+  assert.equal(directory().guardians[0].account_usable,0);
+ });
+});

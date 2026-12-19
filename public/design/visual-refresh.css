@@ -1844,3 +1844,87 @@
   #distribution-info,#distribution-summary{padding:6px 8px}
  }
 }
+
+@media screen {
+ #workspace #school-students[data-sheet-mode="guardian-review"] > :not(#guardian-review),
+ #workspace #school-students:not([data-sheet-mode="guardian-review"]) > #guardian-review,
+ #workspace #guardian-review [hidden]{display:none!important}
+ #workspace #guardian-review{min-width:0;max-width:100%;color:#183950}
+ #workspace #guardian-review :is(.review-heading,.review-pages,.review-filters,.ahmed-tools){
+  display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;margin:6px 0;
+ }
+ #workspace #guardian-review .review-heading{justify-content:space-between}
+ #workspace #guardian-review h2{font-size:19px;margin:0;line-height:1.6}
+ #workspace #guardian-review .review-heading span{font-size:14px;font-weight:700;color:#47677e;direction:ltr}
+ #workspace #guardian-review .ahmed-tools{align-items:end}
+ #workspace #guardian-review label{display:grid;gap:2px;font-size:13px;color:#39586f}
+ #workspace #guardian-review .review-search{width:min(100%,330px)}
+ #workspace #guardian-review :is(input,select){width:100%;border:1px solid #bdcfd9;border-radius:7px;background:white;color:#152f45;min-height:35px;font-size:14px;padding:4px 9px}
+ #workspace #guardian-review button{width:auto;min-height:31px;height:auto;padding:3px 11px;line-height:1.45;border-radius:7px;border:1px solid #bdd5df;background:#fff;color:#195a69;font-size:13px;box-shadow:none}
+ #workspace #guardian-review button:hover{background:#e8f5f3}
+ #workspace #guardian-review .review-filters{margin:12px 0 9px;gap:6px}
+ #workspace #guardian-review .review-filters button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:35px}
+ #workspace #guardian-review .review-filters b{background:#e9f2f5;font:700 13px/1.6 Arial,sans-serif;padding:1px 6px;border-radius:5px}
+ #workspace #guardian-review :is(button[aria-pressed=true],.review-refresh){background:#096962;border-color:#096962;color:#fff;min-height:35px}
+ #workspace #guardian-review button[aria-pressed=true] b{background:#fff;color:#095e59}
+ #workspace #guardian-review .ahmed-table,.review-detail .ahmed-table{width:100%;overflow:auto;max-height:56vh;border:1px solid #d3e0e6;border-radius:9px}
+ #workspace #guardian-review table,.review-detail table{width:100%;table-layout:auto;border-collapse:separate;border-spacing:0;margin:0}
+ #workspace #guardian-review :is(th,td),.review-detail :is(th,td){padding:5px 9px;border:0;border-bottom:1px solid #e0e9ee;text-align:right;font-size:14px;line-height:1.6;white-space:nowrap}
+ #workspace #guardian-review th,.review-detail th{background:#edf4f7;color:#274c66;font-weight:700;position:sticky;top:0;z-index:1}
+ #workspace #guardian-review .review-name{font-weight:700}
+ #workspace #guardian-review .review-name small{color:#705325;padding-inline-start:6px}
+ #workspace #guardian-review .review-code{font:14px Arial,sans-serif;direction:ltr}
+ #workspace #guardian-review .review-status span{display:inline-block;color:#8a401d;background:#fff0e4;font-size:13px;font-weight:600;padding:2px 9px;border-radius:6px}
+ #workspace #guardian-review .review-status [data-issue=ready]{color:#016455;background:#e2f5ee}
+ #workspace #guardian-review .review-status [data-issue=similar]{color:#364fa0;background:#eaf0ff}
+ #workspace #guardian-review .review-status [data-issue=account]{color:#835714;background:#fff6d8}
+ #workspace #guardian-review .review-pages{justify-content:center;font-size:13px;color:#465f72}
+ .review-detail{width:min(94vw,740px);color:#17394e}
+ .review-detail p{margin:0 0 10px}
+ .review-detail .review-current td{background:#e6f6f2;font-weight:700}
+ @media(max-width:740px){
+  #workspace #guardian-review h2{font-size:16px}
+  #workspace #guardian-review .review-search{width:100%}
+  #workspace #guardian-review .ahmed-tools label:nth-child(2){flex:1}
+  #workspace #guardian-review .review-filters{gap:5px}
+  #workspace #guardian-review .review-filters button{flex:auto;padding:4px 7px}
+  #workspace #guardian-review :is(button,select,input){min-height:42px}
+  #workspace #guardian-review .ahmed-table{max-height:none;border:0;overflow:visible}
+  #workspace #guardian-review :is(table,tbody){display:block;width:100%;min-width:0}
+  #workspace #guardian-review thead{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+  #workspace #guardian-review tbody tr{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 6px;padding:9px;margin-bottom:7px;border:1px solid #cfdee6;border-radius:9px;background:white}
+  #workspace #guardian-review tbody td{border:0;background:transparent;height:auto;padding:0;white-space:normal;overflow-wrap:anywhere;min-width:0;font-size:13px}
+  #workspace #guardian-review .review-filters button,#workspace #guardian-review .review-filters button[aria-pressed=true],#workspace #guardian-review .review-refresh{min-height:44px}
+  #workspace #guardian-review .review-action button{min-height:44px}
+  #workspace #guardian-review .review-name{grid-area:1/1;font-size:15px}
+  #workspace #guardian-review .review-file{grid-area:1/2}
+  #workspace #guardian-review .review-class{grid-area:2/1;color:#486376}
+  #workspace #guardian-review .review-guardian{grid-area:3/1/4/-1}
+  #workspace #guardian-review .review-code{grid-area:4/1/5/-1;direction:rtl}
+  #workspace #guardian-review .review-status{grid-area:5/1}
+  #workspace #guardian-review .review-action{grid-area:5/2;text-align:left}
+  #workspace #guardian-review :is(.review-file,.review-guardian,.review-code)::before{content:attr(data-label) "  ";color:#526e83;margin-inline-end:4px}
+ }
+}
+
+@media screen{
+ #workspace #guardian-review .review-draft,.guardian-draft-dialog .review-draft{
+  display:inline-block;margin-inline-start:6px;padding:1px 6px;color:#79500d;background:#fff5d8;font-size:12px;border:1px dashed #e1b965;border-radius:5px
+ }
+ #workspace #guardian-review .review-action button{white-space:nowrap}
+ #workspace #guardian-review tr:has(.review-draft) .review-action button{background:#086961;color:#fff}
+ .guardian-draft-dialog{width:min(95vw,490px)}
+ .guardian-draft-dialog .ahmed-tools{display:grid;gap:9px;margin:10px 0 0}
+ .guardian-draft-dialog .ahmed-tools label{display:block;min-width:0;font-weight:600}
+ .guardian-draft-dialog .ahmed-tools :is(input,select){display:block;width:100%;max-width:100%;font-size:15px;margin-top:4px;padding:4px 8px;min-height:38px}
+ .guardian-draft-dialog .ahmed-tools button{justify-self:start;min-width:100px}
+ .guardian-draft-dialog .ahmed-tools :is(input,select){border:1px solid #b2c9d4;border-radius:7px;background:white;color:#193b50}
+ .guardian-draft-dialog .ahmed-tools select:disabled{opacity:1;background:#f0f5f7;color:#3e5566}
+ .review-detail .dialog-header button{border:1px solid #c6d5dc;border-radius:7px;background:#fff;color:#174b5b;padding:5px 13px;min-height:36px;font:inherit}
+ .guardian-draft-dialog [role=status]{color:#285364;font-size:14px;margin-top:12px}
+ .guardian-draft-dialog [role=alert]{color:#9b2c20}
+ @media(max-width:740px){
+  .guardian-draft-dialog .ahmed-tools :is(input,select,button){font-size:16px;min-height:44px}
+  #workspace #guardian-review .review-action button{padding:4px 7px}
+ }
+}

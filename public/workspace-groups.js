@@ -10,6 +10,7 @@ const workspaceGroups=[
   {key:'query',label:'استعلام وتعديل الطلاب',page:'students',mode:'query',allowed:shellStudy},
   {key:'sections',label:'توزيع الشعب',page:'students',mode:'sections',allowed:shellStudy},
   {key:'guardians',label:'أولياء الأمور',page:'students',mode:'guardians',allowed:shellStudy},
+  {key:'guardian-review',label:'مراجعة الارتباطات',page:'students',mode:'guardian-review',allowed:shellStudy},
   {key:'documents',label:'الوثائق والتسليم',page:'student-records',action:'student-records',allowed:groupRecords},
   {key:'grade-requests',label:'طلبات تعديل الدرجات',page:'grade-requests',action:'grade-requests',allowed:()=>shellGrade()&&shellEffective('academics')},
   {key:'transport',label:'اشتراكات النقل',page:'transport',action:'transport',allowed:()=>shellStudy()&&shellEffective('transport')}

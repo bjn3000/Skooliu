@@ -86,6 +86,13 @@ function sheetUpdateFilters(rows){for(const key of ['grade','section']){const se
 renderDirectory=function(){
  if(!$('student-sheet-toolbar'))return originalSheetDirectory();if(globalThis.studentCellEdit)return;
  const mode=globalThis.studentSheetMode||'query';$('school-students').dataset.sheetMode=mode;
+ if(mode==='guardian-review'){
+  studentSheetRows=[];studentSheetColumns=[];
+  $('student-list').replaceChildren();$('guardian-list').replaceChildren();
+  renderGuardianReview();
+  return;
+ }
+ $('guardian-review')?.remove();
  $('sheet-year').value=workspaceContext?.periodName||'لم يحدد';$('guardian-new').hidden=!directory.canManage||mode!=='guardians';$('student-new').hidden=!directory.canManage||mode!=='query';$('student-import-open').hidden=!directory.canManage||mode!=='query';
  const branch=$('directory-branch-view-label');if(branch){$('student-sheet-toolbar').append(branch);branch.hidden=true;}
  $('guardian-list').hidden=mode!=='guardians';$('student-list').hidden=mode==='guardians';
@@ -313,3 +320,259 @@ function installStudentNavigator(){
  dialog.addEventListener('close',()=>{hide();rows=[];directoryRows=[];baseline='';search.value='';});
 }
 installStudentNavigator();
+
+// A suggestion has no ID. Only an explicit save may link the student.
+function proposedFatherName(s){
+ let parts;
+ try{parts=JSON.parse(s.name_parts||'[]');}catch{}
+ if(Array.isArray(parts)&&parts.length===5&&parts[1]&&parts[4]){
+  return parts.slice(1,5).map(x=>String(x||'').trim()).filter(Boolean).join(' ');
+ }
+ return String(s.father_name||'').trim()||(Array.isArray(parts)?parts.slice(1,5).filter(Boolean).join(' '):'');
+}
+
+function guardianDraftOptions(name,branchId,guardians,accounts){
+ const key=ahmedFilter(name),matches=ahmedMatcher(name);
+ const related=guardians.filter(g=>g.branch_id===branchId&&key&&matches(g.name,g.number,g.account_code));
+ const exact=related.filter(g=>ahmedFilter(g.name)===key);
+ const options=accounts.filter(a=>a.branch_id===branchId&&key&&ahmedFilter(a.name)===key);
+ return {related,exact,options};
+}
+
+// Names can flag a comparison, never a link.
+
+function guardianReviewRows(students,guardians,branchId){
+ const byId=new Map(guardians.map(g=>[g.id,g])),families=new Map();
+ const rows=students.filter(s=>!branchId||s.branch_id===branchId).map(s=>{
+  const guardian=byId.get(s.guardian_id);
+  const issue=!s.guardian_id?'missing':!guardian||!guardian.active||guardian.branch_id!==s.branch_id?'guardian':
+   !guardian.account_id?'account':!guardian.account_code||!guardian.account_usable?'blocked':'';
+  const proposal=proposedFatherName(s);
+  const row={student:s,guardian,issue,peers:null,proposal};
+  const father=ahmedFilter(proposal);
+  if(father.split(' ').length>=3){
+   const key=JSON.stringify([s.branch_id,father]);
+   if(!families.has(key))families.set(key,[]);
+   families.get(key).push(row);
+  }
+  return row;
+ });
+ for(const family of families.values()){
+  const links=new Set(family.map(r=>r.student.guardian_id).filter(Boolean));
+  if(links.size>1)for(const row of family)if(row.student.guardian_id)row.peers=family;
+ }
+ return rows;
+}
+
+function guardianReviewFilter(rows,scope,query){
+ const matches=ahmedMatcher(query);
+ return rows.filter(({student:s,guardian:g,proposal})=>
+  (scope==='all'||(scope==='current'?s.active&&s.enrollment:scope==='inactive'?!s.active:!s.enrollment))&&
+  matches(s.name,s.file,proposal,g?.name,g?.account_code,classLabels.group(s.grade+' '+s.section)));
+}
+
+function reviewGuardianDraft({student,proposal}){
+ const dialog=document.createElement('dialog');
+ dialog.className='review-detail guardian-draft-dialog';
+ dialog.setAttribute('aria-label','مراجعة مسودة ولي الأمر');
+ dialog.innerHTML=`<div class="dialog-header"><h2>مراجعة ولي الأمر</h2><button type="button">إلغاء</button></div>
+  <div class="dialog-body">
+   <strong></strong>
+   <div class="ahmed-tools">
+    <label>اسم الأب المقترح <span class="review-draft">مسودة</span>
+     <input type="search" maxlength="200" autocomplete="off" placeholder="أدخل اسم الأب مع اللقب">
+    </label>
+    <label>ولي الأمر<select></select></label>
+    <label>الحساب المحاسبي<select></select></label>
+   </div>
+   <p role="status"></p><p role="alert"></p>
+   <div class="ahmed-tools"><button type="button" class="primary">حفظ</button></div>
+  </div>`;
+ const [cancel,save]=dialog.querySelectorAll('button'),[guardian,account]=dialog.querySelectorAll('select');
+ const input=dialog.querySelector('input'),status=dialog.querySelector('[role=status]'),error=dialog.querySelector('[role=alert]');
+ const branch=student.branch_id;
+ let busy=false;
+ dialog.querySelector('strong').textContent=student.name+' · ملف '+(student.file||'—');
+ input.value=proposal;
+ function chooseAccount(){
+  const g=directory.guardians.find(g=>g.id===guardian.value);
+  const name=g?.name||input.value.trim();
+  const {options}=guardianDraftOptions(name,branch,[],directory.guardianAccountOptions||[]);
+  account.disabled=false;
+  account.replaceChildren();
+  if(!guardian.value){
+   account.add(new Option('اختر ولي الأمر أولًا',''));account.disabled=true;
+  }else if(g?.account_id){
+   account.add(new Option(g.account_code||'حساب غير متاح',g.account_id));account.disabled=true;
+  }else if(options.length){
+   account.add(new Option('اختر الحساب بعد التحقق من رقمه',''));
+   for(const a of options)account.add(new Option(a.code+' — '+a.name,a.id));
+  }else{
+   account.add(new Option('إنشاء حساب جديد باسم ولي الأمر','new'));account.disabled=true;
+  }
+  update();
+ }
+ function update(){
+  error.textContent='';
+  const g=directory.guardians.find(g=>g.id===guardian.value);
+  const blocked=g?.account_id&&!g.account_usable;
+  save.disabled=busy||!guardian.value||!account.value||!!blocked;
+  status.textContent=!input.value.trim()?'أكمل اسم الأب أو ابحث عن ولي أمر موجود.':
+   !guardian.value?'تحقّق من اسم ولي الأمر ورقمه واختر السجل الصحيح.':
+   blocked?'الحساب غير متاح. راجع دليل الحسابات.':
+   !account.value?'يوجد حساب بهذا الاسم. تحقّق من رقم الحساب قبل الربط.':
+   account.value==='new'?'عند الحفظ يُربط الطالب بالأب ويُنشأ حساب له دون إضافة أي رصيد.':
+   'عند الحفظ يُربط الطالب بالأب وحسابه المحدد دون إنشاء حساب آخر.';
+ }
+ function suggest(){
+  const name=input.value.trim();
+  const {related,exact}=guardianDraftOptions(name,branch,directory.guardians,[]);
+  guardian.replaceChildren();
+  if(!name||related.length)guardian.add(new Option(name?'اختر ولي الأمر بعد المراجعة':'أدخل الاسم أولًا',''));
+  for(const g of related){
+   const opt=new Option(g.name+' · رقم '+g.number+(g.account_code?' · حساب '+g.account_code:'')+(g.active?'':' · غير نشط'),g.id);
+   opt.disabled=!g.active;guardian.add(opt);
+  }
+  if(name&&!exact.length)guardian.add(new Option('إضافة ولي أمر جديد','new'));
+  chooseAccount();
+ }
+ input.oninput=suggest;guardian.onchange=chooseAccount;account.onchange=update;
+ cancel.onclick=()=>dialog.close();
+ dialog.oncancel=e=>{if(busy)e.preventDefault();};
+ dialog.onclose=()=>dialog.remove();
+ save.onclick=async()=>{
+  if(save.disabled||busy)return;
+  const g=directory.guardians.find(g=>g.id===guardian.value);
+  const body={studentId:student.id,token:student.edit_token,relationship:'الأب',
+   guardianId:g?.id,name:g?undefined:input.value.trim(),createAccount:!g?.account_id,
+   accountId:(g?.account_id||account.value==='new')?undefined:account.value};
+  busy=true;
+  for(const el of [save,cancel,input,guardian,account])el.disabled=true;
+  status.textContent='جارٍ الحفظ…';
+  try{
+   await api(directoryPath('student-guardian'),{method:'POST',body});
+  }catch(e){
+   busy=false;cancel.disabled=input.disabled=guardian.disabled=false;
+   account.disabled=!!g?.account_id||account.value==='new';
+   update();error.textContent=e.message;return;
+  }
+  dialog.close();
+  try{await loadDirectory();message('حُفظ ولي الأمر ورُبط الطالب بحسابه.');}
+  catch{message('تم الحفظ. تعذر تحديث القائمة، اضغط تحديث لعرض الارتباط.',true);}
+ };
+ suggest();document.body.append(dialog);dialog.showModal();input.focus();
+}
+
+function renderGuardianReview(){
+ const root=$('school-students');
+ let panel=$('guardian-review');
+ if(!panel){
+  panel=document.createElement('section');panel.id='guardian-review';
+  panel.innerHTML=`<div class="review-heading"><h2>مراجعة ارتباط الطلاب بأولياء الأمور</h2><span></span></div>
+   <div class="ahmed-tools">
+    <label class="review-search">بحث<input type="search" placeholder="الطالب، ولي الأمر، الملف أو الحساب"></label>
+    <label>الطلاب<select><option value="current">النشطون المقيدون هذا العام</option><option value="all">جميع الطلاب</option><option value="inactive">غير النشطين</option><option value="unregistered">غير المقيدين هذا العام</option></select></label>
+    <button type="button" class="review-refresh">تحديث</button>
+   </div>
+   <div class="review-filters" role="group" aria-label="تصفية حسب الارتباط"></div>
+   <div class="ahmed-table" tabindex="0" role="region" aria-label="روابط الطلاب">
+    <table><thead><tr><th>رقم الملف</th><th>الطالب</th><th>الصف والشعبة</th><th>ولي الأمر</th><th>رقم الحساب</th><th>حالة الربط</th><th>المراجعة</th></tr></thead><tbody></tbody></table>
+   </div>
+   <div class="review-pages"><button type="button">السابق</button><span role="status"></span><button type="button">التالي</button></div>`;
+  root.append(panel);
+ }
+ const search=panel.querySelector('input'),scope=panel.querySelector('select');
+ const refresh=panel.querySelector('.review-refresh'),filters=panel.querySelector('.review-filters');
+ const body=panel.querySelector('tbody'),status=panel.querySelector('[role=status]');
+ const [back,next]=panel.querySelectorAll('.review-pages button'),scroll=panel.querySelector('.ahmed-table');
+ panel.querySelector('.review-heading span').textContent=workspaceContext?.periodName||'';
+ const rows=guardianReviewRows(sheetData(),directory.guardians,directory.branchId);
+ const labels={missing:'بلا ولي أمر',guardian:'مراجعة ولي الأمر',account:'بلا حساب',blocked:'حساب غير متاح',similar:'إخوة محتملون',ready:'مكتمل'};
+ const groups=[
+  ['all','الكل',()=>true],
+  ['missing','بلا ولي أمر',r=>r.issue==='missing'],
+  ['account','بلا حساب',r=>r.issue==='account'],
+  ['other','رابط غير متاح',r=>['guardian','blocked'].includes(r.issue)],
+  ['similar','إخوة محتملون',r=>!!r.peers],
+  ['ready','مكتمل',r=>!r.issue&&!r.peers]
+ ];
+ const pageSize=30;
+ let page=0,selected=panel.dataset.filter||'all';
+ const key=r=>r.issue||(r.peers?'similar':'ready');
+ rows.sort((a,b)=>Number(key(a)==='ready')-Number(key(b)==='ready')||compareSheetStudents(a.student,b.student,'file'));
+ function cell(tr,value,field){
+  const td=tr.insertCell();td.dataset.label=panel.querySelector('thead tr').cells[td.cellIndex].textContent;
+  td.textContent=value||'—';td.className=field;return td;
+ }
+ function inspect(row){
+  const dialog=document.createElement('dialog');dialog.className='review-detail';
+  dialog.setAttribute('aria-label','تفاصيل الارتباط');
+  dialog.innerHTML=`<div class="dialog-header"><h2></h2><button type="button">إغلاق</button></div>
+   <div class="dialog-body"><p></p><div class="ahmed-table" tabindex="0"><table><thead><tr><th>الملف</th><th>الطالب</th><th>ولي الأمر</th><th>رقم الحساب</th></tr></thead><tbody></tbody></table></div></div>`;
+  dialog.querySelector('h2').textContent=row.peers?'مقارنة الارتباطات':'تفاصيل الارتباط';
+  const notes={missing:'لم يُحدّد ولي أمر لهذا الطالب. الاسم المقترح مسودة فقط.',guardian:'راجع حالة ولي الأمر والفرع المرتبط به.',account:'ولي الأمر مرتبط بالطالب دون حساب محاسبي.',blocked:'راجع حالة الحساب ونوعه وفرعه في دليل الحسابات.',ready:'الطالب مرتبط بولي أمر وحساب محاسبي.'};
+  dialog.querySelector('p').textContent=(row.issue?notes[row.issue]+' ':'')+(row.peers?'تطابق اسم الأب مع اختلاف ولي الأمر. تحقّق من صلة القرابة قبل أي تعديل.':row.issue?'':notes.ready);
+  for(const item of row.peers||[row]){
+   const tr=dialog.querySelector('tbody').insertRow();
+   if(item===row)tr.className='review-current';
+   for(const value of [item.student.file,item.student.name,item.guardian?.name,item.guardian?.account_code])tr.insertCell().textContent=value||'—';
+  }
+  dialog.querySelector('button').onclick=()=>dialog.close();
+  dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();
+ }
+ function draw(){
+  const list=guardianReviewFilter(rows,scope.value,search.value);
+  for(const [index,[id,,test]] of groups.entries()){
+   const button=filters.children[index],count=list.filter(test).length;
+   button.hidden=id==='other'&&!count&&selected!==id;
+   button.setAttribute('aria-pressed',String(id===selected));
+   button.lastChild.textContent=count;
+  }
+  const result=list.filter(groups.find(g=>g[0]===selected)[2]);
+  body.replaceChildren();scroll.scrollTop=0;
+  const start=page*pageSize;
+  for(const row of result.slice(start,start+pageSize)){
+   const s=row.student,g=row.guardian,tr=body.insertRow();
+   cell(tr,s.file,'review-file');
+   const name=cell(tr,s.name,'review-name');
+   if(!s.active){const small=document.createElement('small');small.textContent='غير نشط';name.append(small);}
+   cell(tr,s.enrollment?[classLabels.grade(s.grade),classLabels.section(s.section)].join(' '):'غير مقيد','review-class');
+   const guardianCell=cell(tr,g?.name,'review-guardian');
+   if(row.issue==='missing'){
+    guardianCell.textContent=row.proposal||'الاسم غير متوفر';
+    if(row.proposal){
+     const draft=document.createElement('span');draft.className='review-draft';draft.textContent='مسودة';
+     guardianCell.append(draft);
+    }
+   }
+   cell(tr,g?.account_code,'review-code');
+   const tag=document.createElement('span');tag.dataset.issue=key(row);tag.textContent=labels[key(row)];
+   cell(tr,'','review-status').replaceChildren(tag);
+   const canSave=directory.canManage&&!directory.branchOverview&&accessAllowed('students.write')&&guardianFinancialAllowed()&&s.branch_id===workspaceContext?.branchId;
+   const offer=canSave&&row.issue==='missing';
+   const button=document.createElement('button');button.type='button';
+   button.textContent=offer?'مراجعة وحفظ':row.peers?'مقارنة':'عرض';
+   button.setAttribute('aria-label',button.textContent+' · '+s.name);
+   button.onclick=()=>offer?reviewGuardianDraft(row):inspect(row);
+   cell(tr,'','review-action').replaceChildren(button);
+  }
+  scroll.hidden=!result.length;
+  status.textContent=result.length?(start+1)+' – '+Math.min(result.length,start+pageSize)+' من '+result.length+' طالب':'لا توجد نتائج مطابقة';
+  back.hidden=next.hidden=result.length<=pageSize;back.disabled=!page;next.disabled=start+pageSize>=result.length;
+ }
+ filters.replaceChildren();
+ for(const [id,label] of groups){
+  const button=document.createElement('button');button.type='button';button.dataset.group=id;
+  button.append(label,document.createElement('b'));
+  button.onclick=()=>{panel.dataset.filter=selected=id;page=0;draw();};
+  filters.append(button);
+ }
+ search.oninput=scope.onchange=()=>{page=0;draw();};
+ back.onclick=()=>{if(page){page--;draw();}};
+ next.onclick=()=>{page++;draw();};
+ refresh.onclick=async()=>{
+  refresh.disabled=true;
+  try{await loadDirectory();}catch(e){message(e.message,true);}finally{refresh.disabled=false;}
+ };
+ draw();
+}
